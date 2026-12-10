@@ -16,6 +16,7 @@ import { ContextMenu, useContextMenu, type MenuItem } from './ContextMenu';
 import { isTauri } from '@/utils/paths';
 import { useExportLogs } from '@/utils/useExportLogs';
 import { ExportLogsModal } from './settings/ExportLogsModal';
+import { IsoCube, IsoEmptyState } from '@/components/iso';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { getAllLogsFromBackend } from '@/utils/logStdout';
 import { loadPersistedRuntimeLogs, mergeRuntimeLogs } from '@/utils/runtimeLogPersistence';
@@ -83,8 +84,13 @@ const LogRow = memo(function LogRow({
         // 富文本内容（focus 消息支持 Markdown/HTML）
         <div
           className={clsx(
-            'py-1.5 px-2 rounded-lg flex items-start gap-3',
+            'py-1.5 px-2 rounded-lg flex items-start gap-3 border-l-[3px]',
             getLogColor(log.type),
+            log.type === 'success' && 'border-l-success',
+            log.type === 'error' && 'border-l-error',
+            log.type === 'warning' && 'border-l-warning',
+            (log.type === 'info' || log.type === 'focus') && 'border-l-[var(--color-log-info)]',
+            log.type === 'agent' && 'border-l-border',
           )}
         >
           <span className="text-text-muted w-[64px] flex-shrink-0 tabular-nums text-[11px] leading-4">
@@ -98,8 +104,13 @@ const LogRow = memo(function LogRow({
       ) : (
         <div
           className={clsx(
-            'py-1.5 px-2 rounded-lg flex items-start gap-3',
+            'py-1.5 px-2 rounded-lg flex items-start gap-3 border-l-[3px]',
             getLogColor(log.type),
+            log.type === 'success' && 'border-l-success',
+            log.type === 'error' && 'border-l-error',
+            log.type === 'warning' && 'border-l-warning',
+            (log.type === 'info' || log.type === 'focus') && 'border-l-[var(--color-log-info)]',
+            log.type === 'agent' && 'border-l-border',
           )}
         >
           <span className="text-text-muted w-[64px] flex-shrink-0 tabular-nums text-[11px] leading-4">
@@ -291,7 +302,7 @@ export function LogsPanel({ instanceId }: { instanceId?: string } = {}) {
     <div
       id="logs-panel"
       className={clsx(
-        'flex flex-col bg-bg-secondary rounded-lg ring-1 ring-inset ring-border overflow-hidden',
+        'iso-surface flex flex-col overflow-hidden rounded-lg',
         // 3rem = TabBar h-12；若 TabBar 高度变更需同步更新
         instanceId ? 'h-full min-h-0' : isMobile ? 'h-[calc(100dvh-3rem)]' : 'flex-1 min-h-50',
       )}
@@ -317,7 +328,10 @@ export function LogsPanel({ instanceId }: { instanceId?: string } = {}) {
             'hover:bg-bg-hover cursor-pointer focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/50 outline-none',
         )}
       >
-        <span className="text-sm font-medium text-text-primary">{t('logs.title')}</span>
+        <span className="inline-flex items-center gap-2 text-sm font-medium text-text-primary">
+          <IsoCube material="wood" size={16} />
+          {t('logs.title')}
+        </span>
         <div className="flex items-center gap-1.5">
           <button
             onClick={(e) => {
@@ -377,9 +391,7 @@ export function LogsPanel({ instanceId }: { instanceId?: string } = {}) {
         onContextMenu={handleContextMenu}
       >
         {visibleLogs.length === 0 ? (
-          <div className="h-full flex items-center justify-center text-text-muted">
-            {t('logs.noLogs')}
-          </div>
+          <IsoEmptyState title={t('logs.noLogs')} material="wood" />
         ) : (
           <>
             {canShowMoreLogs && isAtTop && (
