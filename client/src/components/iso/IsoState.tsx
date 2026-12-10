@@ -40,7 +40,24 @@ export function IsoStateMark({ state, label }: { state: IsoTaskState; label?: st
 }
 
 /** 六个工作台入口的等距徽章。 */
-export function IsoBadge({ kind, size = 28, label }: { kind: IsoBadgeKind; size?: number; label: string }) {
+export function IsoBadge({
+  kind,
+  size = 28,
+  label,
+  hideLabel = false,
+}: {
+  kind: IsoBadgeKind;
+  size?: number;
+  label: string;
+  hideLabel?: boolean;
+}) {
+  if (hideLabel) {
+    return (
+      <span className="inline-flex items-center justify-center" title={label}>
+        <IsoCube material={BADGE_MATERIAL[kind]} size={size} />
+      </span>
+    );
+  }
   return (
     <span className="inline-flex items-center gap-2" title={label}>
       <IsoCube material={BADGE_MATERIAL[kind]} size={size} />

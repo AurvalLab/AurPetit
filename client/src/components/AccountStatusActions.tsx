@@ -307,10 +307,10 @@ export function AccountStatusActions({ compact = false }: AccountStatusActionsPr
         {workbenches.map(({ type, title }) => (
           <button key={type} type="button" onClick={() => openTile(type)} title={t(title)} aria-haspopup="dialog"
             className="group flex min-w-0 flex-col items-center gap-1.5 rounded-xl border border-border/70 bg-bg-primary px-1 py-2.5 text-center hover:border-accent/50 hover:bg-accent/10">
-            <span className="grid h-8 w-8 place-items-center">
-              <IsoBadge kind={type} size={28} label={t(title)} />
+            <span className="grid h-9 w-9 place-items-center">
+              <IsoBadge kind={type} size={28} label={t(title)} hideLabel />
             </span>
-            <span className="max-w-full text-[12px] font-semibold leading-tight text-text-primary [overflow-wrap:anywhere] sr-only">{t(title)}</span>
+            <span className="max-w-full text-[12px] font-semibold leading-tight text-text-primary [overflow-wrap:anywhere]">{t(title)}</span>
           </button>
         ))}
       </div>

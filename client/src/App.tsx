@@ -52,7 +52,7 @@ import { initTelemetry, isTelemetryBlockedByBuild } from '@/services/telemetrySe
 import { useTranslation } from 'react-i18next';
 import { invoke } from '@tauri-apps/api/core';
 import { useShallow } from 'zustand/react/shallow';
-import { IsoScene } from '@/components/iso';
+import { IsoScene, IsoSprites } from '@/components/iso';
 import { sceneStateFrom } from '@/utils/iso';
 // register/unregisterAll 在 useEffect 内动态导入，此处仅声明类型引用
 // （动态导入可避免浏览器环境加载失败）
@@ -1817,6 +1817,7 @@ function App() {
         className={`h-full flex flex-col bg-bg-primary relative ${backgroundImageDataUrl ? 'has-background-image' : ''}`}
       >
         <BackgroundOverlay imageDataUrl={backgroundImageDataUrl} opacity={backgroundOpacity} />
+        <IsoSprites />
         <div className="relative z-10 h-full flex flex-col">
           <ConnectionLostOverlay />
           <TitleBar />
@@ -1850,6 +1851,7 @@ function App() {
         className={`h-full flex flex-col bg-bg-primary relative ${backgroundImageDataUrl ? 'has-background-image' : ''}`}
       >
         <BackgroundOverlay imageDataUrl={backgroundImageDataUrl} opacity={backgroundOpacity} />
+        <IsoSprites />
         <div className="relative z-10 h-full flex flex-col">
           <ConnectionLostOverlay />
           <TitleBar />
@@ -1915,15 +1917,18 @@ function App() {
     const { title: displayTitle, subtitle: displaySubtitle } = getDisplayTitle();
 
     return (
-      <LoadingScreen
-        loadingState={loadingState}
-        errorMessage={errorMessage}
-        showBadPathModal={showBadPathModal}
-        badPathType={badPathType}
-        displayTitle={displayTitle}
-        displaySubtitle={displaySubtitle}
-        onRetry={loadInterface}
-      />
+      <>
+        <IsoSprites />
+        <LoadingScreen
+          loadingState={loadingState}
+          errorMessage={errorMessage}
+          showBadPathModal={showBadPathModal}
+          badPathType={badPathType}
+          displayTitle={displayTitle}
+          displaySubtitle={displaySubtitle}
+          onRetry={loadInterface}
+        />
+      </>
     );
   }
 
@@ -1933,6 +1938,7 @@ function App() {
       className={`h-full flex flex-col bg-bg-primary relative ${backgroundImageDataUrl ? 'has-background-image' : ''}`}
     >
       <BackgroundOverlay imageDataUrl={backgroundImageDataUrl} opacity={backgroundOpacity} />
+      <IsoSprites />
       <div className="relative z-10 h-full flex flex-col">
         {/* WebUI 模式下的连接断开覆盖层 */}
         <ConnectionLostOverlay />

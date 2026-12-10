@@ -84,13 +84,8 @@ const LogRow = memo(function LogRow({
         // 富文本内容（focus 消息支持 Markdown/HTML）
         <div
           className={clsx(
-            'py-1.5 px-2 rounded-lg flex items-start gap-3 border-l-[3px]',
+            'py-1.5 px-2 rounded-lg flex items-start gap-3',
             getLogColor(log.type),
-            log.type === 'success' && 'border-l-success',
-            log.type === 'error' && 'border-l-error',
-            log.type === 'warning' && 'border-l-warning',
-            (log.type === 'info' || log.type === 'focus') && 'border-l-[var(--color-log-info)]',
-            log.type === 'agent' && 'border-l-border',
           )}
         >
           <span className="text-text-muted w-[64px] flex-shrink-0 tabular-nums text-[11px] leading-4">
@@ -104,13 +99,8 @@ const LogRow = memo(function LogRow({
       ) : (
         <div
           className={clsx(
-            'py-1.5 px-2 rounded-lg flex items-start gap-3 border-l-[3px]',
+            'py-1.5 px-2 rounded-lg flex items-start gap-3',
             getLogColor(log.type),
-            log.type === 'success' && 'border-l-success',
-            log.type === 'error' && 'border-l-error',
-            log.type === 'warning' && 'border-l-warning',
-            (log.type === 'info' || log.type === 'focus') && 'border-l-[var(--color-log-info)]',
-            log.type === 'agent' && 'border-l-border',
           )}
         >
           <span className="text-text-muted w-[64px] flex-shrink-0 tabular-nums text-[11px] leading-4">

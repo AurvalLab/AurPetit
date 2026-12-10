@@ -968,12 +968,6 @@ export function TaskItem({ instanceId, task }: TaskItemProps) {
         isAnimating && 'animate-task-slide-in',
       )}
     >
-      {taskRunStatus !== 'idle' && (
-        <div className="absolute left-2 top-3 z-[1]" title={t(`taskItem.status.${taskRunStatus}`)}>
-          <IsoStateMark state={taskRunStatus} label={t(`taskItem.status.${taskRunStatus}`)} />
-        </div>
-      )}
-
       {/* 任务头部 */}
       <div className={clsx('iso-task-card flex items-center gap-2 p-3', isDragging && 'is-dragging')}>
         <IsoCube material={taskMaterial} size={28} className="shrink-0" />
@@ -1121,6 +1115,12 @@ export function TaskItem({ instanceId, task }: TaskItemProps) {
             </>
           )}
         </div>
+
+        {taskRunStatus !== 'idle' && (
+          <span className="shrink-0" title={t(`taskItem.status.${taskRunStatus}`)}>
+            <IsoStateMark state={taskRunStatus} label={t(`taskItem.status.${taskRunStatus}`)} />
+          </span>
+        )}
 
         {/* 单独运行与从此处运行 */}
         {!isEditing && (
