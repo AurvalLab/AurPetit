@@ -530,13 +530,18 @@ export function TabBar() {
         <Store className="w-4 h-4" aria-hidden="true" />{t('aggregator.tabTitle')}
       </button>
       {/* 工具按钮 */}
-      <div className="flex shrink-0 items-center gap-1.5 px-3">
+      <div className="flex shrink-0 items-center gap-1 px-2.5">
         {/* 功能入口平时在右侧面板；面板收起时显示为图标 */}
-        {rightPanelCollapsed && !isMobile && <AccountStatusActions compact />}
+        {rightPanelCollapsed && !isMobile && (
+          <>
+            <AccountStatusActions compact />
+            <span className="h-5 w-px bg-border/70 mx-0.5" aria-hidden="true" />
+          </>
+        )}
         {/* 运行统计与渔获日报入口（右上角主题/设置图标左侧） */}
         <button
           onClick={() => setCurrentPage('statistics')}
-          className="p-2 rounded-lg hover:bg-bg-hover transition-colors text-text-secondary"
+          className="p-2 rounded-lg hover:bg-bg-hover transition-colors text-text-secondary hover:text-text-primary"
           title={t('titleBar.statistics')}
           aria-label={t('titleBar.statistics')}
         >
@@ -552,7 +557,7 @@ export function TabBar() {
               'p-2 rounded-lg transition-colors',
               showRecentlyClosedPanel
                 ? 'bg-accent/10 text-accent'
-                : 'hover:bg-bg-hover text-text-secondary',
+                : 'hover:bg-bg-hover text-text-secondary hover:text-text-primary',
             )}
             title={t('recentlyClosed.title')}
           >
@@ -561,23 +566,23 @@ export function TabBar() {
         )}
         <button
           onClick={toggleTheme}
-          className="p-2 rounded-lg hover:bg-bg-hover transition-colors"
+          className="p-2 rounded-lg hover:bg-bg-hover transition-colors text-text-secondary hover:text-text-primary"
           title={
             resolveThemeMode(theme) === 'light' ? t('settings.themeDark') : t('settings.themeLight')
           }
         >
           {resolveThemeMode(theme) === 'light' ? (
-            <Moon className="w-5 h-5 text-text-secondary" />
+            <Moon className="w-5 h-5" />
           ) : (
-            <Sun className="w-5 h-5 text-text-secondary" />
+            <Sun className="w-5 h-5" />
           )}
         </button>
         <button
           onClick={() => setCurrentPage('settings')}
-          className="p-2 rounded-lg hover:bg-bg-hover transition-colors"
+          className="p-2 rounded-lg hover:bg-bg-hover transition-colors text-text-secondary hover:text-text-primary"
           title={t('titleBar.settings')}
         >
-          <Settings className="w-5 h-5 text-text-secondary" />
+          <Settings className="w-5 h-5" />
         </button>
       </div>
 

@@ -84,11 +84,11 @@ const LogRow = memo(function LogRow({
         // 富文本内容（focus 消息支持 Markdown/HTML）
         <div
           className={clsx(
-            'py-1.5 px-2 rounded-lg flex items-start gap-3',
+            'py-1 px-2 rounded-lg flex items-start gap-2.5 transition-colors hover:bg-bg-hover/40',
             getLogColor(log.type),
           )}
         >
-          <span className="text-text-muted w-[64px] flex-shrink-0 tabular-nums text-[11px] leading-4">
+          <span className="text-text-muted opacity-75 w-[56px] flex-shrink-0 tabular-nums text-[11px] leading-4">
             {formattedTime}
           </span>
           <span
@@ -99,11 +99,11 @@ const LogRow = memo(function LogRow({
       ) : (
         <div
           className={clsx(
-            'py-1.5 px-2 rounded-lg flex items-start gap-3',
+            'py-1 px-2 rounded-lg flex items-start gap-2.5 transition-colors hover:bg-bg-hover/40',
             getLogColor(log.type),
           )}
         >
-          <span className="text-text-muted w-[64px] flex-shrink-0 tabular-nums text-[11px] leading-4">
+          <span className="text-text-muted opacity-75 w-[56px] flex-shrink-0 tabular-nums text-[11px] leading-4">
             {formattedTime}
           </span>
           <span className="min-w-0 flex-1 break-words whitespace-pre-wrap leading-4">
@@ -292,7 +292,7 @@ export function LogsPanel({ instanceId }: { instanceId?: string } = {}) {
     <div
       id="logs-panel"
       className={clsx(
-        'iso-surface flex flex-col overflow-hidden rounded-lg',
+        'iso-surface flex flex-col overflow-hidden',
         // 3rem = TabBar h-12；若 TabBar 高度变更需同步更新
         instanceId ? 'h-full min-h-0' : isMobile ? 'h-[calc(100dvh-3rem)]' : 'flex-1 min-h-50',
       )}
@@ -313,7 +313,7 @@ export function LogsPanel({ instanceId }: { instanceId?: string } = {}) {
               }
         }
         className={clsx(
-          'flex items-center justify-between px-3 py-2 border-b border-border transition-colors shrink-0 rounded-t-lg',
+          'flex items-center justify-between px-3 py-2 border-b border-border transition-colors shrink-0',
           !isMobile && !instanceId &&
             'hover:bg-bg-hover cursor-pointer focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/50 outline-none',
         )}
@@ -322,7 +322,7 @@ export function LogsPanel({ instanceId }: { instanceId?: string } = {}) {
           <IsoCube material="wood" size={16} />
           {t('logs.title')}
         </span>
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1">
           <button
             onClick={(e) => {
               e.stopPropagation();
@@ -330,7 +330,7 @@ export function LogsPanel({ instanceId }: { instanceId?: string } = {}) {
             }}
             disabled={!isTauri() || (exportModal.show && exportModal.status === 'exporting')}
             className={clsx(
-              'p-1 rounded-lg transition-colors',
+              'p-1.5 rounded-lg transition-colors',
               !isTauri()
                 ? 'text-text-muted cursor-not-allowed'
                 : 'text-text-secondary hover:bg-bg-tertiary hover:text-text-primary',
@@ -346,7 +346,7 @@ export function LogsPanel({ instanceId }: { instanceId?: string } = {}) {
             }}
             disabled={!isTauri() && logs.length === 0}
             className={clsx(
-              'p-1 rounded-lg transition-colors',
+              'p-1.5 rounded-lg transition-colors',
               !isTauri() && logs.length === 0
                 ? 'text-text-muted cursor-not-allowed'
                 : 'text-text-secondary hover:bg-bg-tertiary hover:text-text-primary',

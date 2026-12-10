@@ -409,7 +409,7 @@ export function SettingsPage({ onClose }: SettingsPageProps) {
       <div className="flex-1 flex overflow-hidden relative">
         {/* 桌面端：左侧固定目录索引 */}
         {!isMobile && (
-          <nav className="w-40 flex-shrink-0 bg-bg-secondary border-r border-border p-4 space-y-1">
+          <nav className="w-44 flex-shrink-0 bg-bg-secondary border-r border-border p-3 space-y-1">
             {tocItems.map((item) => {
               const isActive = activeSection === item.id;
               return (
@@ -417,9 +417,9 @@ export function SettingsPage({ onClose }: SettingsPageProps) {
                   key={item.id}
                   onClick={() => scrollToSection(item.id)}
                   className={clsx(
-                    'w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors text-left',
+                    'iso-interactive w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium text-left',
                     isActive
-                      ? 'bg-accent text-on-accent'
+                      ? 'bg-accent text-on-accent shadow-sm'
                       : 'text-text-secondary hover:bg-bg-hover hover:text-text-primary',
                   )}
                 >
@@ -487,7 +487,7 @@ export function SettingsPage({ onClose }: SettingsPageProps) {
 
         {/* 右侧设置内容 */}
         <div className="flex-1 overflow-y-auto" ref={scrollContainerRef}>
-          <div className="max-w-3xl mx-auto p-6 space-y-8">
+          <div className="max-w-3xl mx-auto p-6 space-y-6">
             {/* 外观设置 */}
             <AppearanceSection
               onOpenCreateAccentModal={openCreateAccentModal}

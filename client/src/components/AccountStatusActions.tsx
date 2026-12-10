@@ -244,7 +244,7 @@ export function AccountStatusActions({ compact = false }: AccountStatusActionsPr
   }
 
   return (
-    <div className="iso-surface p-3.5 space-y-2.5">
+    <div className="iso-surface p-3 space-y-2.5">
       {/* 标题行 */}
       <div className="flex items-center justify-between gap-2">
         <span className="truncate text-[13px] font-semibold tracking-tight text-text-primary">
@@ -273,7 +273,7 @@ export function AccountStatusActions({ compact = false }: AccountStatusActionsPr
         <button
           type="button"
           onClick={() => openWorkbench({ type: 'crop', tab: 'market' })}
-          className="flex flex-col justify-between gap-1 rounded-xl border border-border/70 bg-bg-primary/70 px-2.5 py-2 text-left transition-colors hover:border-accent/45 hover:bg-accent/10 group"
+          className="iso-interactive flex flex-col justify-between gap-1 rounded-xl border border-border/70 bg-bg-primary/70 px-2.5 py-2 text-left hover:border-accent/45 hover:bg-accent/10 hover:shadow-sm group"
           title={`${t('quickAssist.marketNextCountdown', {
             next: market.nextLabel,
             countdown: market.countdown,
@@ -303,11 +303,11 @@ export function AccountStatusActions({ compact = false }: AccountStatusActionsPr
       </div>
 
       {/* 六大工作台 */}
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-3 gap-1.5">
         {workbenches.map(({ type, title }) => (
           <button key={type} type="button" onClick={() => openTile(type)} title={t(title)} aria-haspopup="dialog"
-            className="group flex min-w-0 flex-col items-center gap-1.5 rounded-xl border border-border/70 bg-bg-primary px-1 py-2.5 text-center hover:border-accent/50 hover:bg-accent/10">
-            <span className="grid h-9 w-9 place-items-center">
+            className="iso-interactive group flex min-w-0 flex-col items-center gap-1 rounded-xl border border-border/70 bg-bg-primary/85 px-1.5 py-2 text-center hover:border-accent/45 hover:bg-accent/8 hover:shadow-sm">
+            <span className="grid h-8 w-8 place-items-center transition-transform duration-150 group-hover:scale-105">
               <IsoBadge kind={type} size={28} label={t(title)} hideLabel />
             </span>
             <span className="max-w-full text-[12px] font-semibold leading-tight text-text-primary [overflow-wrap:anywhere]">{t(title)}</span>
@@ -350,9 +350,9 @@ export function AccountStatusActions({ compact = false }: AccountStatusActionsPr
                   <span className="text-[13px] font-semibold text-text-primary">
                     {t('residentAssist.title')}
                   </span>
-                  <span className="rounded border border-border/70 bg-bg-tertiary px-1.5 py-0.5 font-mono text-[11px] font-medium leading-none text-text-primary/90">
+                  <kbd className="rounded border border-border/70 bg-bg-tertiary px-1.5 py-0.5 font-mono text-[10.5px] font-medium leading-none text-text-primary/90">
                     {dialogueHotkey}
-                  </span>
+                  </kbd>
                   {assistEnabled && (
                     <span
                       className={clsx(

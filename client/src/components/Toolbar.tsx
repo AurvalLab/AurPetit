@@ -1839,10 +1839,10 @@ export function Toolbar({ showAddPanel, onToggleAddPanel, className }: ToolbarPr
           onClick={handleSelectAll}
           disabled={tasks.length === 0}
           className={clsx(
-            'flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-sm transition-colors',
+            'flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-sm transition-colors',
             tasks.length === 0
-              ? 'text-text-muted cursor-not-allowed'
-              : 'text-text-secondary hover:bg-bg-hover hover:text-text-primary',
+              ? 'border-transparent text-text-muted cursor-not-allowed'
+              : 'border-transparent text-text-secondary hover:border-border/70 hover:bg-bg-hover hover:text-text-primary',
           )}
           title={allEnabled ? t('taskList.deselectAll') : t('taskList.selectAll')}
         >
@@ -1857,10 +1857,10 @@ export function Toolbar({ showAddPanel, onToggleAddPanel, className }: ToolbarPr
           onClick={handleCollapseAll}
           disabled={tasks.length === 0}
           className={clsx(
-            'flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-sm transition-colors',
+            'flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-sm transition-colors',
             tasks.length === 0
-              ? 'text-text-muted cursor-not-allowed'
-              : 'text-text-secondary hover:bg-bg-hover hover:text-text-primary',
+              ? 'border-transparent text-text-muted cursor-not-allowed'
+              : 'border-transparent text-text-secondary hover:border-border/70 hover:bg-bg-hover hover:text-text-primary',
           )}
           title={anyExpanded ? t('taskList.collapseAll') : t('taskList.expandAll')}
         >
@@ -1875,10 +1875,10 @@ export function Toolbar({ showAddPanel, onToggleAddPanel, className }: ToolbarPr
           id="add-task-button"
           onClick={onToggleAddPanel}
           className={clsx(
-            'flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-sm transition-colors',
+            'flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-sm transition-colors',
             showAddPanel
-              ? 'bg-accent/10 text-accent'
-              : 'text-text-secondary hover:bg-bg-hover hover:text-text-primary',
+              ? 'border-accent/35 bg-accent/10 text-accent'
+              : 'border-transparent text-text-secondary hover:border-border/70 hover:bg-bg-hover hover:text-text-primary',
           )}
           title={t('taskList.addTask')}
         >
@@ -1931,7 +1931,7 @@ export function Toolbar({ showAddPanel, onToggleAddPanel, className }: ToolbarPr
           onClick={() => void handleStartStop()}
           disabled={isDisabled || isStopping || (isStarting && !isStartStopRunning)}
           className={clsx(
-            'flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors',
+            'iso-interactive flex items-center gap-2 min-h-[34px] px-4 py-1.5 rounded-lg text-sm font-medium shadow-sm',
             isStopping
               ? 'bg-warning text-white'
               : isStartStopRunning
@@ -1939,7 +1939,7 @@ export function Toolbar({ showAddPanel, onToggleAddPanel, className }: ToolbarPr
                 : isStarting
                   ? 'bg-success text-white'
                   : isDisabled
-                    ? 'bg-bg-active text-text-tertiary cursor-not-allowed'
+                    ? 'bg-bg-active text-text-tertiary cursor-not-allowed shadow-none'
                     : 'bg-accent hover:bg-accent-hover text-on-accent',
           )}
           title={getButtonTitle()}

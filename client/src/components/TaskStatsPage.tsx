@@ -251,7 +251,7 @@ export function TaskStatsPage({ onClose }: { onClose: () => void }) {
             type="button"
             onClick={onClose}
             aria-label="返回主界面"
-            className="rounded-lg p-1.5 hover:bg-bg-hover"
+            className="rounded-lg p-2 hover:bg-bg-hover transition-colors"
           >
             <ArrowLeft className="h-5 w-5 text-text-secondary" />
           </button>

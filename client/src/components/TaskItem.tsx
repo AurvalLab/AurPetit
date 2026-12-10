@@ -63,8 +63,8 @@ function OptionPreviewTag({
   return (
     <span
       className={clsx(
-        'inline-flex min-w-0 max-w-full shrink-0 items-center gap-1 px-1.5 py-0.5 text-xs rounded-lg',
-        'text-text-tertiary',
+        'inline-flex min-w-0 max-w-full shrink-0 items-center gap-1 px-2 py-0.5 text-[11.5px] rounded-md',
+        'text-text-secondary iso-chip',
       )}
       title={`${plainLabel}: ${plainValue}`}
     >
@@ -961,7 +961,7 @@ export function TaskItem({ instanceId, task }: TaskItemProps) {
       style={style}
       onContextMenu={handleContextMenu}
       className={clsx(
-        'group bg-bg-secondary rounded-xl border border-border transition-shadow relative overflow-hidden',
+        'group bg-bg-secondary rounded-[var(--iso-radius)] border border-border hover:border-border-strong/70 hover:shadow-sm transition-[border-color,box-shadow] relative overflow-hidden',
         isDragging && 'shadow-lg opacity-50',
         (completedPeriod || isIncompatible) && 'opacity-55',
         taskRunStatus === 'running' && 'task-item-running',
@@ -969,16 +969,16 @@ export function TaskItem({ instanceId, task }: TaskItemProps) {
       )}
     >
       {/* 任务头部 */}
-      <div className={clsx('iso-task-card flex items-center gap-2 p-3', isDragging && 'is-dragging')}>
+      <div className={clsx('iso-task-card flex items-center gap-2 px-3 py-2.5', isDragging && 'is-dragging')}>
         <IsoCube material={taskMaterial} size={28} className="shrink-0" />
         {/* 拖拽手柄 */}
         <div
           {...attributes}
           {...(canReorder ? listeners : {})}
           className={clsx(
-            'p-1 rounded-lg',
+            'p-1 rounded-lg transition-opacity',
             canReorder
-              ? 'cursor-grab active:cursor-grabbing hover:bg-bg-hover'
+              ? 'cursor-grab active:cursor-grabbing opacity-45 group-hover:opacity-90 hover:bg-bg-hover'
               : 'cursor-not-allowed opacity-30',
           )}
         >
@@ -1117,7 +1117,10 @@ export function TaskItem({ instanceId, task }: TaskItemProps) {
         </div>
 
         {taskRunStatus !== 'idle' && (
-          <span className="shrink-0" title={t(`taskItem.status.${taskRunStatus}`)}>
+          <span
+            className="shrink-0 rounded-md px-1.5 py-0.5 bg-bg-tertiary/80 border border-border/60"
+            title={t(`taskItem.status.${taskRunStatus}`)}
+          >
             <IsoStateMark state={taskRunStatus} label={t(`taskItem.status.${taskRunStatus}`)} />
           </span>
         )}
