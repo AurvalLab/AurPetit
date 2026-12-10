@@ -2028,7 +2028,11 @@ function App() {
             <div className="flex-1 overflow-y-auto">
               {/* 功能入口与连接设置 */}
               <div className="p-2 space-y-2">
-                <IsoScene state={isoSceneState} className="iso-home-banner" />
+                <IsoScene
+                  state={isoSceneState}
+                  caption={t(`iso.sceneState.${isoSceneState}`)}
+                  className="iso-home-banner"
+                />
                 <AccountStatusActions />
                 <ConnectionPanel />
               </div>
@@ -2125,7 +2129,11 @@ function App() {
                   <AccountStatusActions />
                 </div>
                 {sidePanelExpanded && (
-                  <IsoScene state={isoSceneState} className="iso-home-scene" />
+                  <IsoScene
+                    state={isoSceneState}
+                    caption={t(`iso.sceneState.${isoSceneState}`)}
+                    className="iso-home-scene"
+                  />
                 )}
 
                 {/* 连接设置（可折叠）- 使用 grid 动画 */}

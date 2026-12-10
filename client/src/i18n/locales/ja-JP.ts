@@ -2028,4 +2028,13 @@ export default {
     selectAllCategory: 'このカテゴリを全選択',
     categoryCompleted: 'このカテゴリのレシピはすべて解放済みです！',
   },
+  iso: {
+    sceneState: {
+      idle: '島は待機中です',
+      connecting: 'ゲームに接続中',
+      running: 'タスク実行中',
+      success: '直前のタスクが完了しました',
+      failed: '直前のタスクが失敗しました',
+    },
+  },
 };

@@ -1991,4 +1991,13 @@ export default {
     selectAllCategory: '全選本分類',
     categoryCompleted: '本分類已全部解鎖完成！',
   },
+  iso: {
+    sceneState: {
+      idle: '小島待命中',
+      connecting: '正在連線遊戲',
+      running: '任務執行中',
+      success: '最近一次任務已完成',
+      failed: '最近一次任務失敗',
+    },
+  },
 };

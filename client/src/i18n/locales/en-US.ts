@@ -2065,4 +2065,13 @@ export default {
     selectAllCategory: 'Select All',
     categoryCompleted: 'All recipes in this category unlocked!',
   },
+  iso: {
+    sceneState: {
+      idle: 'Island standing by',
+      connecting: 'Connecting to game',
+      running: 'Tasks running',
+      success: 'Last run completed',
+      failed: 'Last run failed',
+    },
+  },
 };

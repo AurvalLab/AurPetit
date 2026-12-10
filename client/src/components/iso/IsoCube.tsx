@@ -51,29 +51,23 @@ export interface IsoSceneProps {
   state: IsoSceneState;
   /** 场景说明文字,会显示在画面左下角并用于屏幕阅读器。 */
   caption?: string;
+  /** 外层已有相邻文字说明时隐藏视觉角标,仍保留 aria-label。 */
+  hideCaption?: boolean;
   className?: string;
 }
-
-const SCENE_TITLE: Record<IsoSceneState, string> = {
-  idle: '待命',
-  connecting: '连接中',
-  running: '运行中',
-  success: '已完成',
-  failed: '失败',
-};
 
 /**
  * 小岛场景:房屋 + 树 + 池塘。状态只改变一个小标识和文字,
  * 不改变文字对比,也不把颜色当作唯一状态信号。
  */
-export function IsoScene({ state, caption, className }: IsoSceneProps) {
+export function IsoScene({ state, caption, hideCaption = false, className }: IsoSceneProps) {
   const label = caption ?? sceneStateLabel(state);
   return (
     <div
       className={`iso-scene${className ? ` ${className}` : ''}`}
       data-state={state}
       role="status"
-      aria-label={`${SCENE_TITLE[state]}：${label}`}
+      aria-label={label}
     >
       <IsoSvg viewBox="0 0 320 190" className="iso-scene__canvas" preserveAspectRatio="xMidYMid meet">
         <path d="M20 132 158 62l142 70-138 70Z" fill="var(--iso-floor-a)" />
@@ -105,7 +99,7 @@ export function IsoScene({ state, caption, className }: IsoSceneProps) {
           <use href="#iso-pond" width="140" height="100" />
         </g>
       </IsoSvg>
-      <span className="iso-scene__caption">{label}</span>
+      {!hideCaption && <span className="iso-scene__caption">{label}</span>}
     </div>
   );
 }

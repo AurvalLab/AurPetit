@@ -2007,4 +2007,13 @@ export default {
     selectAllCategory: '全选本分类',
     categoryCompleted: '本分类已全部解锁完成！',
   },
+  iso: {
+    sceneState: {
+      idle: '小岛待命中',
+      connecting: '正在连接游戏',
+      running: '任务执行中',
+      success: '最近一次任务已完成',
+      failed: '最近一次任务失败',
+    },
+  },
 };

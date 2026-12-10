@@ -108,7 +108,7 @@ export function AppearanceSection({
         <p className="text-xs text-text-secondary">{t('settings.isoPreviewHint')}</p>
         <IsoScene
           state="running"
-          caption={t('settings.isoPreviewTitle')}
+          caption={t('iso.sceneState.running')}
           className="iso-preview-scene"
         />
       </div>

@@ -2014,4 +2014,13 @@ export default {
     selectAllCategory: '분류 전체 선택',
     categoryCompleted: '이 분류의 레시피를 모두 해금했습니다!',
   },
+  iso: {
+    sceneState: {
+      idle: '섬 대기 중',
+      connecting: '게임에 연결 중',
+      running: '작업 실행 중',
+      success: '최근 작업 완료',
+      failed: '최근 작업 실패',
+    },
+  },
 };

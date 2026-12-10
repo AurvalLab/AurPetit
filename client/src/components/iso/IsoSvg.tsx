@@ -51,10 +51,10 @@ export function IsoSprites() {
       <defs>
         <symbol id="iso-cube" viewBox="0 0 96 80">
           <ellipse cx="48" cy="70" rx="35" ry="7" fill="currentColor" opacity=".14" />
-          <path d="M48 4 88 24 48 44 8 24Z" fill="var(--iso-top, #8fd18a)" />
-          <path d="M8 24 48 44v22L8 46Z" fill="var(--iso-left, #77ba72)" />
-          <path d="M48 44 88 24v22L48 66Z" fill="var(--iso-right, #5da159)" />
-          <path d="M20 26.5 48 40" fill="none" stroke="#fff" strokeOpacity=".5" strokeWidth="1.5" />
+          <path d="M48 4 88 24 48 44 8 24Z" fill="var(--iso-top, var(--iso-grass-top))" />
+          <path d="M8 24 48 44v22L8 46Z" fill="var(--iso-left, var(--iso-grass-left))" />
+          <path d="M48 44 88 24v22L48 66Z" fill="var(--iso-right, var(--iso-grass-right))" />
+          <path d="M20 26.5 48 40" fill="none" stroke="var(--iso-highlight)" strokeOpacity=".5" strokeWidth="1.5" />
         </symbol>
 
         <symbol id="iso-tree" viewBox="0 0 100 110">
@@ -79,7 +79,7 @@ export function IsoSprites() {
           <path
             d="M40 51l22-11M66 61l24-12"
             fill="none"
-            stroke="#fff"
+            stroke="var(--iso-highlight)"
             strokeOpacity=".65"
             strokeWidth="2.4"
           />

@@ -58,6 +58,7 @@ export function LoadingScreen({
               <IsoScene
                 state="connecting"
                 caption={t('loadingScreen.loadingInterface')}
+                hideCaption
                 className="mx-auto w-64 h-36 pointer-events-none [&_.iso-scene__canvas]:min-h-0"
               />
               <p className="text-text-secondary">{t('loadingScreen.loadingInterface')}</p>
@@ -70,6 +71,7 @@ export function LoadingScreen({
               <IsoScene
                 state="failed"
                 caption={t('loadingScreen.loadFailed')}
+                hideCaption
                 className="mx-auto w-64 h-32 pointer-events-none [&_.iso-scene__canvas]:min-h-0"
               />
               <div className="flex items-center justify-center gap-2 text-red-600 dark:text-red-400">
