@@ -384,6 +384,8 @@ export default {
 
   // 설정
   settings: {
+    isoPreviewTitle: '외관 실시간 미리보기',
+    isoPreviewHint: '테마, 강조 색상, 배경 이미지를 바꾸면 즉시 미리보기에 반영됩니다',
     title: '설정',
     appearance: '외관',
     aiAssistant: 'AI 도우미',
@@ -907,6 +909,10 @@ export default {
 
   // 정보
   about: {
+    aurpetitChangesTitle: 'AurPetit 파생 변경 안내',
+    aurpetitChangesBody:
+      'AurPetit은 MaaPetit과 MXU(AGPL-3.0-only)에서 파생되어 자체 제작 2:1 아이소메트릭 일러스트 UI 레이어를 추가하면서 기존 자동화·인식·오프라인 워크벤치 로직을 유지합니다.',
+    aurpetitUpstreamLabel: '업스트림 및 소스:',
     title: '정보',
     version: '버전',
     description: '설명',

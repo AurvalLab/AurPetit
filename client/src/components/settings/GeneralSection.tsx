@@ -198,7 +198,7 @@ export function GeneralSection() {
 
       {/* 自动化启动设置组 */}
       <DesktopOnlyWrapper>
-        <div className="bg-bg-secondary rounded-xl p-4 border border-border space-y-4">
+        <div className="iso-surface p-4 space-y-4">
           {/* ① 开机自启动 */}
           {isTauri() && (
             <div className="flex items-center justify-between">
@@ -320,7 +320,7 @@ export function GeneralSection() {
 
       {/* ④ 最小化到托盘 */}
       <DesktopOnlyWrapper>
-        <div className="bg-bg-secondary rounded-xl p-4 border border-border">
+        <div className="iso-surface p-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <AppWindowMac className="w-5 h-5 text-accent" />
@@ -337,7 +337,7 @@ export function GeneralSection() {
       </DesktopOnlyWrapper>
 
       {/* ⑥ 显示选项预览 */}
-      <div className="bg-bg-secondary rounded-xl p-4 border border-border">
+      <div className="iso-surface p-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <ListChecks className="w-5 h-5 text-accent" />
@@ -357,7 +357,7 @@ export function GeneralSection() {
       {/* ⑥ 帧率选择器 */}
 
       {/* 自动清理运行日志 */}
-      <div className="bg-bg-secondary rounded-xl p-4 border border-border">
+      <div className="iso-surface p-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <BrushCleaning className="w-5 h-5 text-accent" />
@@ -378,7 +378,7 @@ export function GeneralSection() {
       </div>
 
       {/* ⑦ 删除确认 */}
-      <div className="bg-bg-secondary rounded-xl p-4 border border-border">
+      <div className="iso-surface p-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <AlertCircle className="w-5 h-5 text-accent" />
@@ -396,7 +396,7 @@ export function GeneralSection() {
       </div>
 
       {/* ⑧ 帮助改进软件（三个独立子开关） */}
-      <div className="bg-bg-secondary rounded-xl p-4 border border-border space-y-4">
+      <div className="iso-surface p-4 space-y-4">
         <div className="flex items-center gap-3">
           <HeartHandshake className="w-5 h-5 text-accent" />
           <div>
@@ -465,7 +465,7 @@ export function GeneralSection() {
 
       {/* HDR 画面兼容（Windows WGC FP16 + GPU 色调映射，Issue #50） */}
       {isTauri() && (
-        <div className="bg-bg-secondary rounded-xl p-4 border border-border space-y-3">
+        <div className="iso-surface p-4 space-y-3">
           <div className="flex items-start gap-3">
             <Sun className="w-5 h-5 text-accent mt-0.5 shrink-0" />
             <div className="min-w-0 flex-1">
@@ -545,7 +545,7 @@ export function GeneralSection() {
 
       {/* ⑨ 重置窗口布局 */}
       {isTauri() && (
-        <div className="bg-bg-secondary rounded-xl p-4 border border-border">
+        <div className="iso-surface p-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <Maximize2 className="w-5 h-5 text-accent" />

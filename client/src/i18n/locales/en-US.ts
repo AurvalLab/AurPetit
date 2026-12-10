@@ -384,6 +384,8 @@ export default {
 
   // Settings
   settings: {
+    isoPreviewTitle: 'Live Appearance Preview',
+    isoPreviewHint: 'Updates live as you change theme, accent color, or wallpaper',
     title: 'Settings',
     appearance: 'Appearance',
     aiAssistant: 'AI Assistant',
@@ -911,6 +913,10 @@ export default {
 
   // About
   about: {
+    aurpetitChangesTitle: 'About AurPetit Modifications',
+    aurpetitChangesBody:
+      'AurPetit is derived from MaaPetit and MXU (AGPL-3.0-only), adding an original 2:1 isometric illustration UI layer while keeping automation, recognition, and offline workbench logic intact.',
+    aurpetitUpstreamLabel: 'Upstream & Source:',
     title: 'About',
     version: 'Version',
     description: 'Description',

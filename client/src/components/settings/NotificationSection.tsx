@@ -253,7 +253,7 @@ export function NotificationSection() {
       </h2>
 
       {/* 投递条件 */}
-          <div className="bg-bg-secondary rounded-xl p-4 border border-border space-y-4">
+          <div className="iso-surface p-4 space-y-4">
             <div className="flex items-center justify-between">
               <div>
                 <span className="font-medium text-text-primary">{t('notification.enable')}</span>
@@ -288,7 +288,7 @@ export function NotificationSection() {
 
           {/* 最近一次发送结果（内存态，重启后清空） */}
           {lastNotificationDispatch && (
-            <div className="bg-bg-secondary rounded-xl px-4 py-3 border border-border text-xs space-y-1">
+            <div className="iso-surface px-4 py-3 text-xs space-y-1">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <span className="text-text-muted">{t('notification.lastSend')}</span>
                 <span
@@ -335,7 +335,7 @@ export function NotificationSection() {
           {configs.map((config) => {
             const testState = testStates[config.id];
             return (
-              <div key={config.id} className="bg-bg-secondary rounded-xl p-4 border border-border space-y-3">
+              <div key={config.id} className="iso-surface p-4 space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="font-medium text-text-primary">{channelName(config)}</span>
                   <div className="flex items-center gap-2">

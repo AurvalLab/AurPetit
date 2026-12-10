@@ -279,3 +279,30 @@ html.dark {
     background: CanvasText;
   }
 }
+
+/* M3 页面壳与实时外观预览 */
+.iso-preview-scene {
+  height: 140px;
+  pointer-events: none;
+  border-top: 3px solid var(--iso-accent-left);
+}
+
+.iso-preview-scene .iso-scene__canvas {
+  min-height: 0;
+}
+
+.iso-page-banner {
+  border: 1px solid var(--color-border);
+  border-radius: var(--iso-radius);
+  background: var(--color-bg-secondary);
+}
+
+.iso-stall-btn {
+  position: relative;
+  border-top: 3px solid transparent;
+}
+
+.iso-stall-btn[data-active='true'] {
+  border-top-color: var(--iso-accent-left);
+  box-shadow: var(--iso-shadow-sm);
+}

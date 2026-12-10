@@ -42,7 +42,7 @@ export function AiAssistantSection() {
 
   return <section id="section-ai-assistant" className="space-y-4 scroll-mt-4">
     <h2 className="flex items-center gap-2 text-lg font-semibold text-text-primary"><Bot className="h-5 w-5 text-accent" />{t('aiAssistantSection.title')}</h2>
-    <div className="space-y-3 rounded-xl border border-border bg-bg-secondary p-4">
+    <div className="space-y-3 iso-surface p-4">
       <p className="text-xs leading-5 text-text-muted">
         {t('aiAssistantSection.description')}
       </p>

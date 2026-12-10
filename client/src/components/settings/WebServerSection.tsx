@@ -127,7 +127,7 @@ export function WebServerSection() {
         <Globe className="w-4 h-4" />
         {t('webserver.title')}
       </h2>
-      <div className="bg-bg-secondary rounded-xl p-4 border border-border space-y-4">
+      <div className="iso-surface p-4 space-y-4">
         {webServerAddress && (
           <div className="text-sm text-text-secondary space-y-1">
             <p>

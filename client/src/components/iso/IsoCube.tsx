@@ -81,6 +81,13 @@ export function IsoScene({ state, caption, className }: IsoSceneProps) {
         <g transform="translate(92 14) scale(1.02)" style={{ color: 'var(--iso-ink)' }}>
           <g className="iso-scene__bob">
             <use href="#iso-house" width="150" height="140" />
+            <path
+              d="M74 26v-16l18 7-18 6"
+              fill="var(--iso-accent-left)"
+              stroke="var(--iso-ink)"
+              strokeWidth="1.5"
+              strokeLinejoin="round"
+            />
           </g>
         </g>
         <g transform="translate(14 76) scale(.6)" style={{ color: 'var(--iso-ink)' }}>

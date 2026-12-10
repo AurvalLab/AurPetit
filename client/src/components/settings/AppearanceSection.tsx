@@ -16,6 +16,7 @@ import { useAppStore } from '@/stores/appStore';
 import { useShallow } from 'zustand/react/shallow';
 import { getAccentInfoList, type AccentColor, type CustomAccent } from '@/themes';
 import { SortableAccentTile } from './SortableAccentTile';
+import { IsoCube, IsoScene } from '@/components/iso';
 import { isTauri } from '@/utils/windowUtils';
 
 interface AppearanceSectionProps {
@@ -95,8 +96,25 @@ export function AppearanceSection({
         {t('settings.appearance')}
       </h2>
 
+      {/* 等距外观实时预览 */}
+      <div className="iso-surface p-4 space-y-2.5">
+        <div className="flex items-center gap-2">
+          <IsoCube material="gold" size={18} className="shrink-0" />
+          <span className="font-medium text-text-primary">{t('settings.isoPreviewTitle')}</span>
+          <span className="ml-auto shrink-0 rounded-md bg-accent px-2 py-0.5 text-[11px] font-medium text-on-accent">
+            {accentColors.find((a) => a.name === accentColor)?.label ?? accentColor}
+          </span>
+        </div>
+        <p className="text-xs text-text-secondary">{t('settings.isoPreviewHint')}</p>
+        <IsoScene
+          state="running"
+          caption={t('settings.isoPreviewTitle')}
+          className="iso-preview-scene"
+        />
+      </div>
+
       {/* 语言 */}
-      <div className="bg-bg-secondary rounded-xl p-4 border border-border">
+      <div className="iso-surface p-4">
         <div className="flex items-center gap-3 mb-3">
           <Globe className="w-5 h-5 text-accent" />
           <span className="font-medium text-text-primary">{t('settings.language')}</span>
@@ -130,7 +148,7 @@ export function AppearanceSection({
       </div>
 
       {/* 主题 */}
-      <div className="bg-bg-secondary rounded-xl p-4 border border-border">
+      <div className="iso-surface p-4">
         <div className="flex items-center gap-3 mb-3">
           <Palette className="w-5 h-5 text-accent" />
           <span className="font-medium text-text-primary">{t('settings.theme')}</span>
@@ -154,7 +172,7 @@ export function AppearanceSection({
       </div>
 
       {/* 强调色 */}
-      <div className="bg-bg-secondary rounded-xl p-4 border border-border space-y-4">
+      <div className="iso-surface p-4 space-y-4">
         <div className="flex items-center gap-3 mb-3">
           <Palette className="w-5 h-5 text-accent" />
           <span className="font-medium text-text-primary">{t('settings.accentColor')}</span>
@@ -220,7 +238,7 @@ export function AppearanceSection({
       </div>
 
       {/* 背景图片 */}
-      <div className="bg-bg-secondary rounded-xl p-4 border border-border space-y-4">
+      <div className="iso-surface p-4 space-y-4">
         <div className="flex items-center gap-3 mb-3">
           <Image className="w-5 h-5 text-accent" />
           <span className="font-medium text-text-primary">{t('settings.backgroundImage')}</span>

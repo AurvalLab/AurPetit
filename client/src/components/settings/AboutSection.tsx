@@ -7,6 +7,7 @@ import { openUrl } from '@tauri-apps/plugin-opener';
 import { useAppStore } from '@/stores/appStore';
 import { useShallow } from 'zustand/react/shallow';
 import { ManualWelcomeDialog } from '@/components/WelcomeDialog';
+import { IsoCube } from '@/components/iso';
 import { getInterfaceLangKey } from '@/i18n';
 import { isTauri, loggers } from '@/utils';
 import {
@@ -94,7 +95,7 @@ export function AboutSection() {
         {t('about.title')}
       </h2>
 
-      <div className="bg-bg-secondary rounded-xl p-6 border border-border">
+      <div className="iso-surface p-6">
         {/* Logo 和名称 */}
         <div className="text-center mb-6">
           {resolvedContent.iconPath ? (
@@ -164,6 +165,70 @@ export function AboutSection() {
                   </p>
                   <p className="text-xs leading-5 text-text-muted">
                     {t('about.freeNoticeMirrorNote')}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* AurPetit 衍生说明 */}
+            <div className="mb-4 rounded-xl border border-accent/30 bg-accent/5 p-4 text-sm leading-6">
+              <div className="flex items-start gap-2.5">
+                <IsoCube material="grass" size={20} className="mt-0.5 shrink-0" />
+                <div className="min-w-0 space-y-1.5">
+                  <p className="font-semibold text-text-primary">{t('about.aurpetitChangesTitle')}</p>
+                  <p className="text-text-secondary">{t('about.aurpetitChangesBody')}</p>
+                  <p className="text-xs leading-5 text-text-muted flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span>{t('about.aurpetitUpstreamLabel')}</span>
+                    <a
+                      href="https://github.com/AurvalLab/AurPetit"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={(event) => {
+                        if (isTauri()) {
+                          event.preventDefault();
+                          void openUrl('https://github.com/AurvalLab/AurPetit').catch((error) => {
+                            loggers.ui.error('打开项目仓库失败:', error);
+                          });
+                        }
+                      }}
+                      className="text-accent hover:underline"
+                    >
+                      AurPetit
+                    </a>
+                    <span>·</span>
+                    <a
+                      href="https://github.com/architect9331/MaaPetit"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={(event) => {
+                        if (isTauri()) {
+                          event.preventDefault();
+                          void openUrl('https://github.com/architect9331/MaaPetit').catch((error) => {
+                            loggers.ui.error('打开项目仓库失败:', error);
+                          });
+                        }
+                      }}
+                      className="text-accent hover:underline"
+                    >
+                      MaaPetit
+                    </a>
+                    <span>·</span>
+                    <a
+                      href="https://github.com/MistEO/MXU"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={(event) => {
+                        if (isTauri()) {
+                          event.preventDefault();
+                          void openUrl('https://github.com/MistEO/MXU').catch((error) => {
+                            loggers.ui.error('打开项目仓库失败:', error);
+                          });
+                        }
+                      }}
+                      className="text-accent hover:underline"
+                    >
+                      MXU
+                    </a>
                   </p>
                 </div>
               </div>

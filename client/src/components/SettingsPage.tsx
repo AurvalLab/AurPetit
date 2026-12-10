@@ -2,21 +2,14 @@ import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ArrowLeft,
-  Paintbrush,
-  Keyboard,
-  Settings2,
-  Download,
-  Bug,
-  Info,
   Menu,
   X,
   LayoutGrid,
   ChevronRight,
-  Globe,
-  Bot,
-  Bell,
 } from 'lucide-react';
 import clsx from 'clsx';
+import { IsoCube } from '@/components/iso';
+import type { IsoMaterial } from '@/utils/iso';
 import { useIsMobile } from '@/hooks/useIsMobile';
 
 import { useAppStore } from '@/stores/appStore';
@@ -109,7 +102,7 @@ function TaskSettingsSection({
       id={`section-${section.name}`}
       open={expanded}
       onToggle={(e) => setExpanded((e.currentTarget as HTMLDetailsElement).open)}
-      className="rounded-xl border border-border bg-bg-secondary overflow-hidden"
+      className="iso-surface overflow-hidden"
     >
       <summary className="list-none cursor-pointer select-none px-4 py-3 flex items-center justify-between gap-3 hover:bg-bg-hover transition-colors">
         <div className="flex items-center gap-3 min-w-0">
@@ -150,6 +143,19 @@ function TaskSettingsSection({
     </details>
   );
 }
+
+const TOC_MATERIAL: Record<string, IsoMaterial> = {
+  appearance: 'gold',
+  'task-settings': 'leaf',
+  general: 'stone',
+  notification: 'water',
+  hotkeys: 'wood',
+  'ai-assistant': 'grass',
+  webserver: 'water',
+  update: 'ok',
+  debug: 'bad',
+  about: 'stone',
+};
 
 export function SettingsPage({ onClose }: SettingsPageProps) {
   const { t } = useTranslation();
@@ -283,24 +289,24 @@ export function SettingsPage({ onClose }: SettingsPageProps) {
 
   // 目录索引配置
   const tocItems = useMemo(() => {
-    const items = [{ id: 'appearance', icon: Paintbrush, labelKey: 'settings.appearance' }];
+    const items = [{ id: 'appearance', labelKey: 'settings.appearance' }];
     if (settingsSections.length > 0) {
-      items.push({ id: 'task-settings', icon: LayoutGrid, labelKey: 'settings.taskSettings' });
+      items.push({ id: 'task-settings', labelKey: 'settings.taskSettings' });
     }
-    items.push({ id: 'general', icon: Settings2, labelKey: 'settings.general' });
+    items.push({ id: 'general', labelKey: 'settings.general' });
     // 通知发送依赖桌面端命令，Web UI 下不显示分区与导航项
     if (isTauri()) {
-      items.push({ id: 'notification', icon: Bell, labelKey: 'notification.title' });
+      items.push({ id: 'notification', labelKey: 'notification.title' });
     }
-    items.push({ id: 'hotkeys', icon: Keyboard, labelKey: 'settings.hotkeys' });
-    items.push({ id: 'ai-assistant', icon: Bot, labelKey: 'settings.aiAssistant' });
-    items.push({ id: 'webserver', icon: Globe, labelKey: 'webserver.title' });
+    items.push({ id: 'hotkeys', labelKey: 'settings.hotkeys' });
+    items.push({ id: 'ai-assistant', labelKey: 'settings.aiAssistant' });
+    items.push({ id: 'webserver', labelKey: 'webserver.title' });
     if (projectInterface?.mirrorchyan_rid || projectInterface?.github) {
-      items.push({ id: 'update', icon: Download, labelKey: 'mirrorChyan.title' });
+      items.push({ id: 'update', labelKey: 'mirrorChyan.title' });
     }
     items.push(
-      { id: 'debug', icon: Bug, labelKey: 'debug.title' },
-      { id: 'about', icon: Info, labelKey: 'about.title' },
+      { id: 'debug', labelKey: 'debug.title' },
+      { id: 'about', labelKey: 'about.title' },
     );
     return items;
   }, [projectInterface?.mirrorchyan_rid, projectInterface?.github, settingsSections.length]);
@@ -378,7 +384,7 @@ export function SettingsPage({ onClose }: SettingsPageProps) {
   return (
     <div className="flex-1 min-h-0 flex flex-col bg-bg-primary">
       {/* 顶部导航 */}
-      <div className="flex items-center gap-3 px-4 py-3 bg-bg-secondary border-b border-border">
+      <div className="iso-surface rounded-none flex items-center gap-3 px-4 py-3 border-b">
         {/* 移动端：汉堡菜单按钮 */}
         {isMobile && (
           <button
@@ -405,7 +411,6 @@ export function SettingsPage({ onClose }: SettingsPageProps) {
         {!isMobile && (
           <nav className="w-40 flex-shrink-0 bg-bg-secondary border-r border-border p-4 space-y-1">
             {tocItems.map((item) => {
-              const Icon = item.icon;
               const isActive = activeSection === item.id;
               return (
                 <button
@@ -418,7 +423,7 @@ export function SettingsPage({ onClose }: SettingsPageProps) {
                       : 'text-text-secondary hover:bg-bg-hover hover:text-text-primary',
                   )}
                 >
-                  <Icon className="w-4 h-4 flex-shrink-0" />
+                  <IsoCube material={TOC_MATERIAL[item.id] ?? 'stone'} size={16} className="shrink-0" />
                   <span className="truncate">{t(item.labelKey)}</span>
                 </button>
               );
@@ -459,7 +464,6 @@ export function SettingsPage({ onClose }: SettingsPageProps) {
                 </button>
               </div>
               {tocItems.map((item) => {
-                const Icon = item.icon;
                 const isActive = activeSection === item.id;
                 return (
                   <button
@@ -472,7 +476,7 @@ export function SettingsPage({ onClose }: SettingsPageProps) {
                         : 'text-text-secondary hover:bg-bg-hover hover:text-text-primary',
                     )}
                   >
-                    <Icon className="w-4 h-4 flex-shrink-0" />
+                    <IsoCube material={TOC_MATERIAL[item.id] ?? 'stone'} size={16} className="shrink-0" />
                     <span className="truncate">{t(item.labelKey)}</span>
                   </button>
                 );

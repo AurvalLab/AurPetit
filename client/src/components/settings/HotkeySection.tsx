@@ -59,7 +59,7 @@ export function HotkeySection() {
       </h2>
 
       <DesktopOnlyWrapper>
-        <div className="bg-bg-secondary rounded-xl p-4 border border-border space-y-4">
+        <div className="iso-surface p-4 space-y-4">
           <p className="text-xs text-text-muted">
             {t('settings.hotkeysHint')}{t('residentAssist.hotkeyHintExtra')}
           </p>

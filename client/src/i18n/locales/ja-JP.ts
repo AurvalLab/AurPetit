@@ -384,6 +384,8 @@ export default {
 
   // 設定
   settings: {
+    isoPreviewTitle: '外観ライブプレビュー',
+    isoPreviewHint: 'テーマ・アクセントカラー・背景画像の変更が即座に反映されます',
     title: '設定',
     appearance: '外観',
     aiAssistant: 'AI アシスタント',
@@ -915,6 +917,10 @@ export default {
 
   // このアプリについて
   about: {
+    aurpetitChangesTitle: 'AurPetit の改変について',
+    aurpetitChangesBody:
+      'AurPetit は MaaPetit と MXU（AGPL-3.0-only）から派生し、オリジナルの 2:1 アイソメトリック風 UI 層を追加しつつ自動化・認識・オフライン計算ロジックを保持しています。',
+    aurpetitUpstreamLabel: 'アップストリームとソース：',
     title: 'このアプリについて',
     version: 'バージョン',
     description: '説明',

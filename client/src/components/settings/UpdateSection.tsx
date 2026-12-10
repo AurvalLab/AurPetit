@@ -503,7 +503,7 @@ export function UpdateSection() {
         {t('mirrorChyan.title')}
       </h2>
 
-      <div className="bg-bg-secondary rounded-xl p-4 border border-border space-y-5">
+      <div className="iso-surface p-4 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-border">
           {/* 将隐藏复选框定位在标签内，避免聚焦时滚动设置页外层。 */}
           <label className="relative flex items-center gap-3 cursor-pointer">

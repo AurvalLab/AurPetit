@@ -384,6 +384,8 @@ export default {
 
   // 設定
   settings: {
+    isoPreviewTitle: '外觀即時預覽',
+    isoPreviewHint: '切換淺色/深色主題、強調色或背景圖時立即同步變化',
     title: '設定',
     appearance: '外觀',
     aiAssistant: 'AI 助手',
@@ -896,6 +898,10 @@ export default {
 
   // 關於
   about: {
+    aurpetitChangesTitle: 'AurPetit 衍生說明',
+    aurpetitChangesBody:
+      'AurPetit 基於 MaaPetit 與 MXU（AGPL-3.0-only）衍生，新增自繪 2:1 等距插畫視覺層並保留全部任務控制、識別與離線工作台邏輯。',
+    aurpetitUpstreamLabel: '上游專案與原始碼：',
     title: '關於',
     version: '版本',
     description: '描述',
