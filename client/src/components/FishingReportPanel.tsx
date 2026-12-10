@@ -9,9 +9,9 @@ import {
   Fish,
   Flame,
   RefreshCw,
-  Sparkles,
   Trash2,
 } from 'lucide-react';
+import { IsoCube, IsoEmptyState } from '@/components/iso';
 import { petitServerDayKey } from '@/stores/accountStateStore';
 import {
   countFishMapByRarity,
@@ -511,9 +511,9 @@ export function FishingReportPanel({
   return (
     <div className="space-y-4">
       {/* 顶部控制条：月份导航 + 导出/清空/刷新 */}
-      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-bg-secondary px-4 py-3">
+      <div className="iso-surface flex flex-wrap items-center gap-2 px-4 py-3">
         <div className="flex items-center gap-2">
-          <CalendarDays className="h-4 w-4 text-accent" />
+          <IsoCube material="water" size={18} className="shrink-0" />
           <span className="text-sm font-semibold text-text-primary">渔获日报</span>
           <span className="hidden text-xs text-text-muted sm:inline">
             按游戏日（06:00 刷新）按天汇总钓鱼效率与鱼种产出
@@ -1072,14 +1072,14 @@ export function FishingReportPanel({
           {loading && !data ? (
             <div className="py-10 text-center text-xs text-text-muted">正在加载渔获统计…</div>
           ) : filteredSessions.length === 0 ? (
-            <div className="rounded-lg border border-dashed border-border bg-bg-primary/40 px-4 py-8 text-center text-xs text-text-muted">
-              <Sparkles className="mx-auto mb-2 h-6 w-6 text-text-muted/60" />
-              <p>
-                {selectedDoc?.sessions?.length
+            <IsoEmptyState
+              material="water"
+              title={
+                selectedDoc?.sessions?.length
                   ? '当前筛选条件下没有匹配的钓鱼会话，请切换模式或鱼种筛选。'
-                  : `${selectedDay} 暂无钓鱼记录。运行定点钓鱼、海岸巡逻、街市绕桥或常驻自动提竿后将实时记入此处。`}
-              </p>
-            </div>
+                  : `${selectedDay} 暂无钓鱼记录。运行定点钓鱼、海岸巡逻、街市绕桥或常驻自动提竿后将实时记入此处。`
+              }
+            />
           ) : (
             <div className="divide-y divide-border rounded-lg border border-border bg-bg-primary">
               {filteredSessions.map((session) => {

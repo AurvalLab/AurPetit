@@ -13,7 +13,7 @@ export function FeaturePage({ icon: Icon, title, onBack, actions, children }: {
   children: ReactNode;
 }) {
   return <div className="flex min-h-0 flex-1 flex-col bg-bg-primary text-text-primary">
-    <div className="flex items-center gap-3 border-b border-border bg-bg-secondary px-5 py-2.5">
+    <div className="iso-surface rounded-none flex items-center gap-3 border-b px-5 py-2.5">
       <button onClick={onBack} title="返回任务列表" aria-label="返回任务列表" className="rounded-lg p-2 hover:bg-bg-hover"><ArrowLeft className="h-4 w-4" /></button>
       <Icon className="h-5 w-5 text-accent-secondary" />
       <h1 className="mr-auto text-lg font-semibold">{title}</h1>
@@ -34,7 +34,7 @@ export function StatusBar({ tone = 'idle', title, detail, children }: {
   detail?: ReactNode;
   children?: ReactNode;
 }) {
-  return <section className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-border bg-bg-secondary px-4 py-3">
+  return <section className="iso-surface flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
     <span aria-hidden="true" className={clsx('h-2 w-2 shrink-0 rounded-full', TONE_DOT[tone])} />
     <div className="min-w-48 flex-1">
       <p className="text-sm font-medium" role="status">{title}</p>
@@ -51,7 +51,7 @@ export function Card({ icon: Icon, title, aside, className, children }: {
   className?: string;
   children: ReactNode;
 }) {
-  return <section className={clsx('overflow-hidden rounded-xl border border-border bg-bg-secondary', className)}>
+  return <section className={clsx('iso-surface overflow-hidden', className)}>
     {title && <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3">
       {Icon && <Icon className="h-4 w-4 text-accent-secondary" />}
       <h2 className="mr-auto text-sm font-semibold">{title}</h2>
@@ -62,7 +62,7 @@ export function Card({ icon: Icon, title, aside, className, children }: {
 }
 
 export function Stat({ label, value, detail, warn }: { label: string; value: ReactNode; detail?: ReactNode; warn?: boolean }) {
-  return <div className="rounded-xl border border-border bg-bg-secondary px-4 py-3">
+  return <div className="iso-surface px-4 py-3">
     <p className="text-xs text-text-secondary">{label}</p>
     <p className={clsx('mt-1 text-xl font-semibold tabular-nums', warn && 'text-warning')}>{value}</p>
     {detail && <p className="mt-0.5 text-xs leading-5 text-text-muted">{detail}</p>}

@@ -6,14 +6,13 @@ import { toast } from 'sonner';
 import {
   ArrowLeft,
   Award,
-  BarChart3,
   CalendarHeart,
   Clock,
   Fish,
   RefreshCw,
   Search,
-  Sparkles,
 } from 'lucide-react';
+import { IsoCube, IsoEmptyState, IsoScene } from '@/components/iso';
 import { useAppStore } from '@/stores/appStore';
 import { useExplorationStore } from '@/services/explorationService';
 import { apiGet, apiPost } from '@/utils/backendApi';
@@ -246,7 +245,7 @@ export function TaskStatsPage({ onClose }: { onClose: () => void }) {
   return (
     <div className="flex flex-1 min-h-0 flex-col overflow-hidden bg-bg-primary text-text-primary">
       {/* 页面顶栏 */}
-      <div className="flex h-12 shrink-0 items-center justify-between border-b border-border bg-bg-secondary px-4">
+      <div className="iso-surface rounded-none flex h-12 shrink-0 items-center justify-between border-b px-4">
         <div className="flex items-center gap-3">
           <button
             type="button"
@@ -256,7 +255,7 @@ export function TaskStatsPage({ onClose }: { onClose: () => void }) {
           >
             <ArrowLeft className="h-5 w-5 text-text-secondary" />
           </button>
-          <BarChart3 className="h-5 w-5 text-accent" />
+          <IsoCube material="water" size={20} className="shrink-0" />
           <h1 className="text-base font-semibold text-text-primary">运行统计与渔获日报</h1>
           {liveActive && (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-accent/15 px-2 py-0.5 text-[11px] font-medium text-accent">
@@ -305,6 +304,23 @@ export function TaskStatsPage({ onClose }: { onClose: () => void }) {
           </div>
         ) : (
           <div className="mx-auto max-w-5xl space-y-5">
+            {/* 等距统计总览头图 */}
+            <div className="iso-page-banner flex flex-wrap items-center justify-between gap-4 px-4 py-3">
+              <div className="min-w-0 space-y-1">
+                <div className="flex items-center gap-2 text-sm font-semibold text-text-primary">
+                  <IsoCube material="water" size={18} className="shrink-0" />
+                  <span>星布谷地 · 累计垂钓总览</span>
+                </div>
+                <p className="text-xs text-text-secondary tabular-nums">
+                  {`已陪伴 ${daysWithUser} 天 · 累计 ${totalSessions} 场 · ${totalCatches.toLocaleString('zh-CN')} 条渔获`}
+                </p>
+              </div>
+              <IsoScene
+                state={liveActive ? 'running' : totalCatches > 0 ? 'success' : 'idle'}
+                className="h-24 w-44 shrink-0 pointer-events-none [&_.iso-scene__canvas]:min-h-0"
+              />
+            </div>
+
             {/* 累计里程碑卡片 */}
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <div className="rounded-xl border border-border bg-bg-secondary p-4">
@@ -457,14 +473,15 @@ export function TaskStatsPage({ onClose }: { onClose: () => void }) {
               {loading && !data ? (
                 <div className="py-10 text-center text-sm text-text-muted">正在读取统计数据…</div>
               ) : speciesRows.length === 0 ? (
-                <div className="mt-4 rounded-lg border border-dashed border-border bg-bg-primary/40 p-6 text-center text-xs text-text-muted">
-                  <Sparkles className="mx-auto mb-2 h-6 w-6 text-text-muted/60" />
-                  <p>
-                    {speciesQuery || speciesRarityFilter !== 'all'
+                <IsoEmptyState
+                  material="water"
+                  title={
+                    speciesQuery || speciesRarityFilter !== 'all'
                       ? '当前搜索或品质筛选条件下暂无匹配的鱼种记录。'
-                      : '暂无鱼种统计记录。开始钓鱼后，这里会自动累计每种鱼的钓获数量与最近钓获时间。'}
-                  </p>
-                </div>
+                      : '暂无鱼种统计记录。开始钓鱼后，这里会自动累计每种鱼的钓获数量与最近钓获时间。'
+                  }
+                  className="mt-4"
+                />
               ) : (
                 <div className="mt-4 divide-y divide-border">
                   {speciesRows.map((row, idx) => {
