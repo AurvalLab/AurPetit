@@ -123,7 +123,7 @@ export function IsoDialogHeader({
   return (
     <div className={`iso-dialog-header${className ? ` ${className}` : ''}`}>
       <IsoCube material={material} size={30} className="shrink-0" />
-      <div className="min-w-0 flex-1">
+      <div className="min-w-[11rem] flex-1">
         <h2 id={titleId} className="iso-dialog-header__title">
           {title}
         </h2>
