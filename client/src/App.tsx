@@ -52,6 +52,8 @@ import { initTelemetry, isTelemetryBlockedByBuild } from '@/services/telemetrySe
 import { useTranslation } from 'react-i18next';
 import { invoke } from '@tauri-apps/api/core';
 import { useShallow } from 'zustand/react/shallow';
+import { IsoScene } from '@/components/iso';
+import { sceneStateFrom } from '@/utils/iso';
 // register/unregisterAll 在 useEffect 内动态导入，此处仅声明类型引用
 // （动态导入可避免浏览器环境加载失败）
 let _globalShortcutModule: typeof import('@tauri-apps/plugin-global-shortcut') | null = null;
@@ -221,6 +223,18 @@ function App() {
   useEffect(() => {
     void startGlobalCallbackListener().catch(() => {});
   }, []);
+
+  const isoSceneState = useAppStore(
+    useShallow((s) => {
+      const instance = s.instances.find((item) => item.id === s.activeInstanceId);
+      const id = instance?.id ?? '';
+      return sceneStateFrom({
+        isRunning: Boolean(instance?.isRunning),
+        connection: s.instanceConnectionStatus[id] ?? 'Disconnected',
+        taskStates: Object.values(s.instanceTaskRunStatus[id] ?? {}),
+      });
+    }),
+  );
 
   const {
     setProjectInterface,
@@ -2004,6 +2018,7 @@ function App() {
             <div className="flex-1 overflow-y-auto">
               {/* 功能入口与连接设置 */}
               <div className="p-2 space-y-2">
+                <IsoScene state={isoSceneState} className="iso-home-banner" />
                 <AccountStatusActions />
                 <ConnectionPanel />
               </div>
@@ -2099,6 +2114,9 @@ function App() {
                 <div className={sidePanelExpanded ? '' : 'mb-3'}>
                   <AccountStatusActions />
                 </div>
+                {sidePanelExpanded && (
+                  <IsoScene state={isoSceneState} className="iso-home-scene" />
+                )}
 
                 {/* 连接设置（可折叠）- 使用 grid 动画 */}
                 <div

@@ -32,6 +32,7 @@ import type { FlowerColorId, FlowerFamilyId } from '@/utils/flowerHybrid';
 import type { CropWorkbenchTab } from './CropWorkbenchModal';
 import { ASSIST_ITEMS, ResidentAssistModal } from './ResidentAssistModal';
 import { SwitchTrack } from './ui/SwitchTrack';
+import { IsoBadge, IsoCube } from '@/components/iso';
 
 const FlowerWorkbenchModal = lazy(() => import('./FlowerWorkbenchModal').then((module) => ({ default: module.FlowerWorkbenchModal })));
 const CropWorkbenchModal = lazy(() => import('./CropWorkbenchModal').then((module) => ({ default: module.CropWorkbenchModal })));
@@ -171,7 +172,7 @@ export function AccountStatusActions({ compact = false }: AccountStatusActionsPr
             <LibraryBig className="h-4 w-4 text-accent" />
           </summary>
           <div className="absolute right-0 top-full z-50 mt-1 min-w-44 space-y-1 rounded-lg border border-border bg-bg-secondary p-1.5 shadow-xl">
-            {workbenches.map(({ type, icon: Icon, title }) => <button key={type} type="button"
+            {workbenches.map(({ type, title }) => <button key={type} type="button"
               onClick={(event: MouseEvent<HTMLButtonElement>) => {
                 const details = event.currentTarget.closest('details');
                 details?.querySelector('summary')?.focus();
@@ -179,7 +180,7 @@ export function AccountStatusActions({ compact = false }: AccountStatusActionsPr
                 openTile(type);
               }}
               className="flex w-full items-center gap-2 rounded-md p-2 text-left text-sm text-text-primary hover:bg-bg-hover">
-              <Icon size={15} className="shrink-0 text-accent" /> {t(title)}
+              <IsoBadge kind={type} size={18} label={t(title)} />
             </button>)}
           </div>
         </details>
@@ -243,7 +244,7 @@ export function AccountStatusActions({ compact = false }: AccountStatusActionsPr
   }
 
   return (
-    <div className="rounded-xl border border-border bg-bg-secondary p-3.5 space-y-2.5">
+    <div className="iso-surface p-3.5 space-y-2.5">
       {/* 标题行 */}
       <div className="flex items-center justify-between gap-2">
         <span className="truncate text-[13px] font-semibold tracking-tight text-text-primary">
@@ -303,11 +304,13 @@ export function AccountStatusActions({ compact = false }: AccountStatusActionsPr
 
       {/* 六大工作台 */}
       <div className="grid grid-cols-3 gap-2">
-        {workbenches.map(({ type, icon: Icon, title }) => (
+        {workbenches.map(({ type, title }) => (
           <button key={type} type="button" onClick={() => openTile(type)} title={t(title)} aria-haspopup="dialog"
             className="group flex min-w-0 flex-col items-center gap-1.5 rounded-xl border border-border/70 bg-bg-primary px-1 py-2.5 text-center hover:border-accent/50 hover:bg-accent/10">
-            <span className="grid h-8 w-8 place-items-center rounded-lg bg-accent/10 text-accent"><Icon size={16} /></span>
-            <span className="max-w-full text-[12px] font-semibold leading-tight text-text-primary [overflow-wrap:anywhere]">{t(title)}</span>
+            <span className="grid h-8 w-8 place-items-center">
+              <IsoBadge kind={type} size={28} label={t(title)} />
+            </span>
+            <span className="max-w-full text-[12px] font-semibold leading-tight text-text-primary [overflow-wrap:anywhere] sr-only">{t(title)}</span>
           </button>
         ))}
       </div>
@@ -340,7 +343,7 @@ export function AccountStatusActions({ compact = false }: AccountStatusActionsPr
                     : 'bg-bg-tertiary text-text-secondary',
                 )}
               >
-                <Sparkles className="h-4 w-4" />
+                <IsoCube material={assistEnabled ? 'gold' : 'stone'} size={22} />
               </span>
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-1.5">

@@ -1,13 +1,6 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  CheckSquare,
-  Square,
-  ChevronsUpDown,
-  ChevronsDownUp,
-  Plus,
-  Play,
-  StopCircle,
   Loader2,
 } from 'lucide-react';
 import { useAppStore } from '@/stores/appStore';
@@ -23,6 +16,7 @@ import { maaService } from '@/services/maaService';
 import { buildTaskOptionSummary } from '@/services/telemetryService';
 import { collectPasswordPlaintextsFromRunnableTasks } from '@/utils/passwordOptionValues';
 import clsx from 'clsx';
+import { IsoCube } from '@/components/iso';
 import {
   loggers,
   generateTaskPipelineOverride,
@@ -1834,7 +1828,7 @@ export function Toolbar({ showAddPanel, onToggleAddPanel, className }: ToolbarPr
   return (
     <div
       className={clsx(
-        'flex items-center justify-between px-3 py-2 bg-bg-secondary border-t border-border',
+        'iso-surface flex items-center justify-between px-3 py-2 border-t rounded-none',
         className,
       )}
     >
@@ -1852,7 +1846,7 @@ export function Toolbar({ showAddPanel, onToggleAddPanel, className }: ToolbarPr
           )}
           title={allEnabled ? t('taskList.deselectAll') : t('taskList.selectAll')}
         >
-          {allEnabled ? <CheckSquare className="w-4 h-4" /> : <Square className="w-4 h-4" />}
+          {allEnabled ? <IsoCube material="ok" size={16} /> : <IsoCube material="stone" size={16} />}
           <span className="hidden sm:inline">
             {allEnabled ? t('taskList.deselectAll') : t('taskList.selectAll')}
           </span>
@@ -1870,11 +1864,7 @@ export function Toolbar({ showAddPanel, onToggleAddPanel, className }: ToolbarPr
           )}
           title={anyExpanded ? t('taskList.collapseAll') : t('taskList.expandAll')}
         >
-          {anyExpanded ? (
-            <ChevronsDownUp className="w-4 h-4" />
-          ) : (
-            <ChevronsUpDown className="w-4 h-4" />
-          )}
+          {anyExpanded ? <IsoCube material="leaf" size={16} /> : <IsoCube material="grass" size={16} />}
           <span className="hidden sm:inline">
             {anyExpanded ? t('taskList.collapseAll') : t('taskList.expandAll')}
           </span>
@@ -1892,7 +1882,7 @@ export function Toolbar({ showAddPanel, onToggleAddPanel, className }: ToolbarPr
           )}
           title={t('taskList.addTask')}
         >
-          <Plus className="w-4 h-4" />
+          <IsoCube material={showAddPanel ? 'gold' : 'wood'} size={16} />
           <span className="hidden sm:inline">{t('taskList.addTask')}</span>
         </button>
       </div>
@@ -1961,7 +1951,7 @@ export function Toolbar({ showAddPanel, onToggleAddPanel, className }: ToolbarPr
             </>
           ) : isStartStopRunning ? (
             <>
-              <StopCircle className="w-4 h-4" />
+              <IsoCube material="bad" size={16} />
               <span>{t('taskList.stopTasks')}</span>
             </>
           ) : isStarting ? (
@@ -1971,7 +1961,7 @@ export function Toolbar({ showAddPanel, onToggleAddPanel, className }: ToolbarPr
             </>
           ) : (
             <>
-              <Play className="w-4 h-4" />
+              <IsoCube material="ok" size={16} />
               <span>{t('taskList.startTasks')}</span>
             </>
           )}
