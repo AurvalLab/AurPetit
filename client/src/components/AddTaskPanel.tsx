@@ -43,6 +43,8 @@ import {
 } from '@/stores/helpers';
 import { getProcessNameFromPath } from '@/utils/paths';
 import clsx from 'clsx';
+import { materialForGroup } from '@/utils/iso';
+import { IsoCube, IsoEmptyState } from '@/components/iso';
 
 const log = loggers.task;
 
@@ -148,6 +150,7 @@ function TaskButton({
             new
           </span>
         )}
+        <IsoCube material={materialForGroup(task.group?.[0])} size={22} className="shrink-0" />
         <Plus className={clsx('w-4 h-4 shrink-0', disabled ? 'text-text-muted' : 'text-accent')} />
         <span className="min-w-0 flex-1 whitespace-normal [overflow-wrap:anywhere]">{label}</span>
         {count > 0 && (
@@ -970,9 +973,7 @@ export function AddTaskPanel() {
 
             {/* 无搜索结果提示 */}
             {filteredTasks.length === 0 && filteredPretasks.length === 0 && (
-              <div className="py-2 text-center text-sm text-text-muted">
-                {t('addTaskPanel.noResults')}
-              </div>
+              <IsoEmptyState title={t('addTaskPanel.noResults')} material="stone" />
             )}
           </div>
         )}

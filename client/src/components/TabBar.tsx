@@ -31,6 +31,7 @@ import { AccountStatusActions } from './AccountStatusActions';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { exportFileWithToast, exportWithToast } from '@/utils/tabExportImport';
 import clsx from 'clsx';
+import { IsoCube } from '@/components/iso';
 import { TopBarUpdateIndicator } from './TopBarUpdateIndicator';
 
 type CloseConfirmData =
@@ -390,7 +391,7 @@ export function TabBar() {
   }, [dragState.isDragging, handleMouseMove, handleMouseUp]);
 
   return (
-    <div className="flex shrink-0 items-center h-12 bg-bg-secondary border-b border-border select-none">
+    <div className="iso-surface flex shrink-0 items-center h-12 border-b select-none rounded-none">
       {/* 标签页区域 */}
       <div id="tab-bar-area" className="min-w-0 flex-1 flex items-center h-full overflow-x-auto">
         {instances.map((instance, index) => {
@@ -416,7 +417,7 @@ export function TabBar() {
               className={clsx(
                 'group flex items-center gap-1 h-full px-2 cursor-pointer border-r border-border min-w-[120px] max-w-[200px]',
                 instance.id === activeInstanceId && currentPage === 'main'
-                  ? 'bg-bg-primary text-accent border-b-2 border-b-accent'
+                  ? 'bg-bg-primary text-accent border-b-2 border-b-accent relative after:pointer-events-none after:absolute after:left-1/2 after:bottom-0 after:h-2 after:w-16 after:-translate-x-1/2 after:bg-accent/70 after:[clip-path:polygon(8px_0,100%_0,calc(100%-8px)_100%,0_100%)]'
                   : 'bg-bg-tertiary text-text-secondary hover:bg-bg-hover border-b-2 border-b-transparent',
                 dragState.isDragging &&
                   dragState.draggedIndex === index &&
@@ -486,7 +487,9 @@ export function TabBar() {
               ) : (
                 <>
                   {instance.isRunning && (
-                    <span className="w-2 h-2 rounded-full bg-accent task-running-indicator flex-shrink-0" />
+                    <span className="iso-tab-flag flex-shrink-0" title={t('taskItem.status.running')}>
+                      <IsoCube material="gold" size={14} />
+                    </span>
                   )}
                   <span className="flex-1 truncate text-[15px]" title={t('titleBar.renameInstance')}>
                     {instance.name}

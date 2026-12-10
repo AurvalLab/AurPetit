@@ -40,6 +40,8 @@ import { isMxuSpecialTask, getMxuSpecialTask, findMxuOptionByKey } from '@/types
 import { isPretaskName, getPretaskItem, buildPretaskDef } from '@/types/pretasks';
 import { getInterfaceLangKey } from '@/i18n';
 import { stripInlineRichText } from '@/utils/richText';
+import { materialForGroup } from '@/utils/iso';
+import { IsoCube, IsoStateMark } from '@/components/iso';
 import clsx from 'clsx';
 import { loggers } from '@/utils/logger';
 import { isPasswordInput } from '@/utils/passwordOptionValues';
@@ -912,21 +914,7 @@ export function TaskItem({ instanceId, task }: TaskItemProps) {
 
   if (!taskDef) return null;
 
-  // 状态指示器颜色
-  const getStatusIndicatorClass = (): string => {
-    switch (taskRunStatus) {
-      case 'pending':
-        return 'bg-text-muted';
-      case 'running':
-        return 'bg-accent task-running-indicator';
-      case 'succeeded':
-        return 'bg-success';
-      case 'failed':
-        return 'bg-error';
-      default:
-        return 'bg-transparent';
-    }
-  };
+  const taskMaterial = materialForGroup(taskDef.group?.[0]);
 
   // 紧凑模式：只显示最简化的任务项
   if (isCompact) {
@@ -980,19 +968,15 @@ export function TaskItem({ instanceId, task }: TaskItemProps) {
         isAnimating && 'animate-task-slide-in',
       )}
     >
-      {/* 任务状态指示器（左侧竖条） */}
       {taskRunStatus !== 'idle' && (
-        <div
-          className={clsx(
-            'absolute left-0 top-0 bottom-0 w-1.5 transition-colors',
-            getStatusIndicatorClass(),
-          )}
-          title={t(`taskItem.status.${taskRunStatus}`)}
-        />
+        <div className="absolute left-2 top-3 z-[1]" title={t(`taskItem.status.${taskRunStatus}`)}>
+          <IsoStateMark state={taskRunStatus} label={t(`taskItem.status.${taskRunStatus}`)} />
+        </div>
       )}
 
       {/* 任务头部 */}
-      <div className="flex items-center gap-2 p-3">
+      <div className={clsx('iso-task-card flex items-center gap-2 p-3', isDragging && 'is-dragging')}>
+        <IsoCube material={taskMaterial} size={28} className="shrink-0" />
         {/* 拖拽手柄 */}
         <div
           {...attributes}

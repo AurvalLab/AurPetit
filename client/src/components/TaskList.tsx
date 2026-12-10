@@ -16,7 +16,6 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import {
-  ListTodo,
   Plus,
   CheckSquare,
   Square,
@@ -52,6 +51,7 @@ import { isPretaskName } from '@/types/pretasks';
 import { loggers } from '@/utils/logger';
 import { toast } from 'sonner';
 import clsx from 'clsx';
+import { IsoEmptyState } from '@/components/iso';
 import { getAllMxuSpecialTasks, getAllMxuSpecialTasksOptions } from '@/types/specialTasks.ts';
 
 /** 单个预设卡片 */
@@ -525,8 +525,8 @@ export function TaskList() {
 
   if (!instance) {
     return (
-      <div className="flex-1 flex items-center justify-center text-text-muted">
-        {t('taskList.noTasks')}
+      <div className="flex-1 flex items-center justify-center">
+        <IsoEmptyState title={t('taskList.noTasks')} />
       </div>
     );
   }
@@ -551,12 +551,11 @@ export function TaskList() {
           {hasPresets ? (
             <PresetSelector instanceId={instance.id} />
           ) : (
-            <div className="h-full flex flex-col items-center justify-center text-text-muted gap-3">
-              <ListTodo className="w-12 h-12 opacity-30" />
-              <p className="text-sm">{t('taskList.noTasks')}</p>
-              <p className="text-xs">{t('taskList.dragToReorder')}</p>
-              <ImportConfigButton instanceId={instance.id} />
-            </div>
+            <IsoEmptyState
+              title={t('taskList.noTasks')}
+              detail={t('taskList.dragToReorder')}
+              action={<ImportConfigButton instanceId={instance.id} />}
+            />
           )}
         </div>
         {menuState.isOpen && (
@@ -604,12 +603,11 @@ export function TaskList() {
           {hasPresets ? (
             <PresetSelector instanceId={instance.id} />
           ) : (
-            <div className="flex-1 flex flex-col items-center justify-center text-text-muted gap-3 min-h-[120px]">
-              <ListTodo className="w-12 h-12 opacity-30" />
-              <p className="text-sm">{t('taskList.noTasks')}</p>
-              <p className="text-xs">{t('taskList.dragToReorder')}</p>
-              <ImportConfigButton instanceId={instance.id} />
-            </div>
+            <IsoEmptyState
+              title={t('taskList.noTasks')}
+              detail={t('taskList.dragToReorder')}
+              action={<ImportConfigButton instanceId={instance.id} />}
+            />
           )}
         </div>
         {menuState.isOpen && (

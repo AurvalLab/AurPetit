@@ -75,7 +75,43 @@ html.dark {
   --iso-accent-right: color-mix(in srgb, var(--color-accent, #6ec0ff) 56%, #000000);
 }
 
-/* 基础表面与状态徽记 */
+.iso-home-scene {
+  height: clamp(96px, 18vh, 180px);
+  min-height: 96px;
+  flex: none;
+  pointer-events: none;
+}
+.iso-home-scene .iso-scene__canvas {
+  min-height: 0;
+}
+@media (max-height: 560px) {
+  .iso-home-scene { display: none; }
+}
+.iso-home-banner {
+  height: 72px;
+  pointer-events: none;
+}
+.iso-home-banner .iso-scene__canvas { min-height: 0; }
+
+.iso-task-card {
+  transition: transform var(--iso-duration) var(--iso-ease-out);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .group:hover .iso-task-card:not(.is-dragging) {
+    transform: translateY(-1px);
+  }
+}
+
+.iso-tab-flag {
+  display: inline-flex;
+  width: 1rem;
+  height: 1rem;
+  animation: iso-bob 1000ms var(--iso-ease-out) infinite alternate;
+}
+@media (prefers-reduced-motion: reduce) {
+  .iso-tab-flag { animation: none; }
+}
+
 .iso-surface {
   border: 1px solid var(--color-border);
   border-radius: var(--iso-radius);
