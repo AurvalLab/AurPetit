@@ -101,6 +101,7 @@ const SETUP_VERSION = 1;
 const STARTUP_FREE_NOTICE_LOG_ID = 'maapetit-startup-free-notice';
 import { startGlobalCallbackListener } from './components/connection/callbackCache';
 import { useIsMobile } from '@/hooks/useIsMobile';
+import { isIsoPreviewRequested } from '@/utils/iso';
 import { ScrollText } from 'lucide-react';
 import { defaultConfig, defaultWindowSize, isValidMxuConfig } from '@/types/config';
 
@@ -121,6 +122,11 @@ const LazyTaskStatsPage = lazy(async () => {
   return { default: module.TaskStatsPage };
 });
 const LazyAggregatorPage = lazy(() => import('@/components/AggregatorPage'));
+
+const LazyIsoPreviewPage = lazy(async () => {
+  const module = await import('@/components/IsoPreviewPage');
+  return { default: module.IsoPreviewPage };
+});
 
 const LazyAutoWelcomeDialog = lazy(async () => {
   const module = await import('@/components/WelcomeDialog');
@@ -1777,6 +1783,18 @@ function App() {
       }}
     />
   );
+
+  // 开发预览:仅 DEV 且带 ?iso-preview 时挂载,位于全部 hooks 之后,不改变现有页面分支。
+  if (isIsoPreviewRequested()) {
+    return (
+      <div className="h-full flex flex-col bg-bg-primary">
+        <Suspense fallback={null}>
+          <LazyIsoPreviewPage />
+        </Suspense>
+        {toaster}
+      </div>
+    );
+  }
 
   // 运行统计与渔获日报页面
   if (currentPage === 'statistics') {

@@ -1,0 +1,245 @@
+/**
+ * AurPetit 等距插画设计令牌与基础样式。
+ *
+ * SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * 在 main.tsx 中位于 index.css、maapetit.css 之后加载。
+ * 浅色值来自 docs/aurpetit/prototype/palette.py 的推导结果;
+ * 深色选择器与现有主题系统保持一致,使用 html.dark。
+ */
+:root {
+  --iso-tile-w: 64px;
+  --iso-tile-h: 32px;
+  --iso-slope: 0.5;
+  --iso-camera-elevation: 30deg;
+  --iso-unit-z: 39.19px;
+  --iso-stroke-w: 2;
+
+  --iso-ink: #2a3350;
+  --iso-ink-soft: color-mix(in srgb, var(--iso-ink) 78%, transparent);
+  --iso-highlight: #ffffff;
+  --iso-highlight-opacity: 0.72;
+
+  --iso-shadow-sm: 3px 5px 0 rgb(26 42 74 / 0.10);
+  --iso-shadow-md: 5px 9px 0 rgb(26 42 74 / 0.12);
+
+  --iso-floor-a: #e8eef6;
+  --iso-floor-b: #dde5f0;
+  --iso-grid: #c3cddc;
+
+  --iso-grass-top: #8fd18a;   --iso-grass-left: #77ba72;   --iso-grass-right: #5da159;
+  --iso-leaf-top: #5fb36b;    --iso-leaf-left: #48a057;    --iso-leaf-right: #2d8b40;
+  --iso-water-top: #7cc3ee;   --iso-water-left: #63add8;   --iso-water-right: #4894c0;
+  --iso-wood-top: #d9a066;    --iso-wood-left: #c48b4f;    --iso-wood-right: #ad7434;
+  --iso-stone-top: #c6cddc;   --iso-stone-left: #aeb5c4;   --iso-stone-right: #939aa9;
+  --iso-gold-top: #f2cf6b;    --iso-gold-left: #d9b64c;    --iso-gold-right: #be9a24;
+  --iso-skin-top: #f3c7a0;    --iso-skin-left: #daae86;    --iso-skin-right: #bf936b;
+  --iso-ok-top: #6fcf97;      --iso-ok-left: #54b981;      --iso-ok-right: #35a168;
+  --iso-bad-top: #ee7f78;     --iso-bad-left: #d96963;    --iso-bad-right: #c2524d;
+
+  --iso-accent-top: color-mix(in srgb, var(--color-accent, #2b83cf) 86%, #ffffff);
+  --iso-accent-left: var(--color-accent, #2b83cf);
+  --iso-accent-right: color-mix(in srgb, var(--color-accent, #2b83cf) 74%, #000000);
+
+  --iso-radius: 14px;
+  --iso-duration-fast: 120ms;
+  --iso-duration: 180ms;
+  --iso-ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+html.dark {
+  --iso-ink: #0b0e16;
+  --iso-ink-soft: color-mix(in srgb, #0b0e16 88%, transparent);
+  --iso-highlight: #dce8ff;
+  --iso-highlight-opacity: 0.42;
+
+  --iso-shadow-sm: 3px 5px 0 rgb(0 0 0 / 0.24);
+  --iso-shadow-md: 5px 9px 0 rgb(0 0 0 / 0.30);
+
+  --iso-floor-a: #232834;
+  --iso-floor-b: #1c202a;
+  --iso-grid: #3a4254;
+
+  --iso-grass-top: #4f9f68;   --iso-grass-left: #3a8251;   --iso-grass-right: #25673c;
+  --iso-leaf-top: #2f7a4a;    --iso-leaf-left: #1f6339;    --iso-leaf-right: #0d4e28;
+  --iso-water-top: #3a78b0;   --iso-water-left: #296193;   --iso-water-right: #184b76;
+  --iso-wood-top: #9a6a40;    --iso-wood-left: #7f542f;    --iso-wood-right: #65401e;
+  --iso-stone-top: #7a8296;   --iso-stone-left: #62697b;   --iso-stone-right: #4b5161;
+  --iso-gold-top: #d9a93c;    --iso-gold-left: #b48922;    --iso-gold-right: #8f6a00;
+  --iso-skin-top: #c99772;    --iso-skin-left: #a67a59;    --iso-skin-right: #845e41;
+  --iso-ok-top: #4fae7c;      --iso-ok-left: #388f63;      --iso-ok-right: #21714a;
+  --iso-bad-top: #d0605a;     --iso-bad-left: #ad4a45;     --iso-bad-right: #8c3431;
+
+  --iso-accent-top: color-mix(in srgb, var(--color-accent, #6ec0ff) 92%, #ffffff);
+  --iso-accent-left: var(--color-accent, #6ec0ff);
+  --iso-accent-right: color-mix(in srgb, var(--color-accent, #6ec0ff) 56%, #000000);
+}
+
+/* 基础表面与状态徽记 */
+.iso-surface {
+  border: 1px solid var(--color-border);
+  border-radius: var(--iso-radius);
+  background: var(--color-bg-secondary);
+}
+
+.iso-mark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  color: var(--iso-ink);
+}
+
+.iso-mark > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.iso-state-shape {
+  width: 0.5rem;
+  height: 0.5rem;
+  flex: none;
+  border-radius: 2px;
+  background: var(--iso-stone-left);
+  transform: rotate(45deg);
+}
+
+.iso-state-shape[data-state='running'] {
+  background: var(--iso-accent-left);
+}
+
+.iso-state-shape[data-state='succeeded'] {
+  background: var(--iso-ok-left);
+}
+
+.iso-state-shape[data-state='failed'] {
+  border-radius: 50%;
+  background: var(--iso-bad-left);
+}
+
+.iso-state-shape[data-state='pending'] {
+  background: var(--iso-stone-top);
+}
+
+/* 状态场景与空状态 */
+.iso-scene {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--iso-radius);
+  background: var(--color-bg-secondary);
+}
+
+.iso-scene__canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 7.5rem;
+}
+
+.iso-scene__caption {
+  position: absolute;
+  left: 0.625rem;
+  bottom: 0.5rem;
+  padding: 0.1875rem 0.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--color-bg-secondary) 88%, transparent);
+  color: var(--color-text-secondary);
+  font-size: 0.6875rem;
+  line-height: 1.25rem;
+}
+
+.iso-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 8rem;
+  padding: 1rem;
+  text-align: center;
+  color: var(--color-text-muted);
+}
+
+.iso-empty__art {
+  width: 4rem;
+  height: 3.5rem;
+  color: var(--iso-ink);
+}
+
+.iso-empty__title {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+}
+
+.iso-empty__detail {
+  margin: 0;
+  font-size: 0.75rem;
+}
+
+.iso-dialog-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3.5rem;
+  padding: 0.625rem 1rem;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-bg-secondary);
+}
+
+.iso-dialog-header__title {
+  min-width: 0;
+  flex: 1;
+  margin: 0;
+  overflow: hidden;
+  color: var(--color-text-primary);
+  font-size: 1rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 只要允许动效,就只有一个持续节点;不动画布局属性。 */
+@keyframes iso-bob {
+  from { transform: translateY(0); }
+  to { transform: translateY(-2px); }
+}
+
+@keyframes iso-water-shimmer {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 0.85; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .iso-scene[data-state='running'] .iso-scene__bob {
+    animation: iso-bob 1000ms var(--iso-ease-out) infinite alternate;
+  }
+
+  .iso-scene[data-state='connecting'] .iso-scene__water-shimmer {
+    animation: iso-water-shimmer 1400ms ease-in-out infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --iso-duration-fast: 0ms;
+    --iso-duration: 0ms;
+  }
+}
+
+/* 强制颜色模式:不保留插画造成的信息干扰。 */
+@media (forced-colors: active) {
+  .iso-scene__canvas,
+  .iso-empty__art {
+    display: none;
+  }
+
+  .iso-state-shape {
+    background: CanvasText;
+  }
+}
