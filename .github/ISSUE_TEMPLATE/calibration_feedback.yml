@@ -6,8 +6,8 @@ body:
   - type: markdown
     attributes:
       value: |
-        感谢协助完善 MaaPetit 的多分辨率、HDR 色调映射与视觉识别准确度！
-        可在客户端开启开发者模式，运行 **「一键采图与 OCR 校准导出」**（`inspect_daily_ui`）获取已自动遮罩 UID 的 `debug/calibration/` 样本；相关说明见 [连接、画面与 HDR](https://github.com/architect9331/MaaPetit/blob/main/docs/zh-cn/manual/connection.md) 与 [常见问题](https://github.com/architect9331/MaaPetit/blob/main/docs/zh-cn/manual/faq.md)。
+        感谢协助完善 AurPetit 的多分辨率、HDR 色调映射与视觉识别准确度！
+        可在客户端开启开发者模式，运行 **「一键采图与 OCR 校准导出」**（`inspect_daily_ui`）获取已自动遮罩 UID 的 `debug/calibration/` 样本；相关说明见 [连接、画面与 HDR](https://github.com/AurvalLab/AurPetit/blob/main/docs/zh-cn/manual/connection.md) 与 [常见问题](https://github.com/AurvalLab/AurPetit/blob/main/docs/zh-cn/manual/faq.md)。
         > 🔒 **重要 / Important**：手动上传任何游戏截图前，**必须涂黑右下角 UID 及角色/好友昵称**！
 
   - type: input
@@ -22,7 +22,7 @@ body:
     id: hdr_graphics
     attributes:
       label: "🌈 HDR / ACM 与游戏画质天气 / HDR, ACM & In-Game Conditions"
-      description: "说明 Windows HDR / ACM 状态、MaaPetit HDR 模式与亮度补偿，以及截图时的昼夜/天气/季节 / Note HDR/ACM, brightness compensation, time of day, weather, and season"
+      description: "说明 Windows HDR / ACM 状态、AurPetit HDR 模式与亮度补偿，以及截图时的昼夜/天气/季节 / Note HDR/ACM, brightness compensation, time of day, weather, and season"
       placeholder: "e.g. Win11 HDR 开，自动色调映射（100%），冬季雪地夜晚/阴天，高画质"
     validations:
       required: true
@@ -56,5 +56,5 @@ body:
       options:
         - label: "我已遮黑所有截图中的 UID、角色昵称、岛名与好友名称 / All UIDs, nicknames, and island/friend names are masked"
           required: true
-        - label: "我同意将提供的坐标参数与脱敏样本用于 MaaPetit 开源模型/规则改进（AGPL-3.0-only）/ I agree to share these redacted calibration samples under AGPL-3.0-only"
+        - label: "我同意将提供的坐标参数与脱敏样本用于 AurPetit 开源模型/规则改进（AGPL-3.0-only）/ I agree to share these redacted calibration samples under AGPL-3.0-only"
           required: true

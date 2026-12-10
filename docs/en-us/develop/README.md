@@ -1,6 +1,6 @@
 # Developer Overview
 
-MaaPetit is a Windows x64 desktop assistant for Petit Planet built on Tauri 2 (Rust + React 19), MaaFramework 5.14.2, and an embedded Python 3.12.10 Agent. Every external dependency, native DLL, Python wheel, and OCR model is pinned by version and SHA-256 so local and CI builds produce identical runtime layouts.
+AurPetit is a Windows x64 desktop assistant for Petit Planet built on Tauri 2 (Rust + React 19), MaaFramework 5.14.2, and an embedded Python 3.12.10 Agent. Every external dependency, native DLL, Python wheel, and OCR model is pinned by version and SHA-256 so local and CI builds produce identical runtime layouts.
 
 ## Repository Layout
 

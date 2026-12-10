@@ -1,6 +1,6 @@
 # Agent 扩展开发
 
-MaaPetit 的自动化任务由「JSON 入口声明 + Python 自定义动作/识别器」共同构成。JSON 清单负责把任务和可调选项暴露给客户端界面与 MCP 工具，Python Agent 负责画面识别、3D 移动、输入控制与异常恢复。
+AurPetit 的自动化任务由「JSON 入口声明 + Python 自定义动作/识别器」共同构成。JSON 清单负责把任务和可调选项暴露给客户端界面与 MCP 工具，Python Agent 负责画面识别、3D 移动、输入控制与异常恢复。
 
 本文以新增一个名为 `claim_demo` 的独立任务为例，说明从编写 Python 代码到接入界面的完整步骤与运行期约束。
 

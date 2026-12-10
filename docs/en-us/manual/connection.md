@@ -4,12 +4,12 @@ Reliable recognition and input depend on clean frame capture, matching aspect-ra
 
 ## Window Binding & Permissions
 
-The **Connection Settings** panel in the right column defaults to the **Petit Planet PC (Windows)** controller and **Default Resource (Simplified Chinese)**. When you start a task queue or toggle **Resident Assist**, MaaPetit automatically locates the active game window (`UnityWndClass` or `UnrealWindow` titled `Petit Planet` or `星布谷地`), attaches to it, and scales captured frames to a `720`-pixel short side.
+The **Connection Settings** panel in the right column defaults to the **Petit Planet PC (Windows)** controller and **Default Resource (Simplified Chinese)**. When you start a task queue or toggle **Resident Assist**, AurPetit automatically locates the active game window (`UnityWndClass` or `UnrealWindow` titled `Petit Planet` or `星布谷地`), attaches to it, and scales captured frames to a `720`-pixel short side.
 
 Keep two Windows rules in mind during any run:
 
 - **Never minimize the game window**: Minimizing *Petit Planet* to the taskbar stops Windows from rendering new frames, causing frozen or black captures. In **Background Mode**, other normal windows can sit in front of the game, as long as the game window itself stays unminimized on the current virtual desktop.
-- **Match Administrator privileges**: When the game client runs elevated (as Administrator), a standard-privilege `MaaPetit.exe` can still capture frames, but Windows User Interface Privilege Isolation (UIPI) silently drops simulated clicks and keystrokes. Right-click `MaaPetit.exe` and choose **Run as administrator** to restore input control.
+- **Match Administrator privileges**: When the game client runs elevated (as Administrator), a standard-privilege `AurPetit.exe` can still capture frames, but Windows User Interface Privilege Isolation (UIPI) silently drops simulated clicks and keystrokes. Right-click `AurPetit.exe` and choose **Run as administrator** to restore input control.
 
 ## Game Display Profiles (16:9 & 16:10)
 
@@ -26,10 +26,10 @@ Queued tasks apply display profile changes on their next run. If **Resident Assi
 
 On monitors with Windows HDR enabled, standard SDR screen capture clips bright highlights and washes out colors. That color shift can hide golden-rim fish shadows on sunlit water, distort red fishing-line tension cues, or cause ingredient slot quality checks to abort.
 
-The MaaPetit desktop client includes a native Windows Graphics Capture (WGC) `FP16` pipeline paired with a D3D11 GPU hue-preserving tone-mapping compute shader. It reads your monitor's Windows SDR reference white level (`203` nits default) and maps high-dynamic-range frames back to accurate SDR colors in real time.
+The AurPetit desktop client includes a native Windows Graphics Capture (WGC) `FP16` pipeline paired with a D3D11 GPU hue-preserving tone-mapping compute shader. It reads your monitor's Windows SDR reference white level (`203` nits default) and maps high-dynamic-range frames back to accurate SDR colors in real time.
 
 > [!TIP]
-> HDR capture compatibility modifies only MaaPetit's internal capture buffer. It never changes Windows display settings or the HDR picture rendered on your monitor.
+> HDR capture compatibility modifies only AurPetit's internal capture buffer. It never changes Windows display settings or the HDR picture rendered on your monitor.
 
 ### HDR Modes & Brightness Compensation
 

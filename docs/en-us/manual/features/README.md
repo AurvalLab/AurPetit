@@ -1,6 +1,6 @@
 # Features & Task Queue
 
-MaaPetit organizes automation into independent tasks grouped inside preset tabs. You can run an entire tab from top to bottom, trigger a single row on demand, or schedule unattended daily runs.
+AurPetit organizes automation into independent tasks grouped inside preset tabs. You can run an entire tab from top to bottom, trigger a single row on demand, or schedule unattended daily runs.
 
 ## Built-in Presets
 
@@ -38,7 +38,7 @@ Click **Add Task** on the bottom bar to append tasks from three feature groups (
 Built-in **Special Tasks** let you chain custom workflow steps between game tasks:
 
 - **Countdown** and **Wait Until**: Pause for a fixed number of seconds, or wait until a target wall-clock time (within 24 hours) before running subsequent rows.
-- **Custom Program** and **Kill Process**: Launch external scripts or helper tools (with optional `Wait for Exit`, `Skip if Running`, and `Launch via cmd`), or terminate a specified process or MaaPetit itself on completion.
+- **Custom Program** and **Kill Process**: Launch external scripts or helper tools (with optional `Wait for Exit`, `Skip if Running`, and `Launch via cmd`), or terminate a specified process or AurPetit itself on completion.
 - **System Notification** and **Webhook**: Post a desktop notification or fire an HTTP request mid-queue.
 - **Power Action**: Trigger system `Sleep`, `Turn Off Screen`, `Mute` / `Unmute`, `Restart`, or `Shutdown` after an overnight run finishes.
 
@@ -51,7 +51,7 @@ Add these from **Add Task -> Game Control** (or **Pre-tasks**) for end-to-end un
 
 ## Schedules & Run Result Webhooks
 
-- **Scheduled Tasks**: Click **Schedule** on the bottom bar to add one or more policies by **Repeat Days** and **Start Time** (evaluated in your PC's local timezone). Keep MaaPetit open or enable **Settings -> General -> Minimize to tray on close**. To run tasks automatically after Windows boots, configure **Launch at startup** and **Auto-execute on startup** under **Settings -> General**.
+- **Scheduled Tasks**: Click **Schedule** on the bottom bar to add one or more policies by **Repeat Days** and **Start Time** (evaluated in your PC's local timezone). Keep AurPetit open or enable **Settings -> General -> Minimize to tray on close**. To run tasks automatically after Windows boots, configure **Launch at startup** and **Auto-execute on startup** under **Settings -> General**.
 - **Run Result Webhook**: Enter an HTTPS/HTTP endpoint under **Settings -> General -> Run Result Webhook** to receive an HTTP `GET` request whenever a task run finishes (skipped if you stop tasks manually). Use `{title}` and `{content}` placeholders in the URL, for example `https://api.day.app/YOUR_KEY/{title}/{content}` for Bark notifications.
 
 ## Feature Guides

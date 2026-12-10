@@ -1,6 +1,4 @@
-# MaaPetit 文档目录 / Documentation Index
-
-在线文档站 / Official Website: [https://maapetit.com](https://maapetit.com)
+# AurPetit 文档目录 / Documentation Index
 
 ## 语言入口 / Languages
 

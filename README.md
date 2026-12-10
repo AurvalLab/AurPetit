@@ -1,31 +1,30 @@
 <div align="center">
 
-<img src="resource/icon.png" alt="MaaPetit" width="220" height="220" />
+<img src="resource/icon.png" alt="AurPetit" width="220" height="220" />
 
-# MaaPetit
+# AurPetit
 
 **简体中文** · [English](README.en.md)
 
 一款《星布谷地》（Petit Planet）游戏小助手
 
-[![版本](https://img.shields.io/github/v/release/architect9331/MaaPetit?include_prereleases&label=release&color=2f7d57)](https://github.com/architect9331/MaaPetit/releases)
-[![Stars](https://img.shields.io/github/stars/architect9331/MaaPetit?color=d6a24a)](https://github.com/architect9331/MaaPetit/stargazers)
-[![下载量](https://img.shields.io/github/downloads/architect9331/MaaPetit/total?color=4a9f76)](https://github.com/architect9331/MaaPetit/releases)
-[![平台](https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-237483)](https://github.com/architect9331/MaaPetit/releases)
-[![QQ用户群](https://img.shields.io/badge/QQ用户群-1131051992%20%7C%201139251633-4c8bf5)](#交流与反馈)
+[![版本](https://img.shields.io/github/v/release/AurvalLab/AurPetit?include_prereleases&label=release&color=2f7d57)](https://github.com/AurvalLab/AurPetit/releases)
+[![Stars](https://img.shields.io/github/stars/AurvalLab/AurPetit?color=d6a24a)](https://github.com/AurvalLab/AurPetit/stargazers)
+[![下载量](https://img.shields.io/github/downloads/AurvalLab/AurPetit/total?color=4a9f76)](https://github.com/AurvalLab/AurPetit/releases)
+[![平台](https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-237483)](https://github.com/AurvalLab/AurPetit/releases)
 [![许可](https://img.shields.io/badge/license-AGPL--3.0--only-54665e)](LICENSE)
 
 基于图像识别与 MaaFramework 构建，覆盖《星布谷地》日常领奖、3D 自动寻路、多场景自动钓鱼、常驻探索辅助，以及农作物、花朵杂交与料理食谱三大离线规划工作台。
 
-Powered by [MaaFramework](https://github.com/MaaXYZ/MaaFramework) & [MXU](https://github.com/MistEO/MXU)
+Powered by [MaaFramework](https://github.com/MaaXYZ/MaaFramework) & [MXU](https://github.com/MistEO/MXU) & [MaaPetit](https://github.com/architect9331/MaaPetit)
 
-[官网](https://maapetit.com) · [下载最新版](https://github.com/architect9331/MaaPetit/releases) · [文档中心](docs/zh-cn/README.md) · [使用手册](docs/zh-cn/manual/README.md) · [更新日志](CHANGELOG.md) · [开发文档](docs/zh-cn/develop/README.md)
+[下载最新版](https://github.com/AurvalLab/AurPetit/releases) · [文档中心](docs/zh-cn/README.md) · [使用手册](docs/zh-cn/manual/README.md) · [更新日志](CHANGELOG.md) · [开发文档](docs/zh-cn/develop/README.md)
 
 </div>
 
 ## 下载与安装
 
-前往 [Releases](https://github.com/architect9331/MaaPetit/releases) 下载 **Windows x64 运行包**（`MaaPetit-v*-win-x86_64.zip`），完整解压到普通目录后启动 `MaaPetit.exe`。
+前往 [Releases](https://github.com/AurvalLab/AurPetit/releases) 下载 **Windows x64 运行包**，完整解压到普通目录后启动 `AurPetit.exe`。
 
 [已有 Mirror酱 CDK？前往 Mirror酱高速下载 →](https://mirrorchyan.com/zh/projects?rid=MaaPetit&source=maapetit_readme)
 
@@ -45,7 +44,7 @@ Powered by [MaaFramework](https://github.com/MaaXYZ/MaaFramework) & [MXU](https:
 - 🍳 **料理食谱工作台**：收录全部 165 道料理（简单菜 44 / 招牌菜 43 / 宴客菜 32 / 自由烹饪 9 / 秘制菜 25 / 奇迹盛宴 8 / 神秘料理 4），支持按分类、厨具、品质、恢复力气、基础售价与 8 类 Buff 触发概率多维速查、宽屏双栏手头食材反查与图鉴收集统计。
 - ⏱️ **状态看板、渔获日报与多主题**：提供中英双语全量适配界面、服务器时区 06:00 日切与格连菜市刷价倒计时、按游戏日汇总的运行统计与紫/金/焕彩渔获日报、浅色/深色模式与 8 套内置强调色，以及定时执行、局域网 Web 远程面板与运行结果 Webhook 推送。
 
-![MaaPetit 主界面：日常任务、快捷工作台、常驻辅助与运行日志](docs/images/overview-light.png)
+![AurPetit 主界面：日常任务、快捷工作台、常驻辅助与运行日志](docs/images/overview-light.png)
 
 <details>
 <summary>🎣 看看自动钓鱼与常驻辅助</summary>
@@ -92,7 +91,7 @@ Powered by [MaaFramework](https://github.com/MaaXYZ/MaaFramework) & [MXU](https:
 
 ## 文档导航
 
-在线阅读可访问 [maapetit.com/docs/](https://maapetit.com/docs/)，仓库内完整文档位于 [`docs/`](docs/README.md)：
+仓库内完整文档位于 [`docs/`](docs/README.md)：
 
 - **使用文档**：[手册导览](docs/zh-cn/manual/README.md) · [快速开始](docs/zh-cn/manual/quick-start.md) · [连接与 HDR](docs/zh-cn/manual/connection.md) · [日常与寻路](docs/zh-cn/manual/features/daily.md) · [自动钓鱼](docs/zh-cn/manual/features/fishing.md) · [自动做菜](docs/zh-cn/manual/features/cooking.md) · [常驻辅助](docs/zh-cn/manual/features/resident-assist.md) · [规划工作台](docs/zh-cn/manual/features/workbenches.md) · [设置与更新](docs/zh-cn/manual/settings.md) · [AI 助手](docs/zh-cn/manual/ai-assistant.md) · [常见问题](docs/zh-cn/manual/faq.md)
 - **协议规范**：[协议总览](docs/zh-cn/protocol/README.md)（`interface.json` 任务配置、Pipeline 节点与模型约定、本地 stdio MCP 工具协议）
@@ -104,17 +103,13 @@ Powered by [MaaFramework](https://github.com/MaaXYZ/MaaFramework) & [MXU](https:
 
 ## 交流与反馈
 
-- 💬 **用户 QQ 群**：**1131051992**（1 群） / **1139251633**（2 群）  
-  日常使用问题、功能建议、实机截图反馈与闲聊交流，加入其中任意一个即可。
-- 👨‍💻 **开发 QQ 群**：**1136899996**  
-  仅用于技术讨论、代码贡献与开发调试，日常使用问题请前往用户群。
+欢迎直接提交 [GitHub Issue](https://github.com/AurvalLab/AurPetit/issues) 反馈问题或建议。
 
-也可以直接提交 [GitHub Issue](https://github.com/architect9331/MaaPetit/issues) 反馈问题或建议。
-
-如果 MaaPetit 帮你省下了时间，欢迎点个 [⭐ Star](https://github.com/architect9331/MaaPetit) 支持我们。
+如果 AurPetit 帮你省下了时间，欢迎点个 [⭐ Star](https://github.com/AurvalLab/AurPetit) 支持我们。
 
 ## 致谢
 
+- [MaaPetit](https://github.com/architect9331/MaaPetit)：上游项目（AGPL-3.0-only）。
 - [MaaFramework](https://github.com/MaaXYZ/MaaFramework)：自动化框架。
 - [MXU](https://github.com/MistEO/MXU)：桌面客户端基础。
 - [Mirror酱](https://mirrorchyan.com/zh/projects?rid=MaaPetit&source=maapetit_readme)：高速下载与更新分发。
@@ -123,17 +118,17 @@ Powered by [MaaFramework](https://github.com/MaaXYZ/MaaFramework) & [MXU](https:
 
 感谢参与开发、反馈问题和分享实机样本的朋友。
 
-<a href="https://github.com/architect9331/MaaPetit/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=architect9331/MaaPetit" alt="Contributors" />
+<a href="https://github.com/AurvalLab/AurPetit/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=AurvalLab/AurPetit" alt="Contributors" />
 </a>
 
 ## Star History
 
-<a href="https://www.star-history.com/#architect9331/MaaPetit&Date">
+<a href="https://www.star-history.com/#AurvalLab/AurPetit&Date">
  <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=architect9331/MaaPetit&type=Date&theme=dark" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=architect9331/MaaPetit&type=Date" />
-   <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=architect9331/MaaPetit&type=Date" />
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=AurvalLab/AurPetit&type=Date&theme=dark" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=AurvalLab/AurPetit&type=Date" />
+   <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=AurvalLab/AurPetit&type=Date" />
  </picture>
 </a>
 

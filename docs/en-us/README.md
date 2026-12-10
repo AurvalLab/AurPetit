@@ -1,10 +1,10 @@
 # Documentation
 
-[简体中文](../zh-cn/README.md) · **English** · [Repository Home](../../README.en.md) · [Website](https://maapetit.com/en/docs/) · [Changelog](../../CHANGELOG.md)
+[简体中文](../zh-cn/README.md) · **English** · [Repository Home](../../README.en.md) · [Changelog](../../CHANGELOG.md)
 
-This directory holds the English documentation for MaaPetit. Start with the **User Manual** for installation, HDR setup, task configuration, planning workbenches, and troubleshooting. See **Protocols** and **Development** if you are integrating MCP tools, editing task definitions, or contributing code.
+This directory holds the English documentation for AurPetit. Start with the **User Manual** for installation, HDR setup, task configuration, planning workbenches, and troubleshooting. See **Protocols** and **Development** if you are integrating MCP tools, editing task definitions, or contributing code.
 
-![MaaPetit main interface](../images/overview-light.png)
+![AurPetit main interface](../images/overview-light.png)
 
 ## User Manual
 
@@ -27,7 +27,7 @@ Practical setup and feature guides for *Petit Planet* PC players.
 
 Reference schemas for configuration files, pipeline nodes, and local AI tool integration.
 
-- [Protocol Overview](protocol/README.md): Scope and source locations of MaaPetit configuration and RPC contracts.
+- [Protocol Overview](protocol/README.md): Scope and source locations of AurPetit configuration and RPC contracts.
 - [Interface & Task Schema](protocol/interface-schema.md): Structure and full key reference for `interface.json`, `tasks/*.json`, and `options/*.json`.
 - [Pipeline & Model Spec](protocol/pipeline-schema.md): Node conventions under `resource/pipeline/`, registered custom actions/recognitions, and ONNX models.
 - [MCP Tool Protocol](protocol/mcp-protocol.md): JSON-RPC 2.0 stdio transport, all 8 tools, and write-safety rules for `ai/mcp_server.py`.

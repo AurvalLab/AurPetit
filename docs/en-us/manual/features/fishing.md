@@ -1,6 +1,6 @@
 # Auto-Fishing
 
-MaaPetit includes three dedicated auto-fishing tasks, each preconfigured as its own top preset tab so you can match shoreline geometry, water color, and camera behavior to your location.
+AurPetit includes three dedicated auto-fishing tasks, each preconfigured as its own top preset tab so you can match shoreline geometry, water color, and camera behavior to your location.
 
 ![Coastal Patrol Auto-Fishing preset and options](../../../images/fishing-coastal.png)
 
@@ -22,7 +22,7 @@ Coastal Patrol is built for long AFK sessions across starter and expanded Level 
 - **Adaptive Patrol Sprint & Instant Braking**: Sprints automatically along open stretches of shoreline to cover empty water faster, then brakes immediately as soon as a fish shadow, wooden pier, sharp corner, or obstacle enters range.
 - **Pier Gliding & Layered Obstacle Bypass**: Follows the water line at a steady seaward viewing angle, skirts around coastal wooden piers, and steps inland around small rocks or deep shallow-water bays before slanting back to the coast.
 - **Smooth 180-Degree Turnaround**: Uses an S-curve camera-turn servo when reversing direction at dead-end reefs or island boundaries, adapting to full-island coastlines and bright nearshore surf bands. If terrain blocks movement repeatedly, it escalates to unstuck recovery and recenters the camera before retrying.
-- **Map-Based Return to Sea (`M` Map Recovery)**: If obstacle detours push your character inland away from the water, MaaPetit opens the world map (`M`), runs multi-ring 2D coastline localization to find the nearest sea direction, walks back to the shore, and clears any temporary map tracking beacon automatically.
+- **Map-Based Return to Sea (`M` Map Recovery)**: If obstacle detours push your character inland away from the water, AurPetit opens the world map (`M`), runs multi-ring 2D coastline localization to find the nearest sea direction, walks back to the shore, and clears any temporary map tracking beacon automatically.
 
 ## Fishing Options Reference
 
@@ -41,12 +41,12 @@ Coastal Patrol is built for long AFK sessions across starter and expanded Level 
 
 ## Shared Protections
 
-- **4-Class Reticle Lock & Bite Control**: Combines a 4-class landing-reticle classifier (solid white ring, dashed white ring, dry-sand red ring, non-reticle) with cross-cast mouse sensitivity memory and 6-way micro-probing around the fish shadow. Once a bite icon appears, MaaPetit hooks immediately, pulse-releases whenever red line tension rises (including HDR tone-mapped frames), dismisses new-entry popups, declines incoming Neighbor call overlays, and closes Friend Visit Summary popups that would block the HUD.
-- **Safe Auto-Eat Pre-Check (`Z`)**: Before pressing `Z` at `0` stamina, MaaPetit verifies that no tool action is mid-swing (reeling in an active line first if needed) and that no map, dialogue bubble, or popup covers the main HUD, preventing swallowed `Z` inputs. It also waits for the eating animation to finish so full-stamina HUD transitions are never misread as empty food supplies.
+- **4-Class Reticle Lock & Bite Control**: Combines a 4-class landing-reticle classifier (solid white ring, dashed white ring, dry-sand red ring, non-reticle) with cross-cast mouse sensitivity memory and 6-way micro-probing around the fish shadow. Once a bite icon appears, AurPetit hooks immediately, pulse-releases whenever red line tension rises (including HDR tone-mapped frames), dismisses new-entry popups, declines incoming Neighbor call overlays, and closes Friend Visit Summary popups that would block the HUD.
+- **Safe Auto-Eat Pre-Check (`Z`)**: Before pressing `Z` at `0` stamina, AurPetit verifies that no tool action is mid-swing (reeling in an active line first if needed) and that no map, dialogue bubble, or popup covers the main HUD, preventing swallowed `Z` inputs. It also waits for the eating animation to finish so full-stamina HUD transitions are never misread as empty food supplies.
 
 ## Radiant Catches & Fishing Report
 
-MaaPetit parses both standard catch toasts and descriptive dialogue bubbles shown on first-time catches or **Radiant** specimens, recording exact species names alongside purple, gold, golden-rim, and **Radiant** flags.
+AurPetit parses both standard catch toasts and descriptive dialogue bubbles shown on first-time catches or **Radiant** specimens, recording exact species names alongside purple, gold, golden-rim, and **Radiant** flags.
 
 Click **Statistics & Fishing Report** (bar-chart icon in the top-right title bar) to inspect:
 

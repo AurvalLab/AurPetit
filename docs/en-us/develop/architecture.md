@@ -1,6 +1,6 @@
 # Architecture
 
-MaaPetit runs as a single desktop process (`MaaPetit.exe`, built from the Tauri 2 Rust binary `mxu.exe`) paired with an isolated Python 3.12.10 Agent child process managed through MaaFramework IPC.
+AurPetit runs as a single desktop process (`MaaPetit.exe`, built from the Tauri 2 Rust binary `mxu.exe`) paired with an isolated Python 3.12.10 Agent child process managed through MaaFramework IPC.
 
 ## Four-Layer System Diagram
 

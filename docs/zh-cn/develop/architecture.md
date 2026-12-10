@@ -1,6 +1,6 @@
 # 系统架构
 
-MaaPetit 运行期由四个层次协同工作：前端界面负责配置管理、实时日志与离线规划工作台；Tauri Rust 宿主管理原生控制器生命周期、HDR GPU 色调映射、鼠标钩子与局域网 Web 服务；MaaFramework 负责窗口截图分发、OCR 与流水线调度；Python Agent 子进程承载具体的游戏视觉识别、3D 寻路与输入控制。
+AurPetit 运行期由四个层次协同工作：前端界面负责配置管理、实时日志与离线规划工作台；Tauri Rust 宿主管理原生控制器生命周期、HDR GPU 色调映射、鼠标钩子与局域网 Web 服务；MaaFramework 负责窗口截图分发、OCR 与流水线调度；Python Agent 子进程承载具体的游戏视觉识别、3D 寻路与输入控制。
 
 ## 四层协作拓扑
 
@@ -130,7 +130,7 @@ Python Agent 运行在独立子进程 `./python/python.exe -u ./agent/main.py <s
 
 ## 遥测与隐私边界
 
-MaaPetit 的诊断与遥测设计遵循最小化与默认脱敏原则，代码层面的硬边界分布在 `interface.json`、`client/src/services/telemetryService.ts`、`client/src-tauri/src/commands/telemetry.rs` 与 `agent/coastal_samples.py` 中：
+AurPetit 的诊断与遥测设计遵循最小化与默认脱敏原则，代码层面的硬边界分布在 `interface.json`、`client/src/services/telemetryService.ts`、`client/src-tauri/src/commands/telemetry.rs` 与 `agent/coastal_samples.py` 中：
 
 1. **开发构建强制熔断**：前端 `isTelemetryBlockedByBuild()` 在 `import.meta.env.DEV` 或非正式发行构建下直接禁用遥测通道，本地开发调试不会向线上端点发送杂音数据。
 2. **剔除系统身份信息**：Rust 端初始化 Sentry 时固定设置 `send_default_pii(false)`，仅使用由本机硬件标识单向哈希生成的匿名 `MACHINE_ID`，不采集操作系统登录名、计算机名、IP 或账号信息。

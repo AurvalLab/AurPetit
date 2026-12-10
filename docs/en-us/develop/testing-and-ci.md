@@ -1,6 +1,6 @@
 # Testing, CI & Release
 
-MaaPetit separates fast source/unit verification (run on every push and pull request) from Windows x64 binary packaging and release publishing (triggered manually via `workflow_dispatch` on `main`).
+AurPetit separates fast source/unit verification (run on every push and pull request) from Windows x64 binary packaging and release publishing (triggered manually via `workflow_dispatch` on `main`).
 
 ## Local Verification Commands
 

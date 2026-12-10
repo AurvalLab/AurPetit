@@ -6,9 +6,9 @@ body:
   - type: markdown
     attributes:
       value: |
-        欢迎提出改进想法！请注意 MaaPetit 坚持 **纯视觉识别 + 外部模拟键鼠**、**零内存/封包修改**、**免费开源** 的安全边界；若计划提交较大规模的 PR，也欢迎先查阅 [参与贡献与 PR 指南](https://github.com/architect9331/MaaPetit/blob/main/docs/zh-cn/develop/contributing.md)。
+        欢迎提出改进想法！请注意 AurPetit 坚持 **纯视觉识别 + 外部模拟键鼠**、**零内存/封包修改**、**免费开源** 的安全边界；若计划提交较大规模的 PR，也欢迎先查阅 [参与贡献与 PR 指南](https://github.com/AurvalLab/AurPetit/blob/main/docs/zh-cn/develop/contributing.md)。
 
-        Feature ideas are welcome! MaaPetit strictly operates via **pure vision + external input**, with **no memory/packet tampering**.
+        Feature ideas are welcome! AurPetit strictly operates via **pure vision + external input**, with **no memory/packet tampering**.
 
   - type: dropdown
     id: category
@@ -32,7 +32,7 @@ body:
     id: problem
     attributes:
       label: "🎯 使用场景与痛点 / Use Case & Problem"
-      description: "你在游玩《星布谷地》时遇到什么重复操作或痛点，希望 MaaPetit 帮你解决什么？/ What repetitive workflow or limitation should this solve?"
+      description: "你在游玩《星布谷地》时遇到什么重复操作或痛点，希望 AurPetit 帮你解决什么？/ What repetitive workflow or limitation should this solve?"
     validations:
       required: true
 

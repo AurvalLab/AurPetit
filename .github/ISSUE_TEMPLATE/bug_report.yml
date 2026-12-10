@@ -6,15 +6,15 @@ body:
   - type: markdown
     attributes:
       value: |
-        感谢反馈！提交前请先确认已升级至 [最新版本](https://github.com/architect9331/MaaPetit/releases)，并阅读 [常见问题与排障](https://github.com/architect9331/MaaPetit/blob/main/docs/zh-cn/manual/faq.md) 与 [连接、画面与 HDR 说明](https://github.com/architect9331/MaaPetit/blob/main/docs/zh-cn/manual/connection.md)（支持 16:9 窗口 / 16:10 全屏及 Windows HDR 兼容模式）。
+        感谢反馈！提交前请先确认已升级至 [最新版本](https://github.com/AurvalLab/AurPetit/releases)，并阅读 [常见问题与排障](https://github.com/AurvalLab/AurPetit/blob/main/docs/zh-cn/manual/faq.md) 与 [连接、画面与 HDR 说明](https://github.com/AurvalLab/AurPetit/blob/main/docs/zh-cn/manual/connection.md)（支持 16:9 窗口 / 16:10 全屏及 Windows HDR 兼容模式）。
         > 🔒 **隐私提醒 / Privacy Warning**：上传截图前请务必遮黑右下角游戏 **UID** 及角色/好友昵称；粘贴日志前请确认不含 **GitHub Token**、**Webhook URL** 或个人账号信息（客户端内置「导出日志」已自动脱敏）。
 
-        Thanks for reporting! Please verify you are on the [latest release](https://github.com/architect9331/MaaPetit/releases) and check the [FAQ](https://github.com/architect9331/MaaPetit/blob/main/docs/en-us/manual/faq.md) first.
+        Thanks for reporting! Please verify you are on the [latest release](https://github.com/AurvalLab/AurPetit/releases) and check the [FAQ](https://github.com/AurvalLab/AurPetit/blob/main/docs/en-us/manual/faq.md) first.
 
   - type: input
     id: version
     attributes:
-      label: "🏷️ MaaPetit 版本 / App Version"
+      label: "🏷️ AurPetit 版本 / App Version"
       description: "填写客户端标题栏/关于页显示的版本号（源码运行请附 commit SHA）/ Version shown in About page (or commit SHA if built from source)"
       placeholder: "e.g. v0.1.19-beta.1"
     validations:

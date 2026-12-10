@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        感谢帮助打磨 MaaPetit 的双语文档与界面翻译！如需直接提交 PR，可参考 [文档编写规范](https://github.com/architect9331/MaaPetit/blob/main/docs/zh-cn/develop/documentation-guidelines.md)（[English](https://github.com/architect9331/MaaPetit/blob/main/docs/en-us/develop/documentation-guidelines.md)）。
+        感谢帮助打磨 AurPetit 的双语文档与界面翻译！如需直接提交 PR，可参考 [文档编写规范](https://github.com/AurvalLab/AurPetit/blob/main/docs/zh-cn/develop/documentation-guidelines.md)（[English](https://github.com/AurvalLab/AurPetit/blob/main/docs/en-us/develop/documentation-guidelines.md)）。
 
   - type: dropdown
     id: scope

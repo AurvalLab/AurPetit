@@ -7,14 +7,14 @@
       "htmlLang": "zh-CN",
       "urlPrefix": "/docs",
       "indexTitle": "文档中心",
-      "indexDescription": "MaaPetit 完整文档：使用手册、功能详解、协议规范与开发者指南。"
+      "indexDescription": "AurPetit 完整文档：使用手册、功能详解、协议规范与开发者指南。"
     },
     "en-us": {
       "label": "English",
       "htmlLang": "en",
       "urlPrefix": "/en/docs",
       "indexTitle": "Documentation",
-      "indexDescription": "Complete MaaPetit docs: user manual, feature guides, protocol specs, and developer reference."
+      "indexDescription": "Complete AurPetit docs: user manual, feature guides, protocol specs, and developer reference."
     }
   },
   "sections": [
@@ -27,8 +27,8 @@
           "file": "manual/README.md",
           "title": { "zh-cn": "手册导览与主界面", "en-us": "Overview & Main Interface" },
           "description": {
-            "zh-cn": "MaaPetit 使用手册导览、主界面分区布局与核心入口说明。",
-            "en-us": "Overview of the MaaPetit user manual, interface layout, and quick entry points."
+            "zh-cn": "AurPetit 使用手册导览、主界面分区布局与核心入口说明。",
+            "en-us": "Overview of the AurPetit user manual, interface layout, and quick entry points."
           }
         },
         {
@@ -143,8 +143,8 @@
           "file": "protocol/README.md",
           "title": { "zh-cn": "协议规范总览", "en-us": "Protocol Overview" },
           "description": {
-            "zh-cn": "MaaPetit 任务接口、流水线节点与 MCP 协议文档索引。",
-            "en-us": "Index of MaaPetit task interface, pipeline node, and MCP protocol specs."
+            "zh-cn": "AurPetit 任务接口、流水线节点与 MCP 协议文档索引。",
+            "en-us": "Index of AurPetit task interface, pipeline node, and MCP protocol specs."
           }
         },
         {

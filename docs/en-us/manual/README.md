@@ -1,11 +1,11 @@
 # Overview & Main Interface
 
-MaaPetit is a desktop automation and planning assistant for the *Petit Planet* PC client on Windows. It brings daily reward claims, 3D beacon navigation, three auto-fishing modes, auto-cooking, 11 background exploration helpers, and three offline planning workbenches into a single portable app.
+AurPetit is a desktop automation and planning assistant for the *Petit Planet* PC client on Windows. It brings daily reward claims, 3D beacon navigation, three auto-fishing modes, auto-cooking, 11 background exploration helpers, and three offline planning workbenches into a single portable app.
 
 > [!IMPORTANT]
-> **Free & Open-Source Statement**: MaaPetit is 100% free and open-source under `AGPL-3.0-only`. The authors never sell it on any marketplace or charge for activation keys. If you paid a third-party seller for this software, request a refund immediately and report the listing. MirrorChyan is only an optional third-party high-speed download mirror; MaaPetit itself is completely free.
+> **Free & Open-Source Statement**: AurPetit is 100% free and open-source under `AGPL-3.0-only`. The authors never sell it on any marketplace or charge for activation keys. If you paid a third-party seller for this software, request a refund immediately and report the listing. MirrorChyan is only an optional third-party high-speed download mirror; AurPetit itself is completely free.
 
-![MaaPetit main interface](../../images/overview-light.png)
+![AurPetit main interface](../../images/overview-light.png)
 
 ## Main Window Layout
 

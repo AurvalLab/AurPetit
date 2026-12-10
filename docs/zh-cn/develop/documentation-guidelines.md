@@ -1,8 +1,8 @@
 # 文档编写规范
 
-MaaPetit 的 `docs/` 目录同时服务于四处消费端：GitHub 仓库网页阅读、随便携运行包分发的本地离线文档、`ai/mcp_server.py` 的 `read_manual` 工具查询，以及官方网站（`https://maapetit.com`）的多页静态文档站。
+AurPetit 的 `docs/` 目录同时服务于本地与仓库离线阅读、GitHub 仓库网页阅读及 `ai/mcp_server.py` 的 `read_manual` 工具查询。
 
-为确保同一套 Markdown 源文件在四处都能零报错渲染且不存在死链，编写或更新文档时须遵守以下规范。
+为确保同一套 Markdown 源文件在各处都能零报错渲染且不存在死链，编写或更新文档时须遵守以下规范。
 
 ## 三层目录结构
 

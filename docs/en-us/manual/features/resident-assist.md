@@ -52,4 +52,4 @@ Open **Settings -> Task Settings -> Auto-Pickup Filter** to control exactly whic
 
 ## Safe Auto-Eat Pre-Check
 
-When **Auto-Eat Food** triggers at `0` stamina, MaaPetit first checks that no map, dialogue bubble, or modal popup is covering the HUD and never interrupts an active fishing bite or reeling cycle. If an overlay is open, it skips pressing `Z` without entering a long cooldown and retries cleanly once you return to the main screen.
+When **Auto-Eat Food** triggers at `0` stamina, AurPetit first checks that no map, dialogue bubble, or modal popup is covering the HUD and never interrupts an active fishing bite or reeling cycle. If an overlay is open, it skips pressing `Z` without entering a long cooldown and retries cleanly once you return to the main screen.

@@ -1,10 +1,10 @@
 # 参与贡献与 PR 指南
 
-欢迎为 MaaPetit 提交问题修复、游戏机制适配、性能优化或文档改进。为减少评审往返并保护所有用户的本地配置与账号安全，提交 Pull Request 前请阅读以下协作约定。
+欢迎为 AurPetit 提交问题修复、游戏机制适配、性能优化或文档改进。为减少评审往返并保护所有用户的本地配置与账号安全，提交 Pull Request 前请阅读以下协作约定。
 
 ## Fork 与分支工作流
 
-1. Fork 上游仓库 `architect9331/MaaPetit` 到个人账号，从最新的上游 `main` 分支切出独立的功能或修复分支（例如 `feat/bazaar-route`、`fix/hdr-crop`、`docs/fishing-faq`）。
+1. Fork 仓库 `AurvalLab/AurPetit` 到个人账号，从最新的上游 `main` 分支切出独立的功能或修复分支（例如 `feat/bazaar-route`、`fix/hdr-crop`、`docs/fishing-faq`）。
 2. 保持每个 PR 聚焦单一议题。如果同时发现了另一处不相关的缺陷或想顺手做代码清理，请拆分成单独的 PR 提交，方便维护者独立审阅、测试与按需回滚。
 3. 提交说明建议采用简明的前缀分类（如 `feat(fishing): ...`、`fix(hdr): ...`、`docs(manual): ...`、`test(coastal): ...`），直接写清改了什么和为什么改。
 
@@ -57,6 +57,6 @@ python -m unittest discover -s tests -p "test_*.py" -v
 
 ## 开源许可与社区交流
 
-- **AGPL-3.0-only 许可**：MaaPetit 项目代码采用 `AGPL-3.0-only` 许可证（见根目录 `LICENSE`）。向本仓库提交 Pull Request 即表示你拥有所提交代码的合法权利，并同意按 `AGPL-3.0-only` 条款公开授权。
+- **AGPL-3.0-only 许可**：AurPetit 项目代码采用 `AGPL-3.0-only` 许可证（见根目录 `LICENSE`）。向本仓库提交 Pull Request 即表示你拥有所提交代码的合法权利，并同意按 `AGPL-3.0-only` 条款公开授权。
 - **第三方素材与代码合规**：严禁引入许可证不兼容（如闭源专有代码或禁止商业/演绎分发的素材）的片段。引入宽松许可（MIT / Apache-2.0 / BSD / LGPL-3.0）的上游组件或视觉模板时，须在 `licenses/` 保存许可原文并在 `THIRD_PARTY_NOTICES.md` 中添加来源署名。
-- **开发交流渠道**：遇到架构疑问、计划开展较大规模的模块开发或希望认领待办功能前，欢迎先在 GitHub Issues 发起讨论，或加入 **MaaPetit 开发 QQ 群：`1136899996`** 与维护团队沟通方案。
+- **开发交流渠道**：遇到架构疑问、计划开展较大规模的模块开发或希望认领待办功能前，欢迎先在 [GitHub Issues](https://github.com/AurvalLab/AurPetit/issues) 发起讨论。

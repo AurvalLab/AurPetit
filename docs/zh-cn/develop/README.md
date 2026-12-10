@@ -1,6 +1,6 @@
 # 开发者导览
 
-MaaPetit 面向《星布谷地》（Petit Planet）Windows 客户端，由 Tauri 2 桌面宿主（基于 MXU 定制）、MaaFramework 视觉调度核心和 Python 3.12 Agent 组成。本目录面向参与功能开发、缺陷修复、客户端构建与文档维护的贡献者。
+AurPetit 面向《星布谷地》（Petit Planet）Windows 客户端，由 Tauri 2 桌面宿主（基于 MXU 定制）、MaaFramework 视觉调度核心和 Python 3.12 Agent 组成。本目录面向参与功能开发、缺陷修复、客户端构建与文档维护的贡献者。
 
 ## 仓库目录结构
 

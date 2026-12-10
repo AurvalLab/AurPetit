@@ -1,6 +1,6 @@
 # 本地构建与打包
 
-本文说明 MaaPetit 在 Windows x64 下的开发环境准备、`scripts/build.ps1` 各构建动作、本机客户端热同步、锁定依赖与许可证打包规则。GitHub Actions 自动发版、增量补丁生成与多线路镜像同步流程见 [测试、CI 与发布](testing-and-ci.md)。
+本文说明 AurPetit 在 Windows x64 下的开发环境准备、`scripts/build.ps1` 各构建动作、本机客户端热同步、锁定依赖与许可证打包规则。GitHub Actions 自动发版、增量补丁生成与多线路镜像同步流程见 [测试、CI 与发布](testing-and-ci.md)。
 
 ## 构建环境要求
 
@@ -191,7 +191,7 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/build.ps1 -Action Local -P
 源码包（`*-source.zip`）完整收录 `agent/`、`ai/`、`client/`、`resource/`、`tasks/`、`options/`、`docs/`、`build/`、`scripts/`、`tests/`、`licenses/`、`.github/` 目录，以及根目录 `interface.json`、版本锁定文件、构建配置、说明文档和许可证文件。
 
 - 运行 `python scripts/release.py check` 或打包流程时，脚本会自动排除 `node_modules`、`target`、`dist`、`__pycache__` 等生成物，并按 `LOCAL_HELPER_PATTERNS` 过滤开发者个人本地 AI 工具目录或临时规则文件（公开给用户使用的 `ai/` 目录除外），在 `.build/source-files.txt` 输出最终纳入校验和公开的文件列表供核对。
-- MaaPetit 自身源码采用 **AGPL-3.0-only** 许可证发布，全文见仓库根目录 `LICENSE`，上游框架（MXU、MaaFramework 等）许可原文保存在 `licenses/`。游戏相关视觉素材与 PP-OCRv6 模型的许可独立于代码许可证，详见 `THIRD_PARTY_NOTICES.md`。
+- AurPetit 自身源码采用 **AGPL-3.0-only** 许可证发布，全文见仓库根目录 `LICENSE`，上游框架（MXU、MaaFramework 等）许可原文保存在 `licenses/`。游戏相关视觉素材与 PP-OCRv6 模型的许可独立于代码许可证，详见 `THIRD_PARTY_NOTICES.md`。
 
 ## NSIS 3 传统安装包与静默更新
 

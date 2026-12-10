@@ -2,9 +2,9 @@
 
 **简体中文** · [English](../en-us/README.md) · [仓库首页](../../README.md) · [更新日志](../../CHANGELOG.md)
 
-这里是 MaaPetit 的中文文档总入口。日常使用与排障可直接从「使用文档」按需翻阅；需要查阅任务定义或参与代码贡献时，再看「协议规范」与「开发文档」。
+这里是 AurPetit 的中文文档总入口。日常使用与排障可直接从「使用文档」按需翻阅；需要查阅任务定义或参与代码贡献时，再看「协议规范」与「开发文档」。
 
-![MaaPetit 主界面](../images/overview-light.png)
+![AurPetit 主界面](../images/overview-light.png)
 
 ## 使用文档
 

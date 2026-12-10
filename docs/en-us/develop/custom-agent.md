@@ -1,6 +1,6 @@
 # Custom Agent Guide
 
-MaaPetit executes game automation inside the embedded Python 3.12.10 process (`agent/`). Declarative files (`tasks/*.json`, `options/*.json`, `resource/pipeline/*.json`, and `resource/i18n/*.json`) expose parameters to the UI, while Python `@agent_action` and `@agent_recognition` classes handle 3D navigation, vision loops, and input safety.
+AurPetit executes game automation inside the embedded Python 3.12.10 process (`agent/`). Declarative files (`tasks/*.json`, `options/*.json`, `resource/pipeline/*.json`, and `resource/i18n/*.json`) expose parameters to the UI, while Python `@agent_action` and `@agent_recognition` classes handle 3D navigation, vision loops, and input safety.
 
 ## Step-by-Step: Adding a New Task
 

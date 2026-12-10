@@ -1,33 +1,32 @@
 <div align="center">
 
-<img src="resource/icon.png" alt="MaaPetit" width="220" height="220" />
+<img src="resource/icon.png" alt="AurPetit" width="220" height="220" />
 
-# MaaPetit
+# AurPetit
 
 [简体中文](README.md) · **English**
 
 ✨ An automation & companion assistant for *Petit Planet* (《星布谷地》) ✨
 
-[![Release](https://img.shields.io/github/v/release/architect9331/MaaPetit?include_prereleases&label=release&color=2f7d57)](https://github.com/architect9331/MaaPetit/releases)
-[![Stars](https://img.shields.io/github/stars/architect9331/MaaPetit?color=d6a24a)](https://github.com/architect9331/MaaPetit/stargazers)
-[![Downloads](https://img.shields.io/github/downloads/architect9331/MaaPetit/total?color=4a9f76)](https://github.com/architect9331/MaaPetit/releases)
-[![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-237483)](https://github.com/architect9331/MaaPetit/releases)
-[![QQ Group](https://img.shields.io/badge/QQ%20Group-1131051992%20%7C%201139251633-4c8bf5)](#community--feedback)
+[![Release](https://img.shields.io/github/v/release/AurvalLab/AurPetit?include_prereleases&label=release&color=2f7d57)](https://github.com/AurvalLab/AurPetit/releases)
+[![Stars](https://img.shields.io/github/stars/AurvalLab/AurPetit?color=d6a24a)](https://github.com/AurvalLab/AurPetit/stargazers)
+[![Downloads](https://img.shields.io/github/downloads/AurvalLab/AurPetit/total?color=4a9f76)](https://github.com/AurvalLab/AurPetit/releases)
+[![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-237483)](https://github.com/AurvalLab/AurPetit/releases)
 [![License](https://img.shields.io/badge/license-AGPL--3.0--only-54665e)](LICENSE)
 
 Built on MaaFramework and local vision models for *Petit Planet* on Windows: daily reward claims, 3D beacon navigation, multi-scenario auto-fishing, safe auto-cooking, 11 resident exploration helpers, Windows HDR tone-mapped capture, and three offline planning workbenches for crops & compost, flower hybridizing, and cooking recipes.
 
-Powered by [MaaFramework](https://github.com/MaaXYZ/MaaFramework) & [MXU](https://github.com/MistEO/MXU)
+Powered by [MaaFramework](https://github.com/MaaXYZ/MaaFramework) & [MXU](https://github.com/MistEO/MXU) & [MaaPetit](https://github.com/architect9331/MaaPetit)
 
-[Website](https://maapetit.com) · [Download Latest](https://github.com/architect9331/MaaPetit/releases) · [Documentation](docs/en-us/README.md) · [User Manual](docs/en-us/manual/README.md) · [Changelog](CHANGELOG.md) · [Build Guide](docs/en-us/develop/build.md)
+[Download Latest](https://github.com/AurvalLab/AurPetit/releases) · [Documentation](docs/en-us/README.md) · [User Manual](docs/en-us/manual/README.md) · [Changelog](CHANGELOG.md) · [Build Guide](docs/en-us/develop/build.md)
 
 </div>
 
 ## Download & Installation
 
-Go to [Releases](https://github.com/architect9331/MaaPetit/releases) and download the **Windows x64 full package** (`MaaPetit-v*-win-x86_64.zip`). Extract the entire archive into a dedicated folder with normal user permissions, then run `MaaPetit.exe`.
+Go to [Releases](https://github.com/AurvalLab/AurPetit/releases) and download the **Windows x64 full package**. Extract the entire archive into a dedicated folder with normal user permissions, then run `AurPetit.exe`.
 
-> **Note:** Do **not** extract an incremental `.patch.zip` archive as a fresh install; always download `MaaPetit-v*-win-x86_64.zip` for first-time setup. MaaPetit is 100% free and open-source (`AGPL-3.0-only`) and is never sold via marketplaces or paid activation keys. To switch the desktop UI to English, open **Settings (top-right gear icon) -> Appearance -> Language -> English** (recognition templates currently target the Simplified Chinese in-game UI).
+> **Note:** Do **not** extract an incremental `.patch.zip` archive as a fresh install; always download the full package for first-time setup. AurPetit is 100% free and open-source (`AGPL-3.0-only`) and is never sold via marketplaces or paid activation keys. To switch the desktop UI to English, open **Settings (top-right gear icon) -> Appearance -> Language -> English** (recognition templates currently target the Simplified Chinese in-game UI).
 
 [Already have a MirrorChyan CDK? Fast download via MirrorChyan ->](https://mirrorchyan.com/zh/projects?rid=MaaPetit&source=maapetit_readme)
 
@@ -48,7 +47,7 @@ See [Quick Start & Install](docs/en-us/manual/quick-start.md) and [Connection, D
 - 🍳 **Cooking Recipe Workbench**: Indexes all 165 dishes (44 Simple, 43 Signature, 32 Banquet, 9 Free Cook, 25 Secret, 8 Miracle Feast, and 4 Mystery) with buff trigger rates, base Dough prices, a wide two-column Pantry Matcher with automatic parent-category inference, and local collection tracking.
 - 🖥️ **HDR Capture, Themes & Local MCP**: Windows WGC FP16 + GPU tone-mapped HDR compatibility (`50%` to `150%` live brightness compensation), Light/Dark themes with 8 built-in accent presets, server-timezone `06:00` reset and market timers, local Web UI (`12701`), scheduled runs, webhooks, and a zero-cloud local stdio MCP server (`ai/mcp_server.py`) for Claude Code and Codex.
 
-![MaaPetit main interface: daily tasks, quick workbenches, resident assist, and live logs](docs/images/overview-light.png)
+![AurPetit main interface: daily tasks, quick workbenches, resident assist, and live logs](docs/images/overview-light.png)
 
 <details>
 <summary>🎣 Preview Auto-Fishing & Resident Assist</summary>
@@ -95,7 +94,7 @@ See [Quick Start & Install](docs/en-us/manual/quick-start.md) and [Connection, D
 
 ## Documentation
 
-Browse the online docs at [maapetit.com/en/docs/](https://maapetit.com/en/docs/) or read the Markdown guides in [`docs/en-us/`](docs/en-us/README.md):
+Browse the Markdown guides in [`docs/en-us/`](docs/en-us/README.md):
 
 [Quick Start](docs/en-us/manual/quick-start.md) · [Connection & HDR](docs/en-us/manual/connection.md) · [Task Queue](docs/en-us/manual/features/README.md) · [Daily Claims & Navigation](docs/en-us/manual/features/daily.md) · [Auto-Fishing](docs/en-us/manual/features/fishing.md) · [Safe Auto-Cooking](docs/en-us/manual/features/cooking.md) · [Resident Assist](docs/en-us/manual/features/resident-assist.md) · [Planning Workbenches](docs/en-us/manual/features/workbenches.md) · [Settings & Updates](docs/en-us/manual/settings.md) · [AI Assistant & MCP](docs/en-us/manual/ai-assistant.md) · [FAQ](docs/en-us/manual/faq.md)
 
@@ -105,17 +104,13 @@ Pull requests, calibrated in-game samples, and bug reports are welcome. See [Bui
 
 ## Community & Feedback
 
-- 💬 **User QQ Groups**: **1131051992** (Group 1) / **1139251633** (Group 2)  
-  For usage questions, feature requests, in-game screenshots, and casual chatting (join either group).
-- 👨‍💻 **Developer QQ Group**: **1136899996**  
-  Dedicated to development discussion and code contributions. (For general usage questions, please join the user groups above.)
+Please open a [GitHub Issue](https://github.com/AurvalLab/AurPetit/issues) for bug reports or suggestions.
 
-You can also open a [GitHub Issue](https://github.com/architect9331/MaaPetit/issues) for bug reports or suggestions.
-
-If MaaPetit saves you time, please consider giving it a [⭐ Star](https://github.com/architect9331/MaaPetit)!
+If AurPetit saves you time, please consider giving it a [⭐ Star](https://github.com/AurvalLab/AurPetit)!
 
 ## Acknowledgements
 
+- [MaaPetit](https://github.com/architect9331/MaaPetit): Upstream project (`AGPL-3.0-only`).
 - [MaaFramework](https://github.com/MaaXYZ/MaaFramework): Automation framework.
 - [MXU](https://github.com/MistEO/MXU): Desktop client foundation.
 - [MirrorChyan](https://mirrorchyan.com/zh/projects?rid=MaaPetit&source=maapetit_readme): High-speed download and update distribution.
@@ -124,17 +119,17 @@ If MaaPetit saves you time, please consider giving it a [⭐ Star](https://githu
 
 Thanks to everyone who contributed code, reported issues, and shared in-game samples!
 
-<a href="https://github.com/architect9331/MaaPetit/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=architect9331/MaaPetit" alt="Contributors" />
+<a href="https://github.com/AurvalLab/AurPetit/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=AurvalLab/AurPetit" alt="Contributors" />
 </a>
 
 ## Star History
 
-<a href="https://www.star-history.com/#architect9331/MaaPetit&Date">
+<a href="https://www.star-history.com/#AurvalLab/AurPetit&Date">
  <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=architect9331/MaaPetit&type=Date&theme=dark" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=architect9331/MaaPetit&type=Date" />
-   <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=architect9331/MaaPetit&type=Date" />
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=AurvalLab/AurPetit&type=Date&theme=dark" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=AurvalLab/AurPetit&type=Date" />
+   <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=AurvalLab/AurPetit&type=Date" />
  </picture>
 </a>
 
