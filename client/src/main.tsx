@@ -5,6 +5,7 @@ import App from './App';
 import './i18n';
 import './index.css';
 import './maapetit.css';
+import './iso-ui.css';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
