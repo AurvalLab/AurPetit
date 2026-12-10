@@ -271,8 +271,8 @@ class FishDetectorAI:
                 continue
 
             if exclude_xy is not None:
-                ex_dx = (fcx - float(exclude_xy[0])) / 78.0
-                ex_dy = (fcy - float(exclude_xy[1])) / 54.0
+                ex_dx = (fcx - float(exclude_xy[0])) / 26.0
+                ex_dy = (fcy - float(exclude_xy[1])) / 20.0
                 if (ex_dx * ex_dx + ex_dy * ex_dy) <= 1.0:
                     continue
 

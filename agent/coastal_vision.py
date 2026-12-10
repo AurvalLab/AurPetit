@@ -31,7 +31,7 @@ from daily.runtime import RESOURCE
 COAST_RED_LINE_ROI = (80, 100, 1120, 510)
 PLAYER_SCREEN_CENTER = (640.0, 420.0)
 
-_BOBBER_SCALES = (0.80, 0.88, 0.96, 1.0, 1.08, 1.16)
+_BOBBER_SCALES = (0.72, 0.80, 0.88, 0.96, 1.0, 1.08, 1.16)
 _BOBBER_MATCH_THRESHOLD = 0.56
 _ELLIPSE_THETAS = np.linspace(0.0, 2.0 * np.pi, 72, endpoint=False, dtype=np.float32)
 _ELLIPSE_COS = np.cos(_ELLIPSE_THETAS)
@@ -2986,7 +2986,7 @@ class CoastalVision:
         y_offset = int(round(8.0 * scale * vertical_scale))
         rcx = hit_ret.cx if hit_ret is not None else cx
         rcy = hit_ret.cy if hit_ret is not None else (cy + y_offset)
-        if hit_ret is None and score < 0.72:
+        if hit_ret is None and score < 0.64:
             return None
         cls = ret_ai.classify(bgr, rcx, rcy, vertical_scale=vertical_scale)
         if cls is None:
@@ -3026,10 +3026,10 @@ class CoastalVision:
                 )
             return hit_ret
         # Recover strong bobber match over extreme bright shallow/snow water when ring contrast dipped.
-        if cls.label == "solid" and cls.confidence >= 0.85:
+        if cls.label == "solid" and cls.confidence >= 0.78:
             self._last_bobber_scale = scale
             return CastReticle(state="hit", cx=rcx, cy=rcy, score=score, coverage=cls.confidence, transitions=0, inner_bright=0)
-        if cls.label == "miss" and cls.confidence >= 0.85:
+        if cls.label == "miss" and cls.confidence >= 0.78:
             self._last_bobber_scale = scale
             return CastReticle(state="miss", cx=rcx, cy=rcy, score=score, coverage=cls.confidence, transitions=30, inner_bright=0)
         return None
@@ -3089,11 +3089,7 @@ class CoastalVision:
                 hh_img, hw_img = hp_half.shape[:2]
                 peaks: list[tuple[float, int, int]] = []
                 coarse_floor = _BOBBER_MATCH_THRESHOLD - 0.16
-                # Every other scale across miss/hit (6 coarse matches instead of 12) covers
-                # the full 0.78..1.38 scale range, then full-res refines with all 12 templates.
-                for idx_t, (_, _, tpl_h) in enumerate(self._bobber_templates_half):
-                    if len(self._bobber_templates_half) >= 12 and (idx_t % 2 == 1):
-                        continue
+                for _, _, tpl_h in self._bobber_templates_half:
                     th, tw = tpl_h.shape[:2]
                     if hh_img < th or hw_img < tw:
                         continue
@@ -3283,7 +3279,7 @@ def aim_and_cast_reticle(
     initial_target: FishShadow | None = None,
     ocean_side: str | None = None,
     fallback_hold_s: float = 0.35,
-    timeout_s: float = 4.5,
+    timeout_s: float = 6.0,
     target_quality: str = "all",
     fish_detector=None,
     cancel_direction: str | None = None,
@@ -3425,7 +3421,7 @@ def aim_and_cast_reticle(
                 if missing_ret_streak == 2:
                     if runtime.find_text(NO_STAMINA_KEYWORDS, roi=CENTER_TOAST_ROI, frame=frame, ignore_case=True) is not None:
                         return AimResult("stamina", frame, None)
-                max_missing = 6 if strict else 3
+                max_missing = 6
                 if missing_ret_streak >= max_missing:
                     cancel_reason = "no_reticle"
                     if strict:
@@ -3453,19 +3449,24 @@ def aim_and_cast_reticle(
 
             # Self-calibrate mouse-delta -> screen-pixel gain BEFORE handling solid `hit` so
             # even single-step hits calibrate and persist true gain for subsequent casts.
+            # Guard against partially clamped edge moves distorting an already-calibrated gain.
             if prev_ret is not None and prev_move is not None:
                 sent_dx, sent_dy = prev_move
                 drx = ret.cx - prev_ret.cx
                 dry = ret.cy - prev_ret.cy
                 updated_gain = False
-                if abs(sent_dx) >= 40 and abs(drx) >= 6:
+                min_move_x = 8 if abs(sent_dx) >= 120 else 6
+                min_move_y = 8 if abs(sent_dy) >= 120 else 6
+                if abs(sent_dx) >= 40 and abs(drx) >= min_move_x:
                     obs_gx = float(sent_dx) / float(drx)
-                    if 0.35 <= obs_gx <= 12.0:
+                    outlier_x = gain_calibrated and (obs_gx > gain_x * 2.2 or obs_gx < gain_x * 0.45)
+                    if 0.35 <= obs_gx <= 12.0 and not outlier_x:
                         gain_x = 0.55 * gain_x + 0.45 * obs_gx
                         updated_gain = True
-                if abs(sent_dy) >= 40 and abs(dry) >= 6:
+                if abs(sent_dy) >= 40 and abs(dry) >= min_move_y:
                     obs_gy = float(sent_dy) / float(dry)
-                    if 0.35 <= obs_gy <= 12.0:
+                    outlier_y = gain_calibrated and (obs_gy > gain_y * 2.2 or obs_gy < gain_y * 0.45)
+                    if 0.35 <= obs_gy <= 12.0 and not outlier_y:
                         gain_y = 0.55 * gain_y + 0.45 * obs_gy
                         updated_gain = True
                 if updated_gain:
@@ -3506,8 +3507,14 @@ def aim_and_cast_reticle(
                     and target_y is not None
                     and (now_t - last_fish_at) <= 0.45
                 ):
-                    edge_dx = target_x - ret.cx
-                    edge_dy = target_y - ret.cy
+                    nudge_tx, nudge_ty = target_x, target_y
+                    nudge_speed = math.hypot(fish_vx, fish_vy)
+                    if vel_samples >= 2 and nudge_speed >= 24.0:
+                        lead_c = min(24.0, nudge_speed * 0.35)
+                        nudge_tx = target_x + (fish_vx / nudge_speed) * lead_c
+                        nudge_ty = target_y + (fish_vy / nudge_speed) * lead_c
+                    edge_dx = nudge_tx - ret.cx
+                    edge_dy = nudge_ty - ret.cy
                     edge_dist = math.hypot(edge_dx, edge_dy)
                     lower_left_target = (
                         track_coastal_target
@@ -3517,9 +3524,9 @@ def aim_and_cast_reticle(
                     nudge_limit = 90.0 if lower_left_target else 78.0
                     if 14.0 < edge_dist <= nudge_limit:
                         center_nudges_done += 1
-                        step_frac = min(45.0, edge_dist * 0.80) / edge_dist
-                        cdx = int(max(-240, min(240, round(edge_dx * step_frac * gain_x))))
-                        cdy = int(max(-180, min(180, round(edge_dy * step_frac * gain_y))))
+                        step_frac = min(58.0, edge_dist * 0.90) / edge_dist
+                        cdx = int(max(-280, min(280, round(edge_dx * step_frac * gain_x))))
+                        cdy = int(max(-210, min(210, round(edge_dy * step_frac * gain_y))))
                         if abs(cdx) >= 10 or abs(cdy) >= 10:
                             prev_ret = ret
                             prev_move = (cdx, cdy)
@@ -3534,14 +3541,15 @@ def aim_and_cast_reticle(
                             post_ret = _detect_reticle(post, post_hint)
                             if post_ret is not None and post_ret.state == "hit" and (
                                 not track_coastal_target
-                                or math.hypot(post_ret.cx - target_x, post_ret.cy - target_y) <= edge_dist
+                                or math.hypot(post_ret.cx - nudge_tx, post_ret.cy - nudge_ty) <= edge_dist
                             ):
                                 drop_xy = (post_ret.cx, post_ret.cy)
                                 hit_ring_diag = (post_ret.coverage, post_ret.transitions, post_ret.inner_bright)
                                 last_aim_frame = post
                                 hit_cast = True
+                                post_dist = math.hypot(post_ret.cx - nudge_tx, post_ret.cy - nudge_ty)
                                 runtime.log(
-                                    f"抛竿落点已收心至鱼影中心附近并实线锁定（偏移 {edge_dist:.0f}px→居中），立即松手抛竿。",
+                                    f"抛竿落点已收心至鱼影中心附近并实线锁定（偏移 {edge_dist:.0f}px→{post_dist:.0f}px），立即松手抛竿。",
                                     detail=True,
                                 )
                                 break
@@ -3655,7 +3663,7 @@ def aim_and_cast_reticle(
                         all_fishes = [
                             f
                             for f in raw_det
-                            if abs(f.cx - ret_exclude[0]) > 72.0 or abs(f.cy - ret_exclude[1]) > 50.0
+                            if abs(f.cx - ret_exclude[0]) > 26.0 or abs(f.cy - ret_exclude[1]) > 20.0
                         ]
                     else:
                         all_fishes = raw_det

@@ -1466,6 +1466,135 @@ class TestCoastalAIHelpers(unittest.TestCase):
         self.assertEqual(len(moves_3), 2)
         self.assertEqual(res3.drop_xy, (484, 340))
 
+    def test_p1_fish_detector_keeps_close_approach_fish_while_excluding_reticle_center(self) -> None:
+        if not hasattr(cv_mod.cv2, "cvtColor"):
+            self.skipTest("requires real OpenCV runtime")
+
+        # Letterbox 1280x720 -> 640x360 (scale=0.5, pad_y=12).
+        # - Reticle self-detection at (500, 340) -> letterbox (250, 182): 0px from exclude_xy -> excluded.
+        # - Detection at (515, 340) -> letterbox (257.5, 182): 15px from exclude_xy (inside 26x20 ellipse) -> excluded.
+        # - Real fish on final approach at (545, 340) -> letterbox (272.5, 182): 45px from exclude_xy -> kept!
+        det = ai_mod.FishDetectorAI(model_path=ai_mod.FISH_MODEL_PATH.with_name("__missing__.onnx"))
+        det._net = _FakeNet(
+            [
+                (250.0, 182.0, 36.0, 28.0, 0.90, 0.01),
+                (257.5, 182.0, 36.0, 28.0, 0.88, 0.01),
+                (272.5, 182.0, 40.0, 30.0, 0.85, 0.02),
+            ]
+        )
+        frame = np.zeros((720, 1280, 3), dtype=np.uint8)
+        hits = det.detect(frame, conf_fish=0.25, exclude_xy=(500.0, 340.0))
+        self.assertEqual(len(hits), 1)
+        self.assertAlmostEqual(hits[0].cx, 545.0, delta=3.0)
+
+    def test_p1_clamped_move_outlier_does_not_corrupt_calibrated_reticle_gain(self) -> None:
+        import coastal_vision as cv_mod
+        import fishing_vision as fv_mod
+
+        oc = np.full((720, 1280), 255, dtype=np.uint8)
+        frame = np.zeros((720, 1280, 3), dtype=np.uint8)
+        fake_clock = [20.0]
+
+        def _sleep(sec: float) -> None:
+            fake_clock[0] += sec
+
+        tracker = cv_mod.CoastalAdaptiveTracker()
+        tracker.reticle_gain_x = 3.2
+        tracker.reticle_gain_y = 3.2
+
+        # Move 0 sends dx ~ -200 (since reticle=620, target=400, gain=3.2), clamped to only -18 px displacement!
+        # Observed obs_gx ~ 11.1 is an outlier (> 3.2 * 2.2) so calibrated gain must remain 3.2.
+        ret_seq = iter([
+            cv_mod.CastReticle("miss", 620, 340, 0.9, 0.45, 18, 120),
+            cv_mod.CastReticle("hit", 602, 340, 0.95, 0.97, 0, 198),
+        ])
+        fish = cv_mod.FishShadow(602.0, 340.0, 400, 80.0, (582, 325, 40, 30), 160.0, False, "ai_fish")
+        rt = SimpleNamespace(
+            stopped=False,
+            controller=object(),
+            capture=lambda: frame,
+            sleep=_sleep,
+            find_text=lambda *a, **kw: None,
+            log=lambda *a, **kw: None,
+        )
+        adapter = SimpleNamespace(release=lambda: None, check=lambda: None)
+        fvision = SimpleNamespace(tool_tab_ready=False)
+        coastal = SimpleNamespace(reticle_ready=True, detect_cast_reticle=lambda _f, **kw: next(ret_seq, None))
+
+        with (
+            patch("navigation.controller.relative_camera", return_value=True),
+            patch("task_control.task_time.monotonic", side_effect=lambda: fake_clock[0]),
+            patch.object(fv_mod, "set_left_hold", return_value=True),
+            patch.object(cv_mod, "segment_open_ocean", return_value=oc),
+            patch.object(cv_mod, "detect_fish_shadows", return_value=[fish]),
+        ):
+            res = cv_mod.aim_and_cast_reticle(
+                rt, adapter, coastal, fvision, mode="strict", initial_target=fish, ocean_side="left", tracker=tracker
+            )
+
+        self.assertEqual(res.status, "hit_cast")
+        self.assertEqual(tracker.reticle_gain_x, 3.2)
+
+    def test_p1_center_nudge_applies_velocity_lead_for_swimming_ai_fish(self) -> None:
+        import coastal_vision as cv_mod
+        import fishing_vision as fv_mod
+
+        oc = np.full((720, 1280), 255, dtype=np.uint8)
+        frame = np.zeros((720, 1280, 3), dtype=np.uint8)
+        fake_clock = [30.0]
+
+        def _sleep(sec: float) -> None:
+            fake_clock[0] += sec
+
+        tracker = cv_mod.CoastalAdaptiveTracker()
+        tracker.reticle_gain_x = 3.2
+        tracker.reticle_gain_y = 3.2
+
+        # Fish swims steadily +x across frames (400 -> 407 -> 414, ~108 px/s <= 220 px/s cap);
+        # solid hit triggers at x=412 (only 2px behind fish center 414 -> without velocity lead NO nudge
+        # would trigger, while velocity lead shifts target to 414+24=438 -> nudge moves reticle to 435).
+        fish_frames = iter([
+            [cv_mod.FishShadow(400.0, 340.0, 420, 82.0, (380, 325, 40, 30), 240.0, False, "ai_fish")],
+            [cv_mod.FishShadow(407.0, 340.0, 420, 82.0, (387, 325, 40, 30), 233.0, False, "ai_fish")],
+            [cv_mod.FishShadow(414.0, 340.0, 420, 82.0, (394, 325, 40, 30), 226.0, False, "ai_fish")],
+        ])
+        ret_seq = iter([
+            cv_mod.CastReticle("miss", 300, 340, 0.9, 0.45, 18, 120),
+            cv_mod.CastReticle("miss", 340, 340, 0.9, 0.45, 18, 120),
+            cv_mod.CastReticle("miss", 385, 340, 0.9, 0.45, 18, 120),
+            cv_mod.CastReticle("hit", 412, 340, 0.95, 0.97, 0, 198),
+            cv_mod.CastReticle("hit", 435, 340, 0.95, 0.97, 0, 198),
+        ])
+        moves: list[tuple[int, int]] = []
+        rt = SimpleNamespace(
+            stopped=False,
+            controller=object(),
+            capture=lambda: frame,
+            sleep=_sleep,
+            find_text=lambda *a, **kw: None,
+            log=lambda *a, **kw: None,
+        )
+        adapter = SimpleNamespace(release=lambda: None, check=lambda: None)
+        fvision = SimpleNamespace(tool_tab_ready=False)
+        coastal = SimpleNamespace(reticle_ready=True, detect_cast_reticle=lambda _f, **kw: next(ret_seq, None))
+
+        with (
+            patch("navigation.controller.relative_camera", side_effect=lambda _c, dx, dy: (moves.append((dx, dy)), True)[1]),
+            patch("task_control.task_time.monotonic", side_effect=lambda: fake_clock[0]),
+            patch.object(fv_mod, "set_left_hold", return_value=True),
+            patch.object(cv_mod, "segment_open_ocean", return_value=oc),
+            patch.object(cv_mod, "detect_fish_shadows", side_effect=lambda *_a, **_kw: next(fish_frames, [])),
+        ):
+            res = cv_mod.aim_and_cast_reticle(
+                rt, adapter, coastal, fvision, mode="strict",
+                initial_target=cv_mod.FishShadow(400.0, 340.0, 420, 82.0, (380, 325, 40, 30), 240.0, False, "ai_fish"),
+                ocean_side="left", tracker=tracker,
+            )
+
+        self.assertEqual(res.status, "hit_cast")
+        self.assertEqual(res.drop_xy, (435, 340))
+        self.assertGreater(moves[-1][0], 0)
+
     def test_aim_reticle_coarse_to_fine_and_cross_cast_gain_memory(self) -> None:
         import coastal_vision as cv_mod
         import fishing_vision as fv_mod
