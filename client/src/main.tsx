@@ -7,6 +7,12 @@ import './index.css';
 import './maapetit.css';
 import './iso-ui.css';
 
+const syncIsoVisibilityPause = () => {
+  document.documentElement.classList.toggle('iso-paused', document.hidden);
+};
+syncIsoVisibilityPause();
+document.addEventListener('visibilitychange', syncIsoVisibilityPause);
+
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <TooltipProvider delayDuration={300}>

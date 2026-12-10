@@ -106,10 +106,6 @@ html.dark {
   display: inline-flex;
   width: 1rem;
   height: 1rem;
-  animation: iso-bob 1000ms var(--iso-ease-out) infinite alternate;
-}
-@media (prefers-reduced-motion: reduce) {
-  .iso-tab-flag { animation: none; }
 }
 
 .iso-surface {
@@ -270,6 +266,11 @@ html.dark {
   }
 }
 
+html.iso-paused .iso-scene__bob,
+html.iso-paused .iso-scene__water-shimmer {
+  animation-play-state: paused !important;
+}
+
 /* 强制颜色模式:不保留插画造成的信息干扰。 */
 @media (forced-colors: active) {
   .iso-scene__canvas,
@@ -280,6 +281,31 @@ html.dark {
   .iso-state-shape {
     background: CanvasText;
   }
+
+  .iso-stall-btn[data-active='true'],
+  .iso-preview-scene {
+    border-top-color: Highlight;
+    box-shadow: none;
+  }
+}
+
+/* 背景图模式：面板保持半透明，降低场景不透明度并以边线替代投影 */
+.has-background-image .iso-surface,
+.has-background-image .iso-scene,
+.has-background-image .iso-page-banner {
+  background: var(--mxu-bg-secondary);
+}
+
+.has-background-image .iso-scene__canvas {
+  opacity: 0.78;
+}
+
+.has-background-image .iso-stall-btn[data-active='true'] {
+  box-shadow: none;
+}
+
+.has-background-image .iso-dialog-header {
+  background: color-mix(in srgb, var(--color-bg-secondary) 86%, transparent);
 }
 
 /* M3 页面壳与实时外观预览 */
