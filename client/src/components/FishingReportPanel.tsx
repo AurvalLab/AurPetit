@@ -501,7 +501,7 @@ export function FishingReportPanel({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `maapetit-fishing-stats-${todayKey}.json`;
+    a.download = `aurpetit-fishing-stats-${todayKey}.json`;
     a.click();
     URL.revokeObjectURL(url);
   };

@@ -528,8 +528,6 @@ pub fn ensure_webview2() -> bool {
                  1. 按 Win + R，输入 gpedit.msc\r\n\
                  2. 导航到：计算机配置 > 管理模板 > Microsoft Edge WebView2\r\n\
                  3. 将相关策略设置为\"未配置\"或\"已启用\"\r\n\r\n\
-                 方法三：加入我们的 QQ 群，获取帮助和支持\r\n\
-                 - 群号可在我们的官网或文档底部找到\r\n\r\n\
                  点击确定后将尝试下载独立 WebView2 运行时以继续运行。\r\n\
                  若想恢复使用系统 WebView2，请删除 exe 目录下的 cache/webview2_runtime 文件夹",
                 reason
