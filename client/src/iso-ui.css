@@ -220,6 +220,7 @@ html.dark {
 
 .iso-dialog-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem;
   min-height: 3.5rem;
@@ -306,3 +307,14 @@ html.dark {
   border-top-color: var(--iso-accent-left);
   box-shadow: var(--iso-shadow-sm);
 }
+
+/* 通过属性映射材质色值,避免在极简 DOM 测试桩触发 style.setProperty */
+[data-iso-material='grass'] { --iso-top: var(--iso-grass-top); --iso-left: var(--iso-grass-left); --iso-right: var(--iso-grass-right); }
+[data-iso-material='leaf'] { --iso-top: var(--iso-leaf-top); --iso-left: var(--iso-leaf-left); --iso-right: var(--iso-leaf-right); }
+[data-iso-material='water'] { --iso-top: var(--iso-water-top); --iso-left: var(--iso-water-left); --iso-right: var(--iso-water-right); }
+[data-iso-material='wood'] { --iso-top: var(--iso-wood-top); --iso-left: var(--iso-wood-left); --iso-right: var(--iso-wood-right); }
+[data-iso-material='stone'] { --iso-top: var(--iso-stone-top); --iso-left: var(--iso-stone-left); --iso-right: var(--iso-stone-right); }
+[data-iso-material='gold'] { --iso-top: var(--iso-gold-top); --iso-left: var(--iso-gold-left); --iso-right: var(--iso-gold-right); }
+[data-iso-material='skin'] { --iso-top: var(--iso-skin-top); --iso-left: var(--iso-skin-left); --iso-right: var(--iso-skin-right); }
+[data-iso-material='ok'] { --iso-top: var(--iso-ok-top); --iso-left: var(--iso-ok-left); --iso-right: var(--iso-ok-right); }
+[data-iso-material='bad'] { --iso-top: var(--iso-bad-top); --iso-left: var(--iso-bad-left); --iso-right: var(--iso-bad-right); }

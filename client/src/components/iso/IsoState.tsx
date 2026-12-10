@@ -104,6 +104,8 @@ export function IsoEmptyState({
 
 export interface IsoDialogHeaderProps {
   title: string;
+  subtitle?: string;
+  titleId?: string;
   material?: IsoMaterial;
   actions?: ReactNode;
   className?: string;
@@ -112,14 +114,21 @@ export interface IsoDialogHeaderProps {
 /** 对话框标题栏:徽章 + 标题 + 调用方动作,不负责关闭逻辑。 */
 export function IsoDialogHeader({
   title,
+  subtitle,
+  titleId,
   material = 'grass',
   actions,
   className,
 }: IsoDialogHeaderProps) {
   return (
     <div className={`iso-dialog-header${className ? ` ${className}` : ''}`}>
-      <IsoCube material={material} size={30} />
-      <h2 className="iso-dialog-header__title">{title}</h2>
+      <IsoCube material={material} size={30} className="shrink-0" />
+      <div className="min-w-0 flex-1">
+        <h2 id={titleId} className="iso-dialog-header__title">
+          {title}
+        </h2>
+        {subtitle && <p className="mt-0.5 truncate text-xs text-text-secondary">{subtitle}</p>}
+      </div>
       {actions}
     </div>
   );

@@ -6,6 +6,7 @@ import { cuisineByName } from '@/utils/handbookCooking';
 import { filterNeighbors, neighborById, neighbors } from '@/utils/handbookNeighbors';
 import { isletById } from '@/utils/handbookStarsea';
 import { HandbookItemIcon } from './handbook/HandbookItemIcon';
+import { IsoEmptyState } from '@/components/iso';
 import {
   HandbookCard, HandbookChoice, HandbookHero, HandbookLayoutToggle, HandbookLink,
   HandbookModal, HandbookSearch, HandbookSection, handbookControl, handbookGrid,
@@ -40,10 +41,10 @@ export function NeighborWorkbenchModal({ open, onClose, initialNeighborId, onJum
 
   return (
     <HandbookModal open={open} onClose={onClose} onBack={neighbor ? () => setId(null) : undefined}
-      title={t('handbook.neighborsTitle')} saveFailed={saveFailed}>
+      title={t('handbook.neighborsTitle')} saveFailed={saveFailed} material="wood">
       {neighbor && name ? (
         <div key={neighbor.id} className="space-y-4">
-          <HandbookHero name={name} icon={neighbor.names['zh-CN']} caption={`${neighbor.names.en} · ${neighbor.names['zh-TW']} · ${neighbor.nickname}`}>
+          <HandbookHero name={name} icon={neighbor.names['zh-CN']} material="wood" caption={`${neighbor.names.en} · ${neighbor.names['zh-TW']} · ${neighbor.nickname}`}>
             <p className="text-sm">{neighbor.hobbies.map((hobby) => hobby.endsWith('高手') ? `☆ ${hobby}` : hobby).join(' · ')}</p>
             <p className="text-sm text-text-secondary">{neighbor.playerNicknames.join(' · ')}</p>
             <button type="button" onClick={() => toggle(neighbor.id)} aria-pressed={owned.has(neighbor.id)} className={handbookControl}>
@@ -138,7 +139,7 @@ export function NeighborWorkbenchModal({ open, onClose, initialNeighborId, onJum
               badge={item.hobbies.find((hobby) => hobby.includes('高手')) ?? item.hobbies[0]}
               subtitle={<>{item.names.en} · {item.nickname}<br/>{t('handbook.birthday', item.birthday)} · {handbookName(item.recipe.names, language)}</>}
               mark={{ checked: owned.has(item.id), label: `${t('handbook.markMet')} · ${handbookName(item.names, language)}`, onToggle: () => toggle(item.id) }} />)}
-          </div> : <p className="text-sm text-text-secondary">{t('handbook.noResults')}</p>}
+          </div> : <IsoEmptyState material="wood" title={t('handbook.noResults')} />}
         </div>
       )}
     </HandbookModal>

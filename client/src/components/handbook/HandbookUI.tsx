@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import clsx from 'clsx';
 import { ModalPortal, useModalFocusTrap } from '../ui/Modal';
 import { HandbookItemIcon } from './HandbookItemIcon';
+import { IsoCube, IsoDialogHeader } from '@/components/iso';
+import type { IsoMaterial } from '@/utils/iso';
 
 export type HandbookLayout = 'grid' | 'list';
 export type ProgressFilter = 'all' | 'missing' | 'owned';
@@ -12,13 +14,14 @@ export const handbookControl = 'rounded-lg border border-border bg-bg-primary px
 export const handbookSelected = 'border-accent! bg-accent/15! text-text-primary ring-1 ring-accent/40';
 export const handbookGrid = 'grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4';
 
-export function HandbookModal({ open, onClose, onBack, title, children, saveFailed }: {
+export function HandbookModal({ open, onClose, onBack, title, children, saveFailed, material = 'grass' }: {
   open: boolean;
   onClose: () => void;
   onBack?: () => void;
   title: string;
   children: ReactNode;
   saveFailed?: boolean;
+  material?: IsoMaterial;
 }) {
   const { t } = useTranslation();
   const titleId = useId();
@@ -30,13 +33,18 @@ export function HandbookModal({ open, onClose, onBack, title, children, saveFail
       <div className="fixed inset-0 z-[130] grid place-items-center bg-black/60 p-4 sm:p-6"
         onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
         <div ref={dialog} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}
-          className="flex max-h-[92vh] w-full max-w-6xl min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-bg-secondary text-text-primary shadow-2xl">
-          <header className="flex items-center justify-between gap-3 border-b border-border p-4 sm:px-6">
-            <h2 id={titleId} className="text-lg font-bold">{title}</h2>
-            <button type="button" onClick={onClose} className={handbookControl} aria-label={t('handbook.close')}>
-              <X size={18} />
-            </button>
-          </header>
+          className="mxu-overlay-surface flex max-h-[92vh] w-full max-w-6xl min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-bg-secondary text-text-primary shadow-2xl">
+          <IsoDialogHeader
+            title={title}
+            titleId={titleId}
+            material={material}
+            className="sm:px-6"
+            actions={
+              <button type="button" onClick={onClose} className={handbookControl} aria-label={t('handbook.close')}>
+                <X size={18} />
+              </button>
+            }
+          />
           {saveFailed && <p role="alert" className="border-b border-warning/30 bg-warning/10 px-6 py-2 text-sm text-text-primary">{t('common.workbenchSaveFailed')}</p>}
           <div className="min-h-0 overflow-y-auto p-4 sm:p-6">
             {onBack && <HandbookBack onBack={onBack} />}
@@ -138,20 +146,28 @@ export function HandbookCard({ name, icon, subtitle, badge, layout = 'grid', onO
 
 export function HandbookSection({ title, children, id }: { title: string; children: ReactNode; id?: string }) {
   return (
-    <section id={id} className="min-w-0 space-y-3 rounded-xl border border-border bg-bg-primary p-4">
+    <section id={id} className="iso-surface min-w-0 space-y-3 bg-bg-primary p-4">
       <h3 className="text-sm font-bold text-text-primary">{title}</h3>
       {children}
     </section>
   );
 }
 
-export function HandbookHero({ name, icon, caption, tone = 'accent', children }: {
+const HERO_TONE_MATERIAL: Record<'accent' | 'success' | 'warning', IsoMaterial> = {
+  accent: 'water',
+  success: 'leaf',
+  warning: 'gold',
+};
+
+export function HandbookHero({ name, icon, caption, tone = 'accent', material, children }: {
   name: string;
   icon: string;
   caption?: string;
   tone?: 'accent' | 'success' | 'warning';
+  material?: IsoMaterial;
   children?: ReactNode;
 }) {
+  const heroMaterial = material ?? HERO_TONE_MATERIAL[tone];
   return (
     <section className={clsx('flex flex-wrap items-center gap-4 rounded-xl border border-border bg-gradient-to-br to-bg-primary p-5',
       { accent: 'from-accent/10', success: 'from-success/10', warning: 'from-warning/10' }[tone])}>
@@ -161,6 +177,7 @@ export function HandbookHero({ name, icon, caption, tone = 'accent', children }:
         {caption && <p className="text-sm text-text-secondary">{caption}</p>}
         {children}
       </div>
+      <IsoCube material={heroMaterial} size={32} className="hidden sm:block shrink-0 self-start opacity-90" />
     </section>
   );
 }

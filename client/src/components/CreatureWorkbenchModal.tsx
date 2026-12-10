@@ -8,6 +8,7 @@ import {
   type CreatureFilters,
 } from '@/utils/handbookCreatures';
 import { isletsForCreature } from '@/utils/handbookStarsea';
+import { IsoEmptyState } from '@/components/iso';
 import {
   HandbookCard, HandbookChoice, HandbookHero, HandbookLayoutToggle, HandbookLink, HandbookModal,
   HandbookSearch, HandbookSection, handbookControl, handbookGrid, type HandbookLayout,
@@ -62,10 +63,10 @@ export function CreatureWorkbenchModal({ open, onClose, initialCreatureId, onJum
 
   return (
     <HandbookModal open={open} onClose={onClose} onBack={creature ? () => setId(null) : undefined}
-      title={t('handbook.creatures')} saveFailed={saveFailed}>
+      title={t('handbook.creatures')} saveFailed={saveFailed} material="water">
       {creature ? (
         <div key={creature.id} className="space-y-4">
-          <HandbookHero name={handbookName(creature.names, language)} icon={creature.names['zh-CN']}
+          <HandbookHero name={handbookName(creature.names, language)} icon={creature.names['zh-CN']} material="water"
             tone={creature.kind === 'fish' ? 'accent' : creature.kind === 'shore' ? 'warning' : 'success'}
             caption={`${creature.names.en} · ${creature.names['zh-TW']}`}>
             <p className="text-sm">{label(creature.kind)} · {'★'.repeat(creature.rank)}{creature.size?.length ? ` · ${creature.size.map((size) => size.toFixed(2)).join('–')} cm` : ''}
@@ -147,7 +148,7 @@ export function CreatureWorkbenchModal({ open, onClose, initialCreatureId, onJum
                 onOpen={() => setId(item.id)} mark={{ checked: owned.has(item.id),
                   label: `${t('handbook.markOwned')} · ${handbookName(item.names, language)}`, onToggle: () => toggle(item.id) }} />
             ))}
-          </div> : <p className="text-sm text-text-secondary">{t('handbook.noResults')}</p>}
+          </div> : <IsoEmptyState material="water" title={t('handbook.noResults')} />}
           {maxPage > 0 && <nav aria-label={t('handbook.pagination')} className="flex flex-wrap items-center justify-center gap-3 text-sm">
             <button className={clsx(handbookControl, 'disabled:opacity-40')} type="button" disabled={shownPage === 0}
               onClick={() => setPage(shownPage - 1)}>{t('handbook.previous')}</button>

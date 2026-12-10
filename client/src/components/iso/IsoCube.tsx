@@ -38,8 +38,9 @@ export function IsoCube({ material, size = 40, className }: IsoCubeProps) {
   return (
     <IsoSvg
       viewBox="0 0 96 80"
+      data-iso-material={material}
       className={className}
-      style={{ width: (size * 96) / 80, height: size, color: 'var(--iso-ink)', ...materialVars(material) }}
+      style={{ width: (size * 96) / 80, height: size, color: 'var(--iso-ink)' }}
     >
       <use href="#iso-cube" />
     </IsoSvg>
