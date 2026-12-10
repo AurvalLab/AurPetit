@@ -664,6 +664,67 @@ class TestStructuredTelemetry(unittest.TestCase):
         self.assertNotIn("gold_mismatch", pre_ok[1])
         self.assertIsNone(pre_ok[2])
 
+    def test_local_failure_sample_dump_writes_jpg_and_json_without_upload(self) -> None:
+        import json
+        import coastal_samples as cs
+
+        with tempfile.TemporaryDirectory() as tmp:
+            dump_dir = Path(tmp) / "coastal_samples"
+            frame = np.full((720, 1280, 3), 120, dtype=np.uint8)
+            with patch.dict(
+                os.environ,
+                {"PI_MAAPETIT_COASTAL_SAMPLES": "0", "PI_MAAPETIT_COASTAL_UPLOAD_URL": "", "PI_AURPETIT_LOCAL_SAMPLES": "0"},
+                clear=False,
+            ):
+                # Default collector stays disabled when neither marker nor env is set.
+                with patch.object(cs, "_LOCAL_ENABLE_MARKER", dump_dir / ".enabled"):
+                    c_off = cs.CoastalSampleCollector(mode="coastal")
+                    self.assertFalse(c_off.enabled)
+                    self.assertIsNone(c_off.local_dump_dir)
+                    self.assertFalse(c_off.submit(frame, "reticle_miss", meta={"frame_kind": "reticle_miss"}))
+
+                # Explicit local_dir saves failure samples locally with zero network upload.
+                c_local = cs.CoastalSampleCollector(mode="coastal", local_dir=dump_dir)
+                self.assertFalse(c_local.enabled)
+                self.assertEqual(c_local.local_dump_dir, dump_dir)
+
+                class _SyncThread:
+                    def __init__(self, *, target, args=(), **_kw):
+                        self._target = target
+                        self._args = args
+
+                    def start(self):
+                        self._target(*self._args)
+
+                with patch.object(cs.threading, "Thread", _SyncThread):
+                    self.assertTrue(
+                        c_local.submit(
+                            frame,
+                            "reticle_miss",
+                            meta={"frame_kind": "reticle_miss", "cancel_reason": "on_target_miss"},
+                        )
+                    )
+                    self.assertTrue(
+                        c_local.submit(
+                            frame,
+                            "turnaround",
+                            meta={"frame_kind": "patrol", "ocean_side": "left"},
+                        )
+                    )
+                    # Routine startup_ocean is skipped by local failure policy.
+                    self.assertFalse(c_local.submit(frame, "startup_ocean", meta={"frame_kind": "startup"}))
+
+                jpgs = sorted(dump_dir.glob("*.jpg"))
+                jsons = sorted(dump_dir.glob("*.json"))
+                self.assertEqual(len(jpgs), 2)
+                self.assertEqual(len(jsons), 2)
+                meta_0 = json.loads(jsons[0].read_text(encoding="utf-8"))
+                self.assertEqual(meta_0["event"], "reticle_miss")
+                self.assertEqual(meta_0["cancel_reason"], "on_target_miss")
+                embedded = cs.read_sample_metadata(jpgs[0].read_bytes())
+                self.assertIsNotNone(embedded)
+                self.assertEqual(embedded["event"], "reticle_miss")
+
 
 if __name__ == "__main__":
     unittest.main()

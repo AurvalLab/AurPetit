@@ -140,6 +140,22 @@ _LSHIFT_BINDING = Binding("key", _VK_LSHIFT)
 _SMOOTH_TURN_BACKOFF_S = 0.48
 
 
+def _count_pivot_sign_flips(
+    history: list[tuple[float, int]],
+    now: float,
+    *,
+    window_s: float = 4.0,
+) -> int:
+    """Prune stale pivot records in-place and return the count of opposite-direction sign flips."""
+    cutoff = float(now) - float(window_s)
+    history[:] = [(t, s) for (t, s) in history if t >= cutoff and s != 0]
+    flips = 0
+    for i in range(1, len(history)):
+        if history[i][1] != history[i - 1][1]:
+            flips += 1
+    return flips
+
+
 def _next_quick_stall_streak(
     walk_time: float,
     last_turnaround_walk: float,
@@ -905,6 +921,7 @@ class CoastalFishingAction(CustomAction):
         harvest_counts: Counter[str],
         cast_idx: int,
         drop_xy: tuple[int, int] | None = None,
+        pre_aim_xy: tuple[float, float] | None = None,
         tracker: CoastalAdaptiveTracker | None = None,
         detect_reticle=None,
         duration_expired_fn=None,
@@ -1068,11 +1085,17 @@ class CoastalFishingAction(CustomAction):
                 else:
                     tab_return_streak = 0
 
-            # Real bites on hooked fish arrive in ~4.5-7.5s. If >= 7.5s pass and no fish shadow
-            # remains anywhere near the bobber drop point for 3 checks, the fish swam away -> retract early.
-            if drop_xy is not None and (now_b - bite_start) >= 7.5 and (now_b - last_escape_check_at) >= 0.45:
+            # Real bites on coastal fish commonly take 5-15s. Because releasing LMB returns the
+            # camera from the panned aiming frame back to the standing frame (~150-360 px shift),
+            # check fish presence against BOTH the standing-frame `pre_aim_xy` and `drop_xy` so a
+            # fish calmly approaching the bobber is never misclassified as escaped due to camera pan.
+            escape_anchors: list[tuple[float, float]] = []
+            if pre_aim_xy is not None:
+                escape_anchors.append((float(pre_aim_xy[0]), float(pre_aim_xy[1])))
+            if drop_xy is not None:
+                escape_anchors.append((float(drop_xy[0]), float(drop_xy[1])))
+            if escape_anchors and (now_b - bite_start) >= 11.5 and (now_b - last_escape_check_at) >= 0.45:
                 last_escape_check_at = now_b
-                dx0, dy0 = drop_xy
                 ocean_b = (
                     segment_open_ocean(frame, tracker=tracker)
                     if tracker is not None
@@ -1084,11 +1107,14 @@ class CoastalFishingAction(CustomAction):
                 nearby = [
                     f
                     for f in detected_b
-                    if ((f.cx - dx0) ** 2 + (f.cy - dy0) ** 2) ** 0.5 <= 185.0
+                    if any(
+                        ((f.cx - ax) ** 2 + (f.cy - ay) ** 2) ** 0.5 <= 230.0
+                        for ax, ay in escape_anchors
+                    )
                 ]
                 if not nearby:
                     no_nearby_fish_streak += 1
-                    if no_nearby_fish_streak >= 3:
+                    if no_nearby_fish_streak >= 4:
                         escaped_retract = True
                         break
                 else:
@@ -3722,6 +3748,8 @@ class CoastalFishingAction(CustomAction):
             hidden_hud_miss_streak = 0
             blurred_rod_occluded_streak = 0
             hidden_hud_diag_logged = False
+            popup_hint_cooldown_until = 0.0
+            pivot_flip_history: list[tuple[float, int]] = []
 
             while not runtime.stopped:
                 if _check_stop_reached() is not None:
@@ -3848,7 +3876,7 @@ class CoastalFishingAction(CustomAction):
                         or getattr(fishing_vision, "rod_action_ready", False)
                     )
                 )
-                friend_popup_hint = has_fishing_social_popup(frame)
+                friend_popup_hint = (now >= popup_hint_cooldown_until) and has_fishing_social_popup(frame)
                 # Guard against translucent/blurred modals (e.g. monthly card) where the blurred Tab
                 # icon still satisfies `is_tool_visible` while the crisp idle rod icon disappears.
                 if (
@@ -3862,7 +3890,7 @@ class CoastalFishingAction(CustomAction):
                     blurred_rod_occluded_streak += 1
                 else:
                     blurred_rod_occluded_streak = 0
-                blurred_modal_hint = blurred_rod_occluded_streak >= 4
+                blurred_modal_hint = (now >= popup_hint_cooldown_until) and (blurred_rod_occluded_streak >= 4)
                 if (hud_checkable and not is_idle_hud(fishing_vision, frame)) or friend_popup_hint or blurred_modal_hint:
                     _sync_sprint(frame, now, want=False)
                     if walking:
@@ -3880,6 +3908,7 @@ class CoastalFishingAction(CustomAction):
                         stall_grace_until = task_time.monotonic() + 2.0
                         continue
                     rechk_friend_popup = has_fishing_social_popup(rechk)
+                    cleared = False
                     if (
                         not runtime.stopped
                         and detector.detect(rechk) is None
@@ -3887,27 +3916,34 @@ class CoastalFishingAction(CustomAction):
                     ):
                         pop_res = dismiss_fishing_blocking_popup(runtime, rechk)
                         cleared = pop_res[0] if isinstance(pop_res, tuple) else bool(pop_res)
-                        if cleared:
-                            if not runtime.stopped:
-                                self._pitch_to_top_down(runtime, adapter, steps=2, dy_step=160)
-                            retract_attempts = 0
-                            hidden_hud_miss_streak = 0
-                            blurred_rod_occluded_streak = 0
-                            hidden_hud_diag_logged = False
-                            stall_ticks = 0
-                            lost_coast_ticks = 0
-                            turn_in_place_ticks = 0
-                            turn_in_place_yaw_accum = 0
-                            fish_confirm_streak = 0
-                            prev_motion_frame = None
-                            place_history.clear()
-                            place_warned = False
-                            stall_grace_until = task_time.monotonic() + 2.5
-                            continue
-                        if patrol_only or is_idle_hud(fishing_vision, rechk):
-                            hidden_hud_miss_streak = 0
-                            blurred_rod_occluded_streak = 0
-                            continue
+                    if cleared:
+                        if not runtime.stopped:
+                            self._pitch_to_top_down(runtime, adapter, steps=2, dy_step=160)
+                        retract_attempts = 0
+                        hidden_hud_miss_streak = 0
+                        blurred_rod_occluded_streak = 0
+                        hidden_hud_diag_logged = False
+                        popup_hint_cooldown_until = 0.0
+                        stall_ticks = 0
+                        lost_coast_ticks = 0
+                        turn_in_place_ticks = 0
+                        turn_in_place_yaw_accum = 0
+                        fish_confirm_streak = 0
+                        prev_motion_frame = None
+                        place_history.clear()
+                        place_warned = False
+                        stall_grace_until = task_time.monotonic() + 2.5
+                        continue
+                    if patrol_only or is_idle_hud(fishing_vision, rechk):
+                        if friend_popup_hint or rechk_friend_popup or blurred_modal_hint:
+                            popup_hint_cooldown_until = task_time.monotonic() + 8.0
+                        retract_attempts = 0
+                        hidden_hud_miss_streak = 0
+                        blurred_rod_occluded_streak = 0
+                        hidden_hud_diag_logged = False
+                        frame = rechk
+                        now = task_time.monotonic()
+                    else:
                         # Only click LMB to retract when the shifted active-cast rod icon confirms
                         # the line is actually in the water; never click during eating/UI fade animations
                         # (which would accidentally cast an idle rod and trigger a cast/retract loop).
@@ -4145,6 +4181,7 @@ class CoastalFishingAction(CustomAction):
                                         harvest_counts=harvest_counts,
                                         cast_idx=casts + 1,
                                         drop_xy=aim_res.drop_xy,
+                                        pre_aim_xy=(best_fish.cx, best_fish.cy),
                                         tracker=adaptive_tracker,
                                         detect_reticle=(
                                             (lambda img: detect_runtime_reticle(coastal_vision, runtime, img))
@@ -4840,6 +4877,50 @@ class CoastalFishingAction(CustomAction):
                     prev_motion_frame = None
                     turn_in_place_ticks += 1
                     turn_in_place_yaw_accum += dx
+                    if abs(dx) >= 40:
+                        pivot_flip_history.append((now, 1 if dx > 0 else -1))
+                    if _count_pivot_sign_flips(pivot_flip_history, now, window_s=4.0) >= 3:
+                        pivot_flip_history.clear()
+                        turn_in_place_ticks = 0
+                        turn_in_place_yaw_accum = 0
+                        runtime.log("检测到窄小 V 型湾/尖角反复左右振荡，立即尝试内陆绕出或平滑掉头。", detail=True)
+                        nudge_stages, nudge_min_ocean = _select_inland_nudge_budget(
+                            use_contour_2d=use_contour_2d,
+                            quick_stall_streak=quick_stall_streak,
+                            ocean_ratio=coast.ocean_ratio,
+                            walk_time=walk_time,
+                            last_inland_nudge_walk=last_inland_nudge_walk,
+                            ahead_corridor_ratio=ahead_corridor_ratio,
+                            player_ocean_dist_px=(
+                                contour_plan.player_ocean_dist_px if contour_plan is not None else None
+                            ),
+                        )
+                        if (not legacy_v0117) and nudge_stages > 0:
+                            last_inland_nudge_walk = walk_time
+                            bypass_stage = self._try_inland_edge_nudge(
+                                runtime,
+                                adapter,
+                                ocean_side,
+                                desired_offset_px=desired_offset_px,
+                                tracker=adaptive_tracker,
+                                max_stages=nudge_stages,
+                                min_ocean_ratio=nudge_min_ocean,
+                            )
+                            if runtime.stopped:
+                                return False
+                            if bypass_stage:
+                                stall_ticks = 0
+                                lost_coast_ticks = 0
+                                place_history.clear()
+                                place_warned = False
+                                prev_motion_frame = None
+                                stall_grace_until = task_time.monotonic() + 1.8
+                                if use_contour_2d:
+                                    contour_bump_boost_until = task_time.monotonic() + 3.5
+                                continue
+                        if not _turn_with_smooth_fallback(sample_frame=frame, label="V 型尖湾死角"):
+                            break
+                        continue
                     if (
                         turn_in_place_ticks == 5
                         and turning_seaward

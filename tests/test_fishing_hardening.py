@@ -1201,6 +1201,100 @@ class TestManualStopSummary(unittest.TestCase):
         # Startup pitch + post-catch 1 pitch + post-popup recovery pitch + post-catch 2 pitch >= 4.
         self.assertGreaterEqual(popup_state["pitches"], 4)
 
+    def test_coastal_patrol_false_positive_social_popup_cools_down_without_deadlock(self) -> None:
+        fish = FishShadow(640.0, 300.0, 500, 40.0, (620, 285, 40, 30), 150.0)
+        no_sea = np.zeros((720, 1280), dtype=np.uint8)
+        dismiss_calls = 0
+        action = cf_mod.CoastalFishingAction()
+
+        def _dismiss(_rt, _frame=None):
+            nonlocal dismiss_calls
+            dismiss_calls += 1
+            return (False, self.frame)
+
+        action._pitch_to_top_down = lambda *_a, **_kw: None
+        action._verify_fish_multi_angle = lambda *_a, **_kw: (fish, 0)
+        action._finish_cast_and_reel = self._finish_cast
+        # Even when has_fishing_social_popup permanently false-positives and dismiss returns False,
+        # CoastalFishingAction must put the hint on an 8s cooldown and continue to catch fish.
+        self._run_until_stopped(
+            cf_mod, action, {},
+            has_fishing_social_popup=lambda _f: True,
+            dismiss_fishing_blocking_popup=_dismiss,
+            segment_open_ocean=lambda *_a, **_kw: no_sea,
+            segment_coastal_scene=lambda *_a, **_kw: (no_sea, no_sea),
+            detect_ocean_side=lambda *_a, **_kw: "left",
+            detect_fish_shadows=lambda *_a, **_kw: [fish],
+            relative_camera=lambda *_a, **_kw: True,
+            aim_and_cast_reticle=lambda *_a, **_kw: cv_mod.AimResult("hit_cast", self.frame, (640, 300)),
+        )
+        # Startup check + at most 1 loop check within cooldown before catching 2 fish.
+        self.assertLessEqual(dismiss_calls, 2)
+        self.assertEqual(self.summaries, ["海岸巡逻自动钓鱼已停止：共抛竿 2 次，完成收竿 2 次；渔获统计：沙丁鱼 ×2。"])
+
+    def test_pivot_sign_flip_counter_and_pre_aim_anchor_prevent_false_escape(self) -> None:
+        # 1. Rapid alternating pivot flips within 4s window trigger V-cove escape count >= 3.
+        hist = [(10.0, 1), (10.5, -1), (11.0, 1), (11.4, -1)]
+        self.assertEqual(cf_mod._count_pivot_sign_flips(hist, 12.0, window_s=4.0), 3)
+        self.assertEqual(cf_mod._count_pivot_sign_flips(hist, 16.5, window_s=4.0), 0)
+
+        # 2. During wait-for-bite, fish remaining near standing-frame `pre_aim_xy` (180, 350) while
+        #    panned `drop_xy` is (428, 348) must NOT trigger false early `escaped` retraction!
+        t_val = {"now": 0.0}
+        standing_fish = FishShadow(195.0, 345.0, 3200, 78.0, (150, 315, 90, 60), 450.0, False, "ai_fish")
+        action = cf_mod.CoastalFishingAction()
+        frame = np.zeros((720, 1280, 3), dtype=np.uint8)
+        sea = np.full((720, 1280), 255, dtype=np.uint8)
+
+        def _sleep(sec: float) -> bool:
+            t_val["now"] += sec
+            return True
+
+        rt = SimpleNamespace(
+            stopped=False,
+            controller=object(),
+            capture=lambda: frame,
+            sleep=_sleep,
+            log=lambda *a, **kw: None,
+            find_text=lambda *a, **kw: None,
+        )
+        adapter = SimpleNamespace(check=lambda: None, release=lambda: None, click_mouse=lambda *a, **kw: None)
+        vision = SimpleNamespace(
+            tool_tab_ready=True,
+            rod_action_ready=False,
+            is_tool_visible=lambda _f: False,
+            detect_bite=lambda _f: SimpleNamespace(scale=0.96) if t_val["now"] >= 14.0 else None,
+        )
+        detector = SimpleNamespace(detect=lambda _f: None)
+        food_vision = SimpleNamespace(ready=False)
+
+        with (
+            patch.object(cf_mod.task_time, "monotonic", side_effect=lambda: t_val["now"]),
+            patch.object(cf_mod, "segment_open_ocean", return_value=sea),
+            patch.object(cf_mod, "detect_fish_shadows", return_value=[standing_fish]),
+            patch.object(cf_mod, "has_fishing_social_popup", return_value=False),
+            patch.object(
+                cf_mod,
+                "run_reel_loop",
+                return_value=SimpleNamespace(outcome="caught", red_events=0, dialogue_frame=None, catch_toast_frames=(), toast_detected=True),
+            ),
+        ):
+            outcome, _ = action._finish_cast_and_reel(
+                rt,
+                adapter,
+                vision,
+                detector,
+                food_vision,
+                bite_timeout=18.0,
+                reel_timeout=30.0,
+                record_harvest=False,
+                harvest_counts=Counter(),
+                cast_idx=1,
+                drop_xy=(428, 348),
+                pre_aim_xy=(198.0, 349.0),
+            )
+        self.assertEqual(outcome, "caught")
+
     def test_bazaar_stop_at_first_corner_keeps_its_catches(self) -> None:
         fish = FishShadow(640.0, 260.0, 500, 40.0, (620, 245, 40, 30), 130.0)
         pose = SimpleNamespace(x=-255.0, y=-210.0, yaw_deg=0.0, keyframe="test", inliers=40)

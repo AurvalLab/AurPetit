@@ -14,6 +14,7 @@ from fishing_vision import (
     BLOCKING_DISMISS_POINT,
     FRIENDSHIP_PROMPT_ROI,
     FRIENDSHIP_TITLE_ROI,
+    _has_friendship_completion_cue,
     dismiss_fishing_blocking_popup,
 )
 
@@ -83,3 +84,12 @@ class FriendshipPopupTests(unittest.TestCase):
         self.assertIs(newest, runtime.popup)
         self.assertEqual(runtime.clicks, [(*BLOCKING_DISMISS_POINT, False),
                                           (*BLOCKING_DISMISS_POINT, True)])
+
+    def test_bright_beach_yellow_clutter_does_not_trigger_friendship_cue(self):
+        dark_stars = _overlay()
+        self.assertTrue(_has_friendship_completion_cue(dark_stars))
+
+        bright_scene = np.full((720, 1280, 3), (185, 205, 215), dtype=np.uint8)
+        for x in (610, 670):
+            cv2.ellipse(bright_scene, (x, 192), (36, 38), 0, 0, 360, (40, 214, 247), -1)
+        self.assertFalse(_has_friendship_completion_cue(bright_scene))

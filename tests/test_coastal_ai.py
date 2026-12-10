@@ -2977,6 +2977,34 @@ class TestCoastalAIHelpers(unittest.TestCase):
         )
         self.assertEqual(wps_past_l, [(210.0, -280.0)])
 
+    def test_plan_coastal_contour_2d_avoids_chord_cutting_across_v_cove(self) -> None:
+        """Small V-shaped ocean cove protruding inland must shorten lookahead instead of cutting across water."""
+        h, w = 720, 1280
+        ocean = np.zeros((h, w), dtype=np.uint8)
+        # Ocean on left side (x < 520), plus a sharp V-shaped water cove cutting inland right in front
+        # of the player at (640, 420) between y=210..390, reaching x=730 at y=300.
+        ocean[:, :520] = 255
+        poly = np.array([[515, 200], [740, 300], [515, 400]], dtype=np.int32)
+        cv_mod.cv2.fillPoly(ocean, [poly], 255)
+
+        plan = cv_mod.plan_coastal_contour_2d(
+            ocean,
+            "left",
+            desired_offset_px=55.0,
+            lookahead_px=190.0,
+            player_xy=(640.0, 420.0),
+        )
+        self.assertIsNotNone(plan)
+        assert plan is not None
+        # Target must steer inland (right of player, positive bearing) around the V-cove tip rather
+        # than cutting straight across the cove water toward the upper shore.
+        tx, ty = plan.target_xy
+        self.assertGreater(plan.bearing_deg, 10.0)
+        # Check the midpoint of player->target chord stays on dry land (not in ocean).
+        mx = int(round((640.0 + tx) * 0.5))
+        my = int(round((420.0 + ty) * 0.5))
+        self.assertEqual(int(ocean[my, mx]), 0)
+
 
 if __name__ == "__main__":
     unittest.main()

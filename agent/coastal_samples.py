@@ -38,6 +38,10 @@ _LOW_CONF_PRIORITY_MAX = 0.45
 
 _QUOTA_LOCK = threading.Lock()
 _QUOTA_FILE = ROOT / "config" / "coastal_sample_quota.json"
+_LOCAL_SAMPLE_DIR = ROOT / "debug" / "coastal_samples"
+_LOCAL_ENABLE_MARKER = _LOCAL_SAMPLE_DIR / ".enabled"
+LOCAL_SAMPLE_LIMIT = 24
+LOCAL_SAMPLE_COOLDOWN_SEC = 3.0
 
 _VALID_EVENTS = frozenset(
     {
@@ -499,6 +503,104 @@ def _throttle_policy(event: str, meta: dict | None) -> tuple[str, int, float]:
     return (event, max_run, cooldown)
 
 
+def _build_masked_sample_payload(
+    frame: np.ndarray,
+    event: str,
+    lighting: str,
+    meta: dict | None = None,
+    env_cache: dict | None = None,
+) -> tuple[bytes, dict] | None:
+    masked, masked_box = diagnostic_image(frame, full_frame=True)
+    if masked is None or masked.size == 0 or not masked_box:
+        return None
+    ok, buf = cv2.imencode(".jpg", masked, [int(cv2.IMWRITE_JPEG_QUALITY), JPEG_QUALITY])
+    if not ok:
+        return None
+    payload = buf.tobytes()
+    fh, fw = frame.shape[:2]
+    _, mean_v, warm_diff = _scene_lighting_metrics(frame)
+    env_info: dict = {
+        "frame_wh": [int(fw), int(fh)],
+        "hour": int(datetime.datetime.now().hour),
+    }
+    base_env = env_cache if env_cache is not None else collect_environment_metadata()
+    if "hdr" in base_env:
+        env_info["hdr"] = bool(base_env["hdr"])
+    if "hdr_tonemap" in base_env:
+        env_info["hdr_tonemap"] = bool(base_env["hdr_tonemap"])
+    scene_info: dict = {
+        "mean_v": round(float(mean_v), 1),
+        "warm_diff": round(float(warm_diff), 1),
+    }
+    shore = _scene_shore_palette(frame)
+    if shore is not None:
+        scene_info["shore"] = shore
+    enriched: dict = {
+        "event": event,
+        "lighting": lighting,
+        "env": env_info,
+        "scene": scene_info,
+    }
+    if "gfx" in base_env:
+        enriched["gfx"] = base_env["gfx"]
+    if meta:
+        for k, v in meta.items():
+            if k not in _PROTECTED_META_KEYS:
+                enriched[k] = v
+    payload = embed_sample_metadata(payload, enriched)
+    if not payload or len(payload) > 512 * 1024:
+        return None
+    return (payload, enriched)
+
+
+def _save_local_sample(
+    save_dir: Path,
+    seq: int,
+    frame: np.ndarray,
+    event: str,
+    lighting: str,
+    meta: dict | None = None,
+    env_cache: dict | None = None,
+) -> None:
+    try:
+        built = _build_masked_sample_payload(frame, event, lighting, meta=meta, env_cache=env_cache)
+        if built is None:
+            return
+        payload, enriched = built
+        save_dir.mkdir(parents=True, exist_ok=True)
+        fk = str((meta or {}).get("frame_kind") or "frame").strip()
+        fk_safe = "".join(ch if (ch.isalnum() or ch in ("_", "-")) else "_" for ch in fk)[:24] or "frame"
+        ev_safe = "".join(ch if (ch.isalnum() or ch in ("_", "-")) else "_" for ch in event)[:24] or "sample"
+        ts = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+        stem = f"{ts}-{seq:02d}-{ev_safe}-{fk_safe}"
+        (save_dir / f"{stem}.jpg").write_bytes(payload)
+        (save_dir / f"{stem}.json").write_text(
+            json.dumps(enriched, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+    except Exception:
+        return
+
+
+def _local_sample_policy(event: str, meta: dict | None) -> tuple[str, int] | None:
+    """Return `(key, max_per_run)` for local failure/diagnostic capture, or None to skip."""
+    m = meta or {}
+    fk = str(m.get("frame_kind") or "").strip() or "frame"
+    outcome = str(m.get("bite_outcome") or "").strip()
+    if event in ("reticle_miss", "reticle_timeout"):
+        return (f"{event}:{fk}", 6)
+    if event == "turnaround":
+        return (f"{event}:{fk}", 6)
+    if event == "ocean_not_found":
+        return (f"{event}:{fk}", 3)
+    if event == "reticle_hit":
+        if outcome in ("escaped", "miss", "timeout", "bite_timeout", "reel_timeout"):
+            return (f"{event}:fail:{fk}", 6)
+        if fk == "reticle_solid":
+            return (f"{event}:ok:{fk}", 2)
+    return None
+
+
 def _upload_masked_frame(
     url: str,
     frame: np.ndarray,
@@ -510,46 +612,10 @@ def _upload_masked_frame(
     env_cache: dict | None = None,
 ) -> None:
     try:
-        masked, masked_box = diagnostic_image(frame, full_frame=True)
-        if masked is None or masked.size == 0 or not masked_box:
+        built = _build_masked_sample_payload(frame, event, lighting, meta=meta, env_cache=env_cache)
+        if built is None:
             return
-        ok, buf = cv2.imencode(".jpg", masked, [int(cv2.IMWRITE_JPEG_QUALITY), JPEG_QUALITY])
-        if not ok:
-            return
-        payload = buf.tobytes()
-        fh, fw = frame.shape[:2]
-        _, mean_v, warm_diff = _scene_lighting_metrics(frame)
-        env_info: dict = {
-            "frame_wh": [int(fw), int(fh)],
-            "hour": int(datetime.datetime.now().hour),
-        }
-        base_env = env_cache if env_cache is not None else collect_environment_metadata()
-        if "hdr" in base_env:
-            env_info["hdr"] = bool(base_env["hdr"])
-        if "hdr_tonemap" in base_env:
-            env_info["hdr_tonemap"] = bool(base_env["hdr_tonemap"])
-        scene_info: dict = {
-            "mean_v": round(float(mean_v), 1),
-            "warm_diff": round(float(warm_diff), 1),
-        }
-        shore = _scene_shore_palette(frame)
-        if shore is not None:
-            scene_info["shore"] = shore
-        enriched: dict = {
-            "event": event,
-            "lighting": lighting,
-            "env": env_info,
-            "scene": scene_info,
-        }
-        if "gfx" in base_env:
-            enriched["gfx"] = base_env["gfx"]
-        if meta:
-            for k, v in meta.items():
-                if k not in _PROTECTED_META_KEYS:
-                    enriched[k] = v
-        payload = embed_sample_metadata(payload, enriched)
-        if not payload or len(payload) > 512 * 1024:
-            return
+        payload, _ = built
         req = urllib.request.Request(
             url,
             data=payload,
@@ -579,6 +645,7 @@ class CoastalSampleCollector:
         mode: str = "coastal",
         quota_path: Path = _QUOTA_FILE,
         controller=None,
+        local_dir: Path | None = None,
     ) -> None:
         enabled_env = os.environ.get("PI_MAAPETIT_COASTAL_SAMPLES", "0").strip()
         dev_env = os.environ.get("PI_MAAPETIT_DEV_MODE", "0").strip()
@@ -593,14 +660,74 @@ class CoastalSampleCollector:
             and dev_env != "1"
             and url.startswith("https://")
         )
+        if local_dir is not None:
+            self.local_dump_dir: Path | None = Path(local_dir)
+        elif os.environ.get("PI_AURPETIT_LOCAL_SAMPLES", "0").strip() == "1" or _LOCAL_ENABLE_MARKER.is_file():
+            self.local_dump_dir = _LOCAL_SAMPLE_DIR
+        else:
+            self.local_dump_dir = None
         self._event_counts: dict[str, int] = {}
         self._last_event_at: dict[str, float] = {}
+        self._local_total = 0
+        self._local_event_counts: dict[str, int] = {}
+        self._local_last_at: dict[str, float] = {}
         self._last_climate_at = 0.0
         self._last_climate_check_at = 0.0
         self._last_bucket: str | None = None
         self._last_v: float | None = None
         self._last_warm: float | None = None
         self._env_cache: dict | None = None
+
+    def _submit_local(
+        self,
+        frame: np.ndarray,
+        event: str,
+        *,
+        meta: dict | None,
+        now: float,
+        eff_controller=None,
+    ) -> bool:
+        if self.local_dump_dir is None or self._local_total >= LOCAL_SAMPLE_LIMIT:
+            return False
+        policy = _local_sample_policy(event, meta)
+        if policy is None:
+            return False
+        lkey, lmax = policy
+        if self._local_event_counts.get(lkey, 0) >= lmax:
+            return False
+        if now - self._local_last_at.get(lkey, -1e9) < LOCAL_SAMPLE_COOLDOWN_SEC:
+            return False
+
+        bucket, _, _ = _scene_lighting_metrics(frame)
+        meta_copy: dict = dict(meta) if meta else {}
+        meta_copy.setdefault("mode", self.mode)
+        self._local_total += 1
+        seq = self._local_total
+        self._local_event_counts[lkey] = self._local_event_counts.get(lkey, 0) + 1
+        self._local_last_at[lkey] = now
+
+        if self._env_cache is None:
+            self._env_cache = (
+                collect_environment_metadata(controller=eff_controller)
+                if eff_controller is not None
+                else collect_environment_metadata()
+            )
+        env_copy = dict(self._env_cache)
+        if eff_controller is not None:
+            mon_hdr, tonemap = _read_controller_hdr_info(eff_controller)
+            if mon_hdr is not None:
+                env_copy["hdr"] = mon_hdr
+            if tonemap is not None:
+                env_copy["hdr_tonemap"] = tonemap
+        snapshot = frame.copy()
+        thread = threading.Thread(
+            target=_save_local_sample,
+            args=(self.local_dump_dir, seq, snapshot, event, bucket, meta_copy, env_copy),
+            name="aurpetit-local-sample",
+            daemon=True,
+        )
+        thread.start()
+        return True
 
     def submit(
         self,
@@ -612,15 +739,25 @@ class CoastalSampleCollector:
         controller=None,
     ) -> bool:
         """Queue a single UID-masked frame if opt-in, per-run caps, and daily quota allow."""
-        if not self.enabled or frame is None or frame.size == 0 or event not in _VALID_EVENTS:
+        if frame is None or frame.size == 0 or event not in _VALID_EVENTS:
             return False
-
         now = time.monotonic()
+        eff_controller = self.controller if controller is None else controller
+        local_saved = self._submit_local(
+            frame,
+            event,
+            meta=meta,
+            now=now,
+            eff_controller=eff_controller,
+        )
+        if not self.enabled:
+            return local_saved
+
         throttle_key, max_per_run, cooldown_s = _throttle_policy(event, meta)
         if self._event_counts.get(throttle_key, 0) >= max_per_run:
-            return False
+            return local_saved
         if cooldown_s > 0.0 and now - self._last_event_at.get(throttle_key, 0.0) < cooldown_s:
-            return False
+            return local_saved
 
         bucket, mean_v, warm_diff = _scene_lighting_metrics(frame)
         meta_copy: dict = dict(meta) if meta else {}
@@ -639,7 +776,7 @@ class CoastalSampleCollector:
             limit=slot_limit,
         )
         if client_id is None:
-            return False
+            return local_saved
 
         self._event_counts[throttle_key] = self._event_counts.get(throttle_key, 0) + 1
         self._last_event_at[throttle_key] = now
@@ -649,7 +786,6 @@ class CoastalSampleCollector:
             self._last_v = mean_v
             self._last_warm = warm_diff
 
-        eff_controller = self.controller if controller is None else controller
         if self._env_cache is None:
             self._env_cache = (
                 collect_environment_metadata(controller=eff_controller)

@@ -2659,17 +2659,25 @@ class TestReelLoopOptimalStrategy(unittest.TestCase):
         self.assertEqual(res.outcome, "caught")
         self.assertEqual(res.red_events, 1)
 
-    def test_p0_hard_fish_long_reel_enables_blind_red_safety_heartbeat_without_hdr(self) -> None:
+    def test_p0_sdr_non_red_keeps_continuous_hold_even_after_long_reel_and_multiple_reds(self) -> None:
         adapter = self._FakeClockAdapter()
+        seg = (500, 300, 620, 420)
 
         def _sleep(sec: float) -> bool:
             adapter.now += sec
             return True
 
+        def _detect_red(_f, region=None):
+            del region
+            # Two red danger bursts (1.30..1.55s and 2.10..2.35s), followed by >4.5s safe fight.
+            if (1.30 <= adapter.now < 1.55) or (2.10 <= adapter.now < 2.35):
+                return seg
+            return None
+
         vision = SimpleNamespace(
             tool_tab_ready=True,
-            is_tool_visible=lambda _f: adapter.now >= 6.60,
-            detect_red_line=lambda _f, region=None: None,
+            is_tool_visible=lambda _f: adapter.now >= 7.20,
+            detect_red_line=_detect_red,
         )
 
         res = fv_mod.run_reel_loop(
@@ -2683,20 +2691,48 @@ class TestReelLoopOptimalStrategy(unittest.TestCase):
             hdr_guard=False,
         )
         self.assertEqual(res.outcome, "caught")
-        early_ups = [ts for ts, kind in adapter.events if kind == "up" and ts < fv_mod.HARD_FISH_HEARTBEAT_AFTER_S]
-        self.assertEqual(early_ups, [])
+        self.assertEqual(res.red_events, 2)
+        # No releases allowed during long safe phase (2.55s..7.10s) even with elapsed > 4.5s & red_events == 2.
+        safe_phase_ups = [ts for ts, kind in adapter.events if kind == "up" and 2.55 <= ts < 7.10]
+        self.assertEqual(safe_phase_ups, [])
 
-        late_holds: list[float] = []
-        down_at: float | None = None
-        for ts, kind in adapter.events:
-            if kind == "down":
-                down_at = ts
-            elif kind == "up" and down_at is not None:
-                if ts >= fv_mod.HARD_FISH_HEARTBEAT_AFTER_S:
-                    late_holds.append(ts - max(down_at, fv_mod.HARD_FISH_HEARTBEAT_AFTER_S))
-                down_at = None
-        self.assertGreaterEqual(len(late_holds), 2)
-        self.assertLess(max(late_holds), 0.65)
+    def test_p0_false_positive_social_popup_cooldown_restores_continuous_hold(self) -> None:
+        adapter = self._FakeClockAdapter()
+        dismiss_calls = 0
+
+        def _sleep(sec: float) -> bool:
+            adapter.now += sec
+            return True
+
+        def _dismiss(_frame):
+            nonlocal dismiss_calls
+            dismiss_calls += 1
+            return False
+
+        vision = SimpleNamespace(
+            tool_tab_ready=True,
+            is_tool_visible=lambda _f: adapter.now >= 4.20,
+            detect_red_line=lambda _f, region=None: None,
+        )
+
+        with patch.object(fv_mod, "has_fishing_social_popup", return_value=True):
+            res = fv_mod.run_reel_loop(
+                adapter,
+                vision,
+                capture_frame=lambda: np.zeros((4, 4, 3), dtype=np.uint8),
+                sleep_fn=_sleep,
+                is_stopped=lambda: False,
+                now_fn=lambda: adapter.now,
+                reel_timeout=10.0,
+                hdr_guard=False,
+                dismiss_blocking_popup=_dismiss,
+            )
+        self.assertEqual(res.outcome, "caught")
+        self.assertEqual(dismiss_calls, 1)
+        # Hold must be re-engaged right after the single false-positive dismiss and remain down until caught.
+        downs = [ts for ts, kind in adapter.events if kind == "down"]
+        self.assertEqual(len(downs), 2)
+        self.assertLess(downs[1], 1.3)
 
     def test_p0_16x10_short_squashed_and_hdr_washed_red_line_detected(self) -> None:
         if not hasattr(cv_mod.cv2, "cvtColor"):

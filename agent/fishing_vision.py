@@ -739,10 +739,8 @@ RED_TAP_INTERVAL_S = RED_HOLD_S + RED_RELEASE_S
 # Normal SDR sessions keep 100% pure continuous hold whenever no red line is present.
 HDR_HEARTBEAT_HOLD_S = 0.48
 HDR_HEARTBEAT_RELEASE_S = 0.045
-# Hard-fish blind-red failsafe (even when HDR detection is uncertain/off):
-# Easy fish land in ~2-3.5s and keep 100% pure hold; once a fish fights past 4.5s
-# or enters multi-round struggle (`red_events >= 2`), cap continuous hold at 0.56s
-# (~92.6% duty cycle) so occluded or HDR-washed red bursts can never snap at 0.80s.
+# Legacy hard-fish heartbeat constants retained for backwards-compatible imports;
+# normal SDR / tonemapped reeling now keeps 100% continuous hold whenever the line is not red.
 HARD_FISH_HEARTBEAT_AFTER_S = 4.5
 HARD_FISH_HEARTBEAT_HOLD_S = 0.56
 HARD_FISH_TIMEOUT_BONUS_S = 20.0
@@ -1756,20 +1754,20 @@ def run_reel_loop(
     """Shared reeling state machine for all fishing modes and resident assist.
 
     Grounded in 《星布谷地》's exact drag/snap rules across all 7 sea-fish struggle profiles:
-    - Safe (white/yellow/orange) phases: 100% continuous left-mouse hold (theoretical max speed).
+    - Safe (white/yellow/orange) phases: 100% continuous left-mouse hold regardless of fight
+      duration or prior red events (theoretical max speed; never pulses while line is not red).
     - Red danger phase: continuous input snaps at 0.80s, ANY single non-input render frame resets
       the snap timer to 0.0s and unlocks state exit once duration elapses, while pulling during
       red always slows fish escape (or even reels easy fish in). Therefore:
         1. On red entry (if held >= 80ms): immediately release for a crisp `red_release_s` (45ms,
            spanning >=1 frame at 30 FPS and >=2 frames at 60 FPS) to flush the snap timer.
-        2. While red persists: hold up to `red_hold_s` (160ms, ~78% duty cycle) while continuing
-           to capture frames every ~50ms for instant catch/dialogue detection, then flush 45ms.
+        2. While red persists: hold up to `red_hold_s` (~340ms) while continuing to capture
+           frames every ~50ms for instant catch/dialogue detection, then flush 45ms.
         3. On red clear: resume continuous hold immediately with zero dead-release wait.
-    - HDR red-blind failsafe: enabled automatically ONLY when Windows HDR is active (or
-      `hdr_guard=True`), inserting a brief 45ms micro-release every 480ms (~91% duty cycle)
-      when HDR washes out HSV red detection. Normal SDR sessions keep 100% pure continuous
-      hold whenever no red line is present, so non-struggle fish never suffer unnecessary
-      releases or post-catch recasts.
+    - HDR red-blind failsafe: enabled automatically ONLY when Windows HDR is active without
+      GPU tonemapping (or `hdr_guard=True`), inserting a brief 45ms micro-release every 480ms
+      when HDR washes out HSV red detection. Normal SDR / tonemapped sessions keep 100% pure
+      continuous hold whenever no red line is present.
     - Anti-recast guards: never re-press LMB after a micro-release if the idle HUD (`Tab` or idle
       rod icon) or catch dialogue has returned, and immediately abort if a cast-aiming reticle
       appears during a non-red hold.
@@ -1803,7 +1801,9 @@ def run_reel_loop(
     red_events = 0
     last_red_seen_at = -1e9
     last_popup_check_at = -1e9
+    social_popup_cooldown_until = 0.0
     last_net_check_at = -1e9
+    last_reticle_guard_at = -1e9
     hidden_hud_popup_streak = 0
     used_background = False
     hold_started_at: float | None = None
@@ -2041,7 +2041,7 @@ def run_reel_loop(
                 and (now - last_popup_check_at) >= 1.0
             ):
                 last_popup_check_at = now
-                friend_modal = has_fishing_social_popup(frame)
+                friend_modal = (now >= social_popup_cooldown_until) and has_fishing_social_popup(frame)
                 rod_occluded = False
                 if (
                     not friend_modal
@@ -2061,10 +2061,16 @@ def run_reel_loop(
                     if dismiss_blocking_popup(frame):
                         tab_visible_streak = 0
                         hidden_hud_popup_streak = 0
+                        social_popup_cooldown_until = 0.0
                         red_active = False
                         red_clear_streak = 0
                         line_lock.reset()
                         continue
+                    if friend_modal:
+                        social_popup_cooldown_until = now + 8.0
+                    if not _can_drive() or not _hold(True):
+                        outcome = "focus_lost"
+                        break
 
             # Priority 3: Initial hookset lift protection (unconditional hold, ignore early splash).
             # Across all 23 fish configs, minimum time to first danger state is 1.30s; any red-line
@@ -2167,14 +2173,9 @@ def run_reel_loop(
                     red_clear_streak = 0
                     line_lock.reset()
 
-                hb_limit: float | None = None
-                hb_release = eff_hb_release
                 if use_hdr_heartbeat:
                     hb_limit = eff_hb_hold
-                elif elapsed >= HARD_FISH_HEARTBEAT_AFTER_S or red_events >= 2:
-                    hb_limit = HARD_FISH_HEARTBEAT_HOLD_S
-
-                if hb_limit is not None:
+                    hb_release = eff_hb_release
                     held_s = (now - hold_started_at) if hold_started_at is not None else 0.0
                     if held_s >= hb_limit:
                         # A cast-aiming reticle never exists while reeling a hooked fish; if one
@@ -2201,6 +2202,16 @@ def run_reel_loop(
                     if not _hold(True):
                         outcome = "focus_lost"
                         break
+                    if (
+                        detect_reticle is not None
+                        and elapsed >= 2.0
+                        and (now - last_reticle_guard_at) >= 0.45
+                    ):
+                        last_reticle_guard_at = now
+                        if detect_reticle(frame) is not None:
+                            _hold(False)
+                            outcome = "caught"
+                            break
                     if sleep_fn(0.055) is False:
                         outcome = "stopped"
                         break
@@ -2498,7 +2509,7 @@ def _matches_blocking_overlay_texts(texts: Iterable[str]) -> str | None:
 
 
 def _has_friendship_completion_cue(frame: np.ndarray | None) -> bool:
-    """Find the paired yellow stars above the friendship completion heading."""
+    """Find the paired yellow stars above the friendship completion heading over its darkened scrim."""
     if (frame is None or getattr(frame, "ndim", 0) != 3
             or frame.shape[:2] != (720, 1280) or frame.shape[2] < 3):
         return False
@@ -2507,10 +2518,24 @@ def _has_friendship_completion_cue(frame: np.ndarray | None) -> bool:
     yellow = cv2.inRange(hsv, (17, 110, 175), (44, 255, 255))
     if cv2.countNonZero(yellow) < 1800:
         return False
-    _, _, components, _ = cv2.connectedComponentsWithStats(yellow)
+    yellow_mask = yellow > 0
+    if (1.0 - float(np.mean(yellow_mask))) < 0.25:
+        return False
+    if float(np.median(hsv[:, :, 2][~yellow_mask])) > 105.0:
+        return False
+    left_flank_v = cv2.cvtColor(frame[y:y + h, 340:500], cv2.COLOR_BGR2HSV)[:, :, 2]
+    right_flank_v = cv2.cvtColor(frame[y:y + h, 780:940], cv2.COLOR_BGR2HSV)[:, :, 2]
+    if float(np.median(left_flank_v)) > 115.0 or float(np.median(right_flank_v)) > 115.0:
+        return False
+    _, labels, components, _ = cv2.connectedComponentsWithStats(yellow)
+    roi_v = hsv[:, :, 2]
     return any(
-        72 <= width <= 170 and 40 <= height <= 106 and 1800 <= area <= 9000
-        for _, _, width, height, area in components[1:]
+        72 <= width <= 170
+        and 40 <= height <= 106
+        and 1800 <= area <= 9000
+        and (area / float(max(1, width * height))) >= 0.28
+        and float(np.median(roi_v[labels == idx])) >= 180.0
+        for idx, (_, _, width, height, area) in enumerate(components[1:], start=1)
     )
 
 
