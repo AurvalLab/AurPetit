@@ -48,8 +48,8 @@ export function AboutSection() {
   const translations = interfaceTranslations[langKey];
 
   const projectName =
-    resolveI18nText(projectInterface?.label, translations) || projectInterface?.name || 'MXU';
-  const officialRepositoryUrl = 'https://github.com/architect9331/MaaPetit';
+    resolveI18nText(projectInterface?.label, translations) || projectInterface?.name || 'AurPetit';
+  const officialRepositoryUrl = 'https://github.com/AurvalLab/AurPetit';
   const repositoryUrl = projectInterface?.github || officialRepositoryUrl;
   //   const version = projectInterface?.version || '0.1.0';
 
@@ -243,6 +243,15 @@ export function AboutSection() {
               className="text-accent hover:underline"
             >
               MaaFramework
+            </a>
+            {' & '}
+            <a
+              href="https://github.com/architect9331/MaaPetit"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-accent hover:underline"
+            >
+              MaaPetit
             </a>
             {' & '}
             <a

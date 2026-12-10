@@ -143,7 +143,7 @@ export default {
     "sharedCreatures": "共有 {{count}} 種",
     "cookingLevel": "烹飪能力 {{level}}",
     "stamina": "力氣 +{{value}}",
-    "recipeSource": "MaaPetit 菜譜紀錄",
+    "recipeSource": "AurPetit 菜譜紀錄",
     "unlocked": "已解鎖",
     "markUnlocked": "標記已解鎖",
     "ingredients": "食材與配方",
@@ -834,7 +834,7 @@ export default {
     collapse: '摺疊上方面板',
     scrollToLogs: '查看日誌',
     freeOpenSourceNotice:
-      '【免費開源聲明】MaaPetit 完全免費開源，官方從未在閒魚/淘寶等任何平台販售，若您為付費購買請立即申請退款並檢舉賣家！官方儲存庫：https://github.com/architect9331/MaaPetit · 官方 QQ 群：1131051992 / 1139251633',
+      '【免費開源聲明】AurPetit 完全免費開源，官方從未在閒魚/淘寶等任何平台販售，若您為付費購買請立即申請退款並檢舉賣家！官方儲存庫：https://github.com/AurvalLab/AurPetit · 官方 QQ 群：1131051992 / 1139251633',
     // 日誌訊息
     messages: {
       // 連接訊息
@@ -906,7 +906,7 @@ export default {
     supportProjectHint: '在 GitHub 上為 {{projectName}} 點個 Star',
     freeNoticeTitle: '免費開源防詐騙聲明',
     freeNoticeBody:
-      'MaaPetit 完全免費開源，官方從未在閒魚、淘寶、拼多多等任何平台販售，也不存在付費卡密或啟用碼。如果您是透過付費購買取得的本軟體，請立即申請退款並檢舉賣家！',
+      'AurPetit 完全免費開源，官方從未在閒魚、淘寶、拼多多等任何平台販售，也不存在付費卡密或啟用碼。如果您是透過付費購買取得的本軟體，請立即申請退款並檢舉賣家！',
     freeNoticeChannels: '官方 QQ 群：1131051992 / 1139251633 · 官方儲存庫：',
     freeNoticeMirrorNote:
       '註：Mirror醬 僅為可選第三方高速下載通道，軟體本體 100% 免費，與任何收費商家無關。',
@@ -1090,7 +1090,7 @@ export default {
     githubToken: 'GitHub Token（選填）',
     githubTokenPlaceholder: 'ghp_... 或 github_pat_...',
     githubTokenHint:
-      'GitHub Token 僅用於 GitHub 更新 API 請求，並由作業系統憑證庫（Windows 認證管理員 / macOS 鑰匙串 / Linux Secret Service）安全管理。MaaPetit 的設定檔、備份與匯出中不再保存完整 Token 或 CDK。',
+      'GitHub Token 僅用於 GitHub 更新 API 請求，並由作業系統憑證庫（Windows 認證管理員 / macOS 鑰匙串 / Linux Secret Service）安全管理。AurPetit 的設定檔、備份與匯出中不再保存完整 Token 或 CDK。',
     githubTokenSaved: '已儲存 Token（末四位 {{last4}}）',
     cdkSaved: 'CDK 已儲存（末四位 {{last4}}）',
     credentialConfigured: '已設定',
@@ -1319,7 +1319,7 @@ export default {
     linuxIncompleteDescription:
       '未在程式目錄找到 MaaFramework 動態函式庫（maafw/libMaaFramework.so）。請確認已正確設定 MAAFW_LINUX_DIR 或將 Linux 版 MaaFramework 動態函式庫放入 maafw 目錄後重試。',
     packageGuideTitle: '請認準正確的檔案名稱：',
-    packageFullLine: '✅ 完整包：MaaPetit-vX.X.X-win-x86_64.zip（首次或重裝請下載這個）',
+    packageFullLine: '✅ 完整包：AurPetit-vX.X.X-win-x86_64.zip（首次或重裝請下載這個）',
     packagePatchLine: '❌ 增量包：*-from-v*.patch.zip（僅供軟體內自動更新，無需手動下載）',
     patchOverlayToast:
       '偵測到目錄殘留增量包檔案（changes.json），建議使用軟體內自動更新或覆蓋完整包，避免檔案錯亂。',
@@ -1528,15 +1528,15 @@ export default {
     stepPrepare: '準備遊戲',
     freeNoticeTitle: '免費開源防詐騙聲明',
     freeNoticeBody:
-      'MaaPetit 完全免費開源，官方從未在閒魚、淘寶、拼多多等任何平台販售，也不存在付費卡密或啟用碼。如果您是透過付費購買取得的本軟體，請立即申請退款並檢舉賣家！',
+      'AurPetit 完全免費開源，官方從未在閒魚、淘寶、拼多多等任何平台販售，也不存在付費卡密或啟用碼。如果您是透過付費購買取得的本軟體，請立即申請退款並檢舉賣家！',
     freeNoticeChannels:
-      '官方儲存庫：https://github.com/architect9331/MaaPetit · 官方 QQ 群：1131051992 / 1139251633',
+      '官方儲存庫：https://github.com/AurvalLab/AurPetit · 官方 QQ 群：1131051992 / 1139251633',
     freeNoticeMirrorNote:
       '註：Mirror醬 僅為可選第三方高速下載通道，軟體本體 100% 免費，與任何收費商家無關。',
-    disclaimerBody: 'MaaPetit 是非官方的開源工具，與遊戲開發商無關。它僅透過截圖和模擬鍵鼠操作《星布谷地》，不修改遊戲檔案，也不讀寫記憶體，但第三方工具仍可能不符合遊戲規範。',
+    disclaimerBody: 'AurPetit 是非官方的開源工具，與遊戲開發商無關。它僅透過截圖和模擬鍵鼠操作《星布谷地》，不修改遊戲檔案，也不讀寫記憶體，但第三方工具仍可能不符合遊戲規範。',
     disclaimerRisk: '使用風險由你自行承擔。',
     acceptNotice: '我已知悉本軟體完全免費開源及上述使用風險，繼續使用',
-    goalsPrompt: '選擇想讓 MaaPetit 處理的內容，之後也可以隨時在任務列表中增減或調整。',
+    goalsPrompt: '選擇想讓 AurPetit 處理的內容，之後也可以隨時在任務列表中增減或調整。',
     groupDailyTitle: '日常一條龍（T0 + T1）',
     groupDailyDetail: '每日 06:00 更新：月卡、活動簽到、免費轉盤券、守耕稻草人、星訂單、格連菜市、星空街市、小街角、飛件箱與絡米足跡領獎',
     groupMarketTitle: '格連菜市獨立查價',
@@ -1546,7 +1546,7 @@ export default {
     preparePrompt: '開始前請確認：',
     prepareItem1: '遊戲畫面保持 16:9（推薦 1920×1080 或 1280×720 視窗／無邊框），關閉 HDR 與濾鏡覆蓋層。',
     prepareItem2: '已在任務選項中核對「手機鍵 / 地圖鍵 / 背包鍵 / 互動鍵」與遊戲內一致。',
-    prepareItem3: '以管理員權限執行 MaaPetit，以便正常截圖並向遊戲視窗傳送鍵鼠輸入。',
+    prepareItem3: '以管理員權限執行 AurPetit，以便正常截圖並向遊戲視窗傳送鍵鼠輸入。',
     prepareItem4: '《星布谷地》每日 06:00 重置日常，格連菜市於每日 12:00 / 20:00 更新菜價。',
     prev: '上一步',
     next: '下一步',
@@ -1585,11 +1585,11 @@ export default {
     title: 'AI 助手',
     description: '讓你自己的 Codex 或 Claude Code 幫你完成設定。它們透過 MCP 讀取任務、選項和手冊；軟體不會呼叫任何模型，也不會上傳內容。',
     allowWrite: '允許 AI 修改設定',
-    allowWriteHint: '開啟後產生的指令可以寫入任務勾選和選項。寫入前自動備份，關閉 MaaPetit 後才能寫入；AI 無法啟動任務或操作遊戲。',
+    allowWriteHint: '開啟後產生的指令可以寫入任務勾選和選項。寫入前自動備份，關閉 AurPetit 後才能寫入；AI 無法啟動任務或操作遊戲。',
     codexTitle: 'Codex（~/.codex/config.toml）',
     skillTitle: 'Skill：複製到 ~/.claude/skills 或 ~/.codex/skills',
     promptTitle: '然後可以這樣說',
-    promptSample: '請用 maapetit 幫我完成 MaaPetit 的首次設定，我想每天跑完《星布谷地》日常並開啟常駐自動對話。',
+    promptSample: '請用 maapetit 幫我完成 AurPetit 的首次設定，我想每天跑完《星布谷地》日常並開啟常駐自動對話。',
     copy: '複製',
     copied: '已複製',
     copyAria: '複製{{title}}',
@@ -1633,8 +1633,8 @@ export default {
     qqOpenBindPage: '在瀏覽器中開啟綁定頁',
     sendTest: '發送測試',
     removeChannel: '刪除此渠道',
-    testTitle: 'MaaPetit：測試通知',
-    testContent: '這是一條來自 MaaPetit 的測試通知，收到說明該渠道設定正確。',
+    testTitle: 'AurPetit：測試通知',
+    testContent: '這是一條來自 AurPetit 的測試通知，收到說明該渠道設定正確。',
     testSending: '正在發送…',
     testSuccess: '測試通知發送成功',
     testFailed: '測試通知發送失敗：{{error}}',
@@ -1666,8 +1666,8 @@ export default {
     invalidDownloadPath: '下載路徑無效',
     screencapTimeout: '取得截圖逾時',
     loadFailed: '載入失敗',
-    notifyFailedTitle: 'MaaPetit：{{count}} 個任務未完成',
-    notifySuccessTitle: 'MaaPetit：任務已完成',
+    notifyFailedTitle: 'AurPetit：{{count}} 個任務未完成',
+    notifySuccessTitle: 'AurPetit：任務已完成',
     notifyConfig: '配置：{{name}}',
     notifySucceeded: '完成 {{count}} 個',
     notifyFailedList: '未完成：{{tasks}}',
@@ -1678,7 +1678,7 @@ export default {
     notifyDurationUnderMinute: '不足 1 分鐘',
     notifySucceededList: '完成 {{count}} 個：{{tasks}}',
     notifyFailedItem: '未完成：{{task}}',
-    notifyScheduleStartFailedTitle: 'MaaPetit：定時任務未能啟動',
+    notifyScheduleStartFailedTitle: 'AurPetit：定時任務未能啟動',
     notifyScheduleStartFailedContent: '設定「{{name}}」的定時策略「{{policy}}」（{{time}}）啟動失敗或被跳過，本次任務沒有執行。',
     notifyFishingHeader: '— 釣魚小結 —',
     notifyFishingStats: '本輪 {{sessions}} 場：拋竿 {{casts}} 次，漁獲 {{catches}} 條，用時 {{duration}}',

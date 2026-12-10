@@ -143,7 +143,7 @@ export default {
     "sharedCreatures": "{{count}} shared species",
     "cookingLevel": "Cooking level {{level}}",
     "stamina": "Stamina +{{value}}",
-    "recipeSource": "MaaPetit recipe record",
+    "recipeSource": "AurPetit recipe record",
     "unlocked": "Unlocked",
     "markUnlocked": "Mark as unlocked",
     "ingredients": "Ingredients and formula",
@@ -847,7 +847,7 @@ export default {
     collapse: 'Collapse panels above',
     scrollToLogs: 'View logs',
     freeOpenSourceNotice:
-      '[Free & Open-Source Notice] MaaPetit is 100% free and open-source and is never sold by the authors. If you paid for it, request a refund and report the seller immediately! Repo: https://github.com/architect9331/MaaPetit · Official QQ Groups: 1131051992 / 1139251633',
+      '[Free & Open-Source Notice] AurPetit is 100% free and open-source and is never sold by the authors. If you paid for it, request a refund and report the seller immediately! Repo: https://github.com/AurvalLab/AurPetit · Official QQ Groups: 1131051992 / 1139251633',
     // Log messages
     messages: {
       // Connection messages
@@ -921,10 +921,10 @@ export default {
     supportProjectHint: 'Star {{projectName}} on GitHub',
     freeNoticeTitle: 'Free & Open-Source Statement',
     freeNoticeBody:
-      'MaaPetit is 100% free and open-source. The authors never sell it on any marketplace or via paid activation keys. If you paid to obtain this software, please request a refund and report the seller immediately!',
+      'AurPetit is 100% free and open-source. The authors never sell it on any marketplace or via paid activation keys. If you paid to obtain this software, please request a refund and report the seller immediately!',
     freeNoticeChannels: 'Official QQ groups: 1131051992 / 1139251633 · Official repository:',
     freeNoticeMirrorNote:
-      'Note: MirrorChyan is only an optional third-party high-speed download mirror. MaaPetit itself is completely free and unaffiliated with any reseller.',
+      'Note: MirrorChyan is only an optional third-party high-speed download mirror. AurPetit itself is completely free and unaffiliated with any reseller.',
   },
 
   // Debug
@@ -1113,7 +1113,7 @@ export default {
     githubToken: 'GitHub Token (optional)',
     githubTokenPlaceholder: 'ghp_... or github_pat_...',
     githubTokenHint:
-      'The GitHub Token is used only for GitHub update API requests and is managed by the operating system credential store (Windows Credential Manager / macOS Keychain / Linux Secret Service). MaaPetit no longer stores the full token or CDK in its config files, backups, or exports.',
+      'The GitHub Token is used only for GitHub update API requests and is managed by the operating system credential store (Windows Credential Manager / macOS Keychain / Linux Secret Service). AurPetit no longer stores the full token or CDK in its config files, backups, or exports.',
     githubTokenSaved: 'Saved token (ends in {{last4}})',
     cdkSaved: 'CDK saved (ends in {{last4}})',
     credentialConfigured: 'Configured',
@@ -1349,7 +1349,7 @@ export default {
     linuxIncompleteDescription:
       'MaaFramework library (maafw/libMaaFramework.so) was not found in the application directory. Verify MAAFW_LINUX_DIR or place the Linux MaaFramework libraries in the maafw directory and retry.',
     packageGuideTitle: 'Choose the right download file:',
-    packageFullLine: '✅ Full package: MaaPetit-vX.X.X-win-x86_64.zip (use this for fresh install)',
+    packageFullLine: '✅ Full package: AurPetit-vX.X.X-win-x86_64.zip (use this for fresh install)',
     packagePatchLine: '❌ Patch file: *-from-v*.patch.zip (for built-in auto-updater only)',
     patchOverlayToast:
       'Leftover incremental patch file (changes.json) detected. Use the built-in updater or extract a full package to avoid mismatched files.',
@@ -1564,17 +1564,17 @@ export default {
     stepPrepare: 'Prepare the Game',
     freeNoticeTitle: 'Free & Open-Source Statement',
     freeNoticeBody:
-      'MaaPetit is 100% free and open-source. The authors never sell it on any marketplace or via paid activation keys. If you paid to obtain this software, please request a refund and report the seller immediately!',
+      'AurPetit is 100% free and open-source. The authors never sell it on any marketplace or via paid activation keys. If you paid to obtain this software, please request a refund and report the seller immediately!',
     freeNoticeChannels:
-      'Official repository: https://github.com/architect9331/MaaPetit · Official QQ groups: 1131051992 / 1139251633',
+      'Official repository: https://github.com/AurvalLab/AurPetit · Official QQ groups: 1131051992 / 1139251633',
     freeNoticeMirrorNote:
-      'Note: MirrorChyan is only an optional third-party high-speed download mirror. MaaPetit itself is completely free and unaffiliated with any reseller.',
+      'Note: MirrorChyan is only an optional third-party high-speed download mirror. AurPetit itself is completely free and unaffiliated with any reseller.',
     disclaimerBody:
-      'MaaPetit is an unofficial open-source tool unaffiliated with the game developer. It only interacts with Petit Planet via screenshots and simulated input without modifying game files or reading/writing memory, though third-party tools may still violate game terms. ',
+      'AurPetit is an unofficial open-source tool unaffiliated with the game developer. It only interacts with Petit Planet via screenshots and simulated input without modifying game files or reading/writing memory, though third-party tools may still violate game terms. ',
     disclaimerRisk: 'Use at your own risk.',
-    acceptNotice: 'I understand MaaPetit is completely free and open-source and accept the notice above',
+    acceptNotice: 'I understand AurPetit is completely free and open-source and accept the notice above',
     goalsPrompt:
-      'Choose what you want MaaPetit to handle. You can add, remove, or adjust tasks anytime later.',
+      'Choose what you want AurPetit to handle. You can add, remove, or adjust tasks anytime later.',
     groupDailyTitle: 'All-in-One Daily Routine (T0 + T1)',
     groupDailyDetail:
       "Resets daily at 06:00: Monthly Pass, Event Check-In, Free Wheel, Farm Scarecrow, Star Express, Glenn's Market, Galactic Bazaar, Little Corner, Mailbox & Loomi Footprints",
@@ -1589,7 +1589,7 @@ export default {
     prepareItem2:
       'Confirm that Phone / Map / Backpack / Interact keybinds in Task Settings match your in-game bindings.',
     prepareItem3:
-      'Run MaaPetit as Administrator if the game runs elevated so screen capture and input work properly.',
+      'Run AurPetit as Administrator if the game runs elevated so screen capture and input work properly.',
     prepareItem4:
       "Petit Planet resets dailies at 06:00 daily, and Glenn's Market refreshes prices at 12:00 / 20:00.",
     prev: 'Back',
@@ -1630,15 +1630,15 @@ export default {
   aiAssistantSection: {
     title: 'AI Assistant',
     description:
-      'Let your own Codex or Claude Code configure MaaPetit for you via MCP by reading tasks, options, and manuals. MaaPetit never calls any model or uploads data.',
+      'Let your own Codex or Claude Code configure AurPetit for you via MCP by reading tasks, options, and manuals. AurPetit never calls any model or uploads data.',
     allowWrite: 'Allow AI to Edit Config',
     allowWriteHint:
-      'Generates a command that can edit task selections and options. Auto-backs up before writing and requires MaaPetit to be closed; AI cannot start tasks or control the game.',
+      'Generates a command that can edit task selections and options. Auto-backs up before writing and requires AurPetit to be closed; AI cannot start tasks or control the game.',
     codexTitle: 'Codex (~/.codex/config.toml)',
     skillTitle: 'Skill: Copy to ~/.claude/skills or ~/.codex/skills',
     promptTitle: 'Then try asking',
     promptSample:
-      'Use maapetit to help me set up MaaPetit for Petit Planet dailies and enable Resident Auto-Dialogue.',
+      'Use maapetit to help me set up AurPetit for Petit Planet dailies and enable Resident Auto-Dialogue.',
     copy: 'Copy',
     copied: 'Copied',
     copyAria: 'Copy {{title}}',
@@ -1686,8 +1686,8 @@ export default {
     qqOpenBindPage: 'Open the binding page in a browser',
     sendTest: 'Send test',
     removeChannel: 'Remove this channel',
-    testTitle: 'MaaPetit: Test notification',
-    testContent: 'This is a test notification from MaaPetit. Receiving it means this channel is configured correctly.',
+    testTitle: 'AurPetit: Test notification',
+    testContent: 'This is a test notification from AurPetit. Receiving it means this channel is configured correctly.',
     testSending: 'Sending…',
     testSuccess: 'Test notification sent',
     testFailed: 'Test notification failed: {{error}}',
@@ -1721,8 +1721,8 @@ export default {
     invalidDownloadPath: 'Invalid download path',
     screencapTimeout: 'Screen capture timed out',
     loadFailed: 'Loading failed',
-    notifyFailedTitle: 'MaaPetit: {{count}} task(s) did not complete',
-    notifySuccessTitle: 'MaaPetit: Tasks completed',
+    notifyFailedTitle: 'AurPetit: {{count}} task(s) did not complete',
+    notifySuccessTitle: 'AurPetit: Tasks completed',
     notifyConfig: 'Profile: {{name}}',
     notifySucceeded: 'Completed: {{count}}',
     notifyFailedList: 'Incomplete: {{tasks}}',
@@ -1733,7 +1733,7 @@ export default {
     notifyDurationUnderMinute: 'under 1 min',
     notifySucceededList: 'Completed {{count}}: {{tasks}}',
     notifyFailedItem: 'Incomplete: {{task}}',
-    notifyScheduleStartFailedTitle: 'MaaPetit: Scheduled run did not start',
+    notifyScheduleStartFailedTitle: 'AurPetit: Scheduled run did not start',
     notifyScheduleStartFailedContent: 'The schedule "{{policy}}" ({{time}}) for profile "{{name}}" failed to start or was skipped; this run did not execute.',
     notifyFishingHeader: '— Fishing summary —',
     notifyFishingStats: '{{sessions}} session(s) this run: {{casts}} casts, {{catches}} caught, {{duration}}',

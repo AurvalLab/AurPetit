@@ -112,15 +112,18 @@ export function TitleBar() {
 
   // 计算窗口标题
   const getWindowTitle = () => {
-    if (!projectInterface) return 'MXU';
+    if (!projectInterface) return 'AurPetit';
 
-    // 优先使用 title 字段（支持国际化），否则使用 name + version
+    // 优先使用 title 字段（支持国际化），否则使用 label/name + version
     if (projectInterface.title) {
       return resolveI18nText(projectInterface.title, langKey);
     }
 
+    const baseName = projectInterface.label
+      ? resolveI18nText(projectInterface.label, langKey)
+      : projectInterface.name;
     const version = projectInterface.version;
-    return version ? `${projectInterface.name} ${version}` : projectInterface.name;
+    return version ? `${baseName} ${version}` : baseName;
   };
 
   // 浏览器环境不渲染自定义标题栏（标题栏仅用于 Tauri 窗口控制按钮）

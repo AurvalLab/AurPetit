@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "MaaPetit",
+  "productName": "AurPetit",
   "version": "2.7.1-maapetit.21",
   "identifier": "org.maapetit.desktop",
   "build": {
@@ -15,7 +15,7 @@
       {
         "label": "main",
         "create": false,
-        "title": "MaaPetit",
+        "title": "AurPetit",
         "width": 1000,
         "height": 618,
         "minWidth": 850,

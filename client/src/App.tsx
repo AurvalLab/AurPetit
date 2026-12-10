@@ -854,7 +854,7 @@ function App() {
                     label: t('framework.downloadFullPackage', '下载完整包'),
                     onClick: () => {
                       void import('@tauri-apps/plugin-opener')
-                        .then(({ openUrl }) => openUrl('https://github.com/architect9331/MaaPetit/releases'))
+                        .then(({ openUrl }) => openUrl('https://github.com/AurvalLab/AurPetit/releases'))
                         .catch((error) => log.warn('打开下载页面失败:', error));
                     },
                   }
@@ -1889,19 +1889,21 @@ function App() {
 
   // 计算显示标题（根据 ProjectInterface V2 协议）
   const getDisplayTitle = () => {
-    if (!projectInterface) return { title: 'MXU', subtitle: 'MaaFramework 下一代通用 GUI' };
+    if (!projectInterface) return { title: 'AurPetit', subtitle: 'MaaFramework 下一代通用 GUI' };
 
     const langKey = getInterfaceLangKey(language);
     const translations = interfaceTranslations[langKey];
 
-    // 优先使用 title 字段（支持国际化），否则使用 name + version
-    // 注意：协议规定 title 默认为 name + version，不是 label + version
+    // 优先使用 title 字段（支持国际化），否则使用 label/name + version
     let title: string;
     if (projectInterface.title) {
       title = resolveI18nText(projectInterface.title, translations);
     } else {
+      const baseName = projectInterface.label
+        ? resolveI18nText(projectInterface.label, translations)
+        : projectInterface.name;
       const version = projectInterface.version;
-      title = version ? `${projectInterface.name} ${version}` : projectInterface.name;
+      title = version ? `${baseName} ${version}` : baseName;
     }
 
     // 副标题：使用 description（支持国际化）或默认

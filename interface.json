@@ -8,13 +8,13 @@
     "ko_kr": "resource/i18n/en_us.json"
   },
   "name": "MaaPetit",
-  "label": "MaaPetit",
+  "label": "AurPetit",
   "version": "0.2.4",
   "welcome": "$interface.welcome",
   "description": "$interface.description",
   "contact": "$interface.contact",
   "license": "AGPL-3.0-only AND LGPL-3.0-only AND Apache-2.0 AND MIT",
-  "github": "https://github.com/architect9331/MaaPetit",
+  "github": "https://github.com/AurvalLab/AurPetit",
   "mirrorchyan_rid": "MaaPetit",
   "mirrorchyan_multiplatform": true,
   "telemetry": {

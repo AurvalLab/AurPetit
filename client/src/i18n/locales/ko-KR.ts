@@ -143,7 +143,7 @@ export default {
     "sharedCreatures": "공통 {{count}}종",
     "cookingLevel": "요리 레벨 {{level}}",
     "stamina": "기력 +{{value}}",
-    "recipeSource": "MaaPetit 레시피 기록",
+    "recipeSource": "AurPetit 레시피 기록",
     "unlocked": "잠금 해제됨",
     "markUnlocked": "잠금 해제 표시",
     "ingredients": "재료와 조합",
@@ -844,7 +844,7 @@ export default {
     collapse: '상단 패널 접기',
     scrollToLogs: '로그 보기',
     freeOpenSourceNotice:
-      '[무료 오픈소스 안내] MaaPetit은 100% 무료 오픈소스 도구이며 공식적으로 판매하지 않습니다. 유료로 구매하셨다면 즉시 환불을 신청하고 판매자를 신고하세요! 공식 저장소: https://github.com/architect9331/MaaPetit · 공식 QQ 그룹: 1131051992 / 1139251633',
+      '[무료 오픈소스 안내] AurPetit은 100% 무료 오픈소스 도구이며 공식적으로 판매하지 않습니다. 유료로 구매하셨다면 즉시 환불을 신청하고 판매자를 신고하세요! 공식 저장소: https://github.com/AurvalLab/AurPetit · 공식 QQ 그룹: 1131051992 / 1139251633',
     // 로그 메시지
     messages: {
       // 연결 메시지
@@ -917,7 +917,7 @@ export default {
     supportProjectHint: 'GitHub에서 {{projectName}}에 Star 남기기',
     freeNoticeTitle: '무료 오픈소스 및 되팔이 주의 안내',
     freeNoticeBody:
-      'MaaPetit은 100% 무료 오픈소스 도구이며, 개발자는 어떤 플랫폼에서도 유료로 판매하거나 유료 인증키를 발급하지 않습니다. 비용을 지불하고 구매하셨다면 즉시 환불을 신청하고 판매자를 신고해 주세요!',
+      'AurPetit은 100% 무료 오픈소스 도구이며, 개발자는 어떤 플랫폼에서도 유료로 판매하거나 유료 인증키를 발급하지 않습니다. 비용을 지불하고 구매하셨다면 즉시 환불을 신청하고 판매자를 신고해 주세요!',
     freeNoticeChannels: '공식 QQ 그룹: 1131051992 / 1139251633 · 공식 저장소:',
     freeNoticeMirrorNote:
       '참고: MirrorChyan은 선택 사항인 제3자 고속 다운로드 미러일 뿐이며, 소프트웨어 본체는 완전히 무료입니다.',
@@ -1107,7 +1107,7 @@ export default {
     githubToken: 'GitHub Token(선택)',
     githubTokenPlaceholder: 'ghp_... 또는 github_pat_...',
     githubTokenHint:
-      'GitHub Token은 GitHub 업데이트 API 요청에만 사용되며 운영체제 자격 증명 저장소(Windows 자격 증명 관리자 / macOS 키체인 / Linux Secret Service)에서 안전하게 관리됩니다. MaaPetit 설정 파일, 백업, 내보내기에는 전체 Token 또는 CDK를 저장하지 않습니다.',
+      'GitHub Token은 GitHub 업데이트 API 요청에만 사용되며 운영체제 자격 증명 저장소(Windows 자격 증명 관리자 / macOS 키체인 / Linux Secret Service)에서 안전하게 관리됩니다. AurPetit 설정 파일, 백업, 내보내기에는 전체 Token 또는 CDK를 저장하지 않습니다.',
     githubTokenSaved: '저장된 Token(끝자리 {{last4}})',
     cdkSaved: 'CDK 저장됨(끝자리 {{last4}})',
     credentialConfigured: '설정됨',
@@ -1342,7 +1342,7 @@ export default {
     linuxIncompleteDescription:
       '프로그램 디렉터리에서 MaaFramework 라이브러리(maafw/libMaaFramework.so)를 찾지 못했습니다. MAAFW_LINUX_DIR 설정을 확인하거나 Linux용 MaaFramework 라이브러리를 maafw 디렉터리에 배치한 뒤 다시 시도해 주세요.',
     packageGuideTitle: '올바른 파일 이름을 확인하세요:',
-    packageFullLine: '✅ 전체 패키지: MaaPetit-vX.X.X-win-x86_64.zip',
+    packageFullLine: '✅ 전체 패키지: AurPetit-vX.X.X-win-x86_64.zip',
     packagePatchLine: '❌ 증분 패치: *-from-v*.patch.zip (앱 내 자동 업데이트 전용)',
     patchOverlayToast:
       '폴더에 증분 패치 파일(changes.json)이 남아 있습니다. 파일 불일치를 방지하려면 앱 내 자동 업데이트나 전체 패키지로 덮어쓰세요.',
@@ -1551,15 +1551,15 @@ export default {
     stepPrepare: '게임 준비',
     freeNoticeTitle: '무료 오픈소스 및 되팔이 주의 안내',
     freeNoticeBody:
-      'MaaPetit은 100% 무료 오픈소스 도구이며, 개발자는 어떤 플랫폼에서도 유료로 판매하거나 유료 인증키를 발급하지 않습니다. 비용을 지불하고 구매하셨다면 즉시 환불을 신청하고 판매자를 신고해 주세요!',
+      'AurPetit은 100% 무료 오픈소스 도구이며, 개발자는 어떤 플랫폼에서도 유료로 판매하거나 유료 인증키를 발급하지 않습니다. 비용을 지불하고 구매하셨다면 즉시 환불을 신청하고 판매자를 신고해 주세요!',
     freeNoticeChannels:
-      '공식 저장소: https://github.com/architect9331/MaaPetit · 공식 QQ 그룹: 1131051992 / 1139251633',
+      '공식 저장소: https://github.com/AurvalLab/AurPetit · 공식 QQ 그룹: 1131051992 / 1139251633',
     freeNoticeMirrorNote:
       '참고: MirrorChyan은 선택 사항인 제3자 고속 다운로드 미러일 뿐이며, 소프트웨어 본체는 완전히 무료입니다.',
-    disclaimerBody: 'MaaPetit은 비공식 오픈소스 도구로 게임 개발사와 무관합니다. 게임 파일을 수정하거나 메모리를 읽고 쓰지 않고 화면 캡처와 키보드·마우스 입력 시뮬레이션만으로 Petit Planet을 조작하지만, 서드파티 도구는 여전히 게임 약관에 위배될 수 있습니다. ',
+    disclaimerBody: 'AurPetit은 비공식 오픈소스 도구로 게임 개발사와 무관합니다. 게임 파일을 수정하거나 메모리를 읽고 쓰지 않고 화면 캡처와 키보드·마우스 입력 시뮬레이션만으로 Petit Planet을 조작하지만, 서드파티 도구는 여전히 게임 약관에 위배될 수 있습니다. ',
     disclaimerRisk: '사용에 따른 책임은 사용자 본인에게 있습니다.',
     acceptNotice: '본 소프트웨어가 완전 무료 오픈소스임과 위 내용을 이해했으며 계속 사용합니다',
-    goalsPrompt: 'MaaPetit으로 처리할 항목을 선택하세요. 이후에도 작업 목록에서 언제든 추가, 삭제 또는 조정할 수 있습니다.',
+    goalsPrompt: 'AurPetit으로 처리할 항목을 선택하세요. 이후에도 작업 목록에서 언제든 추가, 삭제 또는 조정할 수 있습니다.',
     groupDailyTitle: '일일 루틴 올인원 (T0 + T1)',
     groupDailyDetail: '매일 06:00 초기화: 월정액, 이벤트 출석, 무료 룰렛 티켓, 농장 허수아비, 별빛 배송, 글렌의 시장, 은하 바자회, 작은 모퉁이, 우편함 및 루미의 발자취 보상',
     groupMarketTitle: '글렌의 시장 단독 시세 확인',
@@ -1569,7 +1569,7 @@ export default {
     preparePrompt: '시작하기 전에 다음 사항을 확인하세요:',
     prepareItem1: '게임 화면을 16:9 비율(1920×1080 또는 1280×720 창 모드/테두리 없는 창 권장)로 유지하고 HDR 및 필터 오버레이를 끄세요.',
     prepareItem2: '작업 설정에서 \'휴대폰 / 지도 / 가방 / 상호작용\' 단축키가 게임 내 설정과 일치하는지 확인하세요.',
-    prepareItem3: '화면 캡처와 키보드·마우스 입력이 정상 작동하도록 MaaPetit을 관리자 권한으로 실행하세요.',
+    prepareItem3: '화면 캡처와 키보드·마우스 입력이 정상 작동하도록 AurPetit을 관리자 권한으로 실행하세요.',
     prepareItem4: 'Petit Planet은 매일 06:00에 일일 콘텐츠가 초기화되며, 글렌의 시장은 매일 12:00 / 20:00에 시세가 갱신됩니다.',
     prev: '이전',
     next: '다음',
@@ -1606,13 +1606,13 @@ export default {
   // AI 도우미 설정
   aiAssistantSection: {
     title: 'AI 도우미',
-    description: '사용 중인 Codex 또는 Claude Code가 MCP를 통해 작업, 옵션 및 매뉴얼을 읽어 설정을 도와줍니다. MaaPetit은 어떠한 모델도 호출하지 않으며 데이터를 업로드하지 않습니다.',
+    description: '사용 중인 Codex 또는 Claude Code가 MCP를 통해 작업, 옵션 및 매뉴얼을 읽어 설정을 도와줍니다. AurPetit은 어떠한 모델도 호출하지 않으며 데이터를 업로드하지 않습니다.',
     allowWrite: 'AI의 설정 수정 허용',
-    allowWriteHint: '활성화하면 작업 선택 및 옵션을 수정할 수 있는 명령을 생성합니다. 쓰기 전 자동 백업되며 MaaPetit이 종료된 상태에서만 쓰기가 가능합니다. AI는 작업을 시작하거나 게임을 조작할 수 없습니다.',
+    allowWriteHint: '활성화하면 작업 선택 및 옵션을 수정할 수 있는 명령을 생성합니다. 쓰기 전 자동 백업되며 AurPetit이 종료된 상태에서만 쓰기가 가능합니다. AI는 작업을 시작하거나 게임을 조작할 수 없습니다.',
     codexTitle: 'Codex (~/.codex/config.toml)',
     skillTitle: 'Skill: ~/.claude/skills 또는 ~/.codex/skills에 복사',
     promptTitle: '다음과 같이 요청해 보세요',
-    promptSample: 'maapetit을 사용해 Petit Planet 일일 루틴과 상시 자동 대화를 켠 상태로 MaaPetit 초기 설정을 도와줘.',
+    promptSample: 'maapetit을 사용해 Petit Planet 일일 루틴과 상시 자동 대화를 켠 상태로 AurPetit 초기 설정을 도와줘.',
     copy: '복사',
     copied: '복사됨',
     copyAria: '{{title}} 복사',
@@ -1656,8 +1656,8 @@ export default {
     qqOpenBindPage: '브라우저에서 연동 페이지 열기',
     sendTest: '테스트 전송',
     removeChannel: '이 채널 삭제',
-    testTitle: 'MaaPetit: 테스트 알림',
-    testContent: 'MaaPetit에서 보낸 테스트 알림입니다. 수신했다면 이 채널이 올바르게 설정된 것입니다.',
+    testTitle: 'AurPetit: 테스트 알림',
+    testContent: 'AurPetit에서 보낸 테스트 알림입니다. 수신했다면 이 채널이 올바르게 설정된 것입니다.',
     testSending: '전송 중…',
     testSuccess: '테스트 알림 전송 성공',
     testFailed: '테스트 알림 전송 실패: {{error}}',
@@ -1689,8 +1689,8 @@ export default {
     invalidDownloadPath: '잘못된 다운로드 경로입니다',
     screencapTimeout: '화면 캡처 시간이 초과되었습니다',
     loadFailed: '로딩 실패',
-    notifyFailedTitle: 'MaaPetit: {{count}}개 작업 미완료',
-    notifySuccessTitle: 'MaaPetit: 작업 완료',
+    notifyFailedTitle: 'AurPetit: {{count}}개 작업 미완료',
+    notifySuccessTitle: 'AurPetit: 작업 완료',
     notifyConfig: '프로필: {{name}}',
     notifySucceeded: '완료 {{count}}개',
     notifyFailedList: '미완료: {{tasks}}',
@@ -1701,7 +1701,7 @@ export default {
     notifyDurationUnderMinute: '1분 미만',
     notifySucceededList: '완료 {{count}}개: {{tasks}}',
     notifyFailedItem: '미완료: {{task}}',
-    notifyScheduleStartFailedTitle: 'MaaPetit: 예약 실행이 시작되지 않음',
+    notifyScheduleStartFailedTitle: 'AurPetit: 예약 실행이 시작되지 않음',
     notifyScheduleStartFailedContent: '프로필 "{{name}}"의 예약 정책 "{{policy}}"({{time}})이(가) 시작에 실패했거나 건너뛰어 이번 작업이 실행되지 않았습니다.',
     notifyFishingHeader: '— 낚시 요약 —',
     notifyFishingStats: '이번 실행 {{sessions}}세션: 캐스트 {{casts}}회, 어획 {{catches}}마리, 소요 {{duration}}',

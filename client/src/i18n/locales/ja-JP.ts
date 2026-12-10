@@ -143,7 +143,7 @@ export default {
     "sharedCreatures": "共通 {{count}} 種",
     "cookingLevel": "料理レベル {{level}}",
     "stamina": "スタミナ +{{value}}",
-    "recipeSource": "MaaPetit のレシピ記録",
+    "recipeSource": "AurPetit のレシピ記録",
     "unlocked": "解放済み",
     "markUnlocked": "解放済みにする",
     "ingredients": "材料とレシピ",
@@ -851,7 +851,7 @@ export default {
     collapse: '上部パネルを折りたたむ',
     scrollToLogs: 'ログを表示',
     freeOpenSourceNotice:
-      '【無料オープンソース宣言】MaaPetit は完全無料のオープンソースソフトであり、公式による販売は一切行っていません。有料で購入された場合は直ちに返金申請・通報を行ってください。公式リポジトリ：https://github.com/architect9331/MaaPetit · 公式 QQ グループ：1131051992 / 1139251633',
+      '【無料オープンソース宣言】AurPetit は完全無料のオープンソースソフトであり、公式による販売は一切行っていません。有料で購入された場合は直ちに返金申請・通報を行ってください。公式リポジトリ：https://github.com/AurvalLab/AurPetit · 公式 QQ グループ：1131051992 / 1139251633',
     // ログメッセージ
     messages: {
       // 接続メッセージ
@@ -925,7 +925,7 @@ export default {
     supportProjectHint: 'GitHub で {{projectName}} に Star を付ける',
     freeNoticeTitle: '無料オープンソース・転売防止のお知らせ',
     freeNoticeBody:
-      'MaaPetit は完全無料のオープンソースツールです。公式がフリマアプリや通販サイト等で有償販売したり、有料ライセンスキーを発行したりすることは一切ありません。有料で購入された場合は、直ちに返金申請および出品者の通報を行ってください。',
+      'AurPetit は完全無料のオープンソースツールです。公式がフリマアプリや通販サイト等で有償販売したり、有料ライセンスキーを発行したりすることは一切ありません。有料で購入された場合は、直ちに返金申請および出品者の通報を行ってください。',
     freeNoticeChannels: '公式 QQ グループ：1131051992 / 1139251633 · 公式リポジトリ：',
     freeNoticeMirrorNote:
       '※ MirrorChyan は任意のサードパーティ高速ダウンロードミラーであり、ソフト本体は 100% 無料です。',
@@ -1118,7 +1118,7 @@ export default {
     githubToken: 'GitHub Token（任意）',
     githubTokenPlaceholder: 'ghp_... または github_pat_...',
     githubTokenHint:
-      'GitHub Token は GitHub 更新 API リクエストにのみ使用され、OS の資格情報ストア（Windows 資格情報マネージャー / macOS キーチェーン / Linux Secret Service）で安全に管理されます。MaaPetit の設定ファイル・バックアップ・エクスポートには完全な Token や CDK を保存しません。',
+      'GitHub Token は GitHub 更新 API リクエストにのみ使用され、OS の資格情報ストア（Windows 資格情報マネージャー / macOS キーチェーン / Linux Secret Service）で安全に管理されます。AurPetit の設定ファイル・バックアップ・エクスポートには完全な Token や CDK を保存しません。',
     githubTokenSaved: '保存済み Token（末尾 {{last4}}）',
     cdkSaved: 'CDK 保存済み（末尾 {{last4}}）',
     credentialConfigured: '設定済み',
@@ -1356,7 +1356,7 @@ export default {
     linuxIncompleteDescription:
       'アプリケーションディレクトリに MaaFramework ライブラリ（maafw/libMaaFramework.so）が見つかりません。MAAFW_LINUX_DIR の設定を確認するか、Linux 版 MaaFramework ライブラリを maafw ディレクトリに配置してから再試行してください。',
     packageGuideTitle: '正しいファイル名をご確認ください：',
-    packageFullLine: '✅ フルパッケージ：MaaPetit-vX.X.X-win-x86_64.zip',
+    packageFullLine: '✅ フルパッケージ：AurPetit-vX.X.X-win-x86_64.zip',
     packagePatchLine: '❌ 差分パッチ：*-from-v*.patch.zip（アプリ内自動更新専用）',
     patchOverlayToast:
       '差分パッチのファイル（changes.json）が残っています。ファイル不整合を防ぐため、アプリ内自動更新またはフルパッケージでの上書きを推奨します。',
@@ -1565,15 +1565,15 @@ export default {
     stepPrepare: 'ゲームの準備',
     freeNoticeTitle: '無料オープンソース・転売防止のお知らせ',
     freeNoticeBody:
-      'MaaPetit は完全無料のオープンソースツールです。公式がフリマアプリや通販サイト等で有償販売したり、有料ライセンスキーを発行したりすることは一切ありません。有料で購入された場合は、直ちに返金申請および出品者の通報を行ってください。',
+      'AurPetit は完全無料のオープンソースツールです。公式がフリマアプリや通販サイト等で有償販売したり、有料ライセンスキーを発行したりすることは一切ありません。有料で購入された場合は、直ちに返金申請および出品者の通報を行ってください。',
     freeNoticeChannels:
-      '公式リポジトリ：https://github.com/architect9331/MaaPetit · 公式 QQ グループ：1131051992 / 1139251633',
+      '公式リポジトリ：https://github.com/AurvalLab/AurPetit · 公式 QQ グループ：1131051992 / 1139251633',
     freeNoticeMirrorNote:
       '※ MirrorChyan は任意のサードパーティ高速ダウンロードミラーであり、ソフト本体は 100% 無料です。',
-    disclaimerBody: 'MaaPetit はゲーム開発元とは無関係の非公式オープンソースツールです。スクリーンショットと疑似入力のみを用いてプチプラネットを操作し、ゲームファイルの改変やメモリ読み書きは一切行いませんが、サードパーティツールの利用はゲーム規約に抵触する可能性があります。',
+    disclaimerBody: 'AurPetit はゲーム開発元とは無関係の非公式オープンソースツールです。スクリーンショットと疑似入力のみを用いてプチプラネットを操作し、ゲームファイルの改変やメモリ読み書きは一切行いませんが、サードパーティツールの利用はゲーム規約に抵触する可能性があります。',
     disclaimerRisk: 'ご利用は自己責任でお願いいたします。',
     acceptNotice: '本ソフトが完全無料であることおよび上記内容を理解した上で続行する',
-    goalsPrompt: 'MaaPetit に任せたい内容を選択してください。後からタスクリストでいつでも追加・削除・調整できます。',
+    goalsPrompt: 'AurPetit に任せたい内容を選択してください。後からタスクリストでいつでも追加・削除・調整できます。',
     groupDailyTitle: '毎日おまかせ日課パック (T0 + T1)',
     groupDailyDetail: '毎日 06:00 更新：月パス、イベントログボ、無料ルーレット券、畑のかかし、スターエクスプレス、グレンの市場、銀河バザール、リトルコーナー、ポスト、ルーミの足跡報酬',
     groupMarketTitle: 'グレンの市場 相場チェック',
@@ -1583,7 +1583,7 @@ export default {
     preparePrompt: '開始前に以下をご確認ください：',
     prepareItem1: 'ゲーム画面は 16:9（1920×1080 または 1280×720 のウィンドウ／ボーダレス推奨）に保ち、HDR やフィルターオーバーレイをオフにしてください。',
     prepareItem2: 'タスク設定の「スマホキー / マップキー / バッグキー / 決定キー」がゲーム内のキー割り当てと一致しているか確認してください。',
-    prepareItem3: 'スクリーンショット取得と入力送信が正常に動作するよう、ゲーム側が管理者権限の場合は MaaPetit も管理者として実行してください。',
+    prepareItem3: 'スクリーンショット取得と入力送信が正常に動作するよう、ゲーム側が管理者権限の場合は AurPetit も管理者として実行してください。',
     prepareItem4: 'プチプラネットは毎日 06:00 に日課がリセットされ、グレンの市場は 12:00 / 20:00 に価格が更新されます。',
     prev: '戻る',
     next: '次へ',
@@ -1620,13 +1620,13 @@ export default {
   // AI アシスタント設定
   aiAssistantSection: {
     title: 'AI アシスタント',
-    description: 'お使いの Codex や Claude Code に設定を手伝わせることができます。MCP 経由でタスク・オプション・マニュアルを参照するだけで、MaaPetit 自体はモデル呼び出しやデータ送信を行いません。',
+    description: 'お使いの Codex や Claude Code に設定を手伝わせることができます。MCP 経由でタスク・オプション・マニュアルを参照するだけで、AurPetit 自体はモデル呼び出しやデータ送信を行いません。',
     allowWrite: 'AI による設定変更を許可',
-    allowWriteHint: '有効にするとタスクの選択状態やオプションを書き込めるコマンドを生成します。書き込み前に自動バックアップされ、MaaPetit 終了中のみ実行可能です（タスク開始やゲーム操作はできません）。',
+    allowWriteHint: '有効にするとタスクの選択状態やオプションを書き込めるコマンドを生成します。書き込み前に自動バックアップされ、AurPetit 終了中のみ実行可能です（タスク開始やゲーム操作はできません）。',
     codexTitle: 'Codex（~/.codex/config.toml）',
     skillTitle: 'Skill：~/.claude/skills または ~/.codex/skills にコピー',
     promptTitle: '設定時のプロンプト例',
-    promptSample: 'maapetit を使って MaaPetit の初期設定をお願い。プチプラネットの日課を毎日回して、常駐の自動会話も有効にしたい。',
+    promptSample: 'maapetit を使って AurPetit の初期設定をお願い。プチプラネットの日課を毎日回して、常駐の自動会話も有効にしたい。',
     copy: 'コピー',
     copied: 'コピー済み',
     copyAria: '{{title}} をコピー',
@@ -1670,8 +1670,8 @@ export default {
     qqOpenBindPage: 'ブラウザで連携ページを開く',
     sendTest: 'テスト送信',
     removeChannel: 'このチャネルを削除',
-    testTitle: 'MaaPetit：テスト通知',
-    testContent: 'MaaPetit からのテスト通知です。受信できればこのチャネルの設定は正しいです。',
+    testTitle: 'AurPetit：テスト通知',
+    testContent: 'AurPetit からのテスト通知です。受信できればこのチャネルの設定は正しいです。',
     testSending: '送信中…',
     testSuccess: 'テスト通知を送信しました',
     testFailed: 'テスト通知の送信に失敗しました：{{error}}',
@@ -1703,8 +1703,8 @@ export default {
     invalidDownloadPath: 'ダウンロードパスが無効です',
     screencapTimeout: 'スクリーンショットの取得がタイムアウトしました',
     loadFailed: '読み込みに失敗しました',
-    notifyFailedTitle: 'MaaPetit：{{count}} 件のタスクが未完了です',
-    notifySuccessTitle: 'MaaPetit：タスクが完了しました',
+    notifyFailedTitle: 'AurPetit：{{count}} 件のタスクが未完了です',
+    notifySuccessTitle: 'AurPetit：タスクが完了しました',
     notifyConfig: '設定：{{name}}',
     notifySucceeded: '完了 {{count}} 件',
     notifyFailedList: '未完了：{{tasks}}',
@@ -1715,7 +1715,7 @@ export default {
     notifyDurationUnderMinute: '1 分未満',
     notifySucceededList: '完了 {{count}} 件：{{tasks}}',
     notifyFailedItem: '未完了：{{task}}',
-    notifyScheduleStartFailedTitle: 'MaaPetit：スケジュール実行が開始できませんでした',
+    notifyScheduleStartFailedTitle: 'AurPetit：スケジュール実行が開始できませんでした',
     notifyScheduleStartFailedContent: 'プロファイル「{{name}}」のスケジュール「{{policy}}」（{{time}}）は開始に失敗したかスキップされ、今回のタスクは実行されませんでした。',
     notifyFishingHeader: '— 釣りまとめ —',
     notifyFishingStats: '今回 {{sessions}} セッション：キャスト {{casts}} 回、釣果 {{catches}} 匹、所要 {{duration}}',
