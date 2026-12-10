@@ -493,21 +493,23 @@ function App() {
     const langKey = getInterfaceLangKey(language);
     const translations = interfaceTranslations[langKey];
 
-    // 优先使用 title 字段（支持国际化），否则使用 name + version
-    // 注意：协议规定 title 默认为 name + version，不是 label + version
+    // 优先使用 title 字段（支持国际化），否则使用 label/name + version
+    const baseName = projectInterface.label
+      ? resolveI18nText(projectInterface.label, translations)
+      : projectInterface.name;
     let title: string;
     if (projectInterface.title) {
       title = resolveI18nText(projectInterface.title, translations);
     } else {
       const version = projectInterface.version;
-      title = version ? `${projectInterface.name} ${version}` : projectInterface.name;
+      title = version ? `${baseName} ${version}` : baseName;
     }
 
     setWindowTitle(title);
 
     // 同时更新托盘 tooltip（只显示项目名称）
     if (isTauri()) {
-      invoke('update_tray_tooltip', { tooltip: projectInterface.name }).catch((err) => {
+      invoke('update_tray_tooltip', { tooltip: baseName }).catch((err) => {
         log.warn('设置托盘 tooltip 失败:', err);
       });
     }
