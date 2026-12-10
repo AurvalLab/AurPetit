@@ -28,7 +28,7 @@ from coastal_ai import get_coastal_segmenter, get_fish_detector, get_reticle_cla
 from daily.runtime import RESOURCE
 
 
-COAST_RED_LINE_ROI = (80, 100, 1120, 480)
+COAST_RED_LINE_ROI = (80, 100, 1120, 510)
 PLAYER_SCREEN_CENTER = (640.0, 420.0)
 
 _BOBBER_SCALES = (0.80, 0.88, 0.96, 1.0, 1.08, 1.16)

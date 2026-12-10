@@ -2190,17 +2190,17 @@ class TestReelLoopOptimalStrategy(unittest.TestCase):
 
         # Zero releases before red starts (100% hold during white/yellow), and zero releases after red ends!
         self.assertTrue(all(1.38 <= t_up <= 2.45 for t_up, _ in releases), f"unexpected release timing: {releases}")
-        self.assertGreaterEqual(len(releases), 4)
+        self.assertGreaterEqual(len(releases), 2)
         # Every crisp flush spans >= 40ms (covers >=1 frame at 30 FPS and >=2 frames at 60 FPS) and <= 50ms.
         for t_up, dur in releases:
             self.assertAlmostEqual(dur, fv_mod.RED_RELEASE_S, delta=1e-6)
         # During red, every continuous hold stays strictly well below the 0.80s game snap threshold
-        # while maintaining high duty cycle (~75-82% instead of legacy 28%).
+        # while raising red-phase pull duty cycle past 80%.
         self.assertTrue(holds_during_red)
-        self.assertLess(max(holds_during_red), 0.25)
+        self.assertLess(max(holds_during_red), 0.45)
         total_red_rel = sum(dur for t_up, dur in releases if 1.40 <= t_up < 2.40)
         red_duty = 1.0 - total_red_rel / 1.0
-        self.assertGreater(red_duty, 0.70)
+        self.assertGreater(red_duty, 0.80)
 
     def test_hdr_guard_caps_continuous_hold_when_red_detection_is_blind(self) -> None:
         adapter = self._FakeClockAdapter()
@@ -2336,7 +2336,8 @@ class TestReelLoopOptimalStrategy(unittest.TestCase):
         self.assertEqual(res.red_events, 2)
         self.assertNotIn(0, adapter.buttons)
 
-        # Verify Round 2 ALSO pulsed properly (no continuous hold >= 0.25s during [2.80, 3.60]).
+        # Verify Round 2 ALSO pulsed properly (entry flush + periodic flush, continuous holds < 0.45s).
+        r2_ups = [ts for ts, kind in adapter.events if kind == "up" and 2.80 <= ts <= 3.70]
         r2_holds: list[float] = []
         down_at: float | None = None
         for ts, kind in adapter.events:
@@ -2346,8 +2347,9 @@ class TestReelLoopOptimalStrategy(unittest.TestCase):
                 if down_at >= 2.80 and ts <= 3.70:
                     r2_holds.append(ts - down_at)
                 down_at = None
-        self.assertGreaterEqual(len(r2_holds), 3)
-        self.assertLess(max(r2_holds), 0.25)
+        self.assertGreaterEqual(len(r2_ups), 2)
+        self.assertGreaterEqual(len(r2_holds), 1)
+        self.assertLess(max(r2_holds), 0.45)
 
     def test_short_close_range_red_line_detected_and_sdr_stays_pure_hold(self) -> None:
         # 1. Close-range 107px red line near lower water band (y=470..535) must be detected (< old 130px floor).
@@ -2566,6 +2568,154 @@ class TestReelLoopOptimalStrategy(unittest.TestCase):
         # Zero releases during the non-red period [1.10, 1.59] despite static_bg_seg persisting!
         early_ups = [ts for ts, kind in adapter.events if kind == "up" and 1.00 <= ts < 1.58]
         self.assertEqual(early_ups, [])
+
+    def test_p0_slow_capture_compensated_flush_maintains_high_red_duty(self) -> None:
+        adapter = self._FakeClockAdapter()
+        seg = (500, 300, 620, 420)
+
+        def _sleep(sec: float) -> bool:
+            adapter.now += sec
+            return True
+
+        def _capture():
+            adapter.now += 0.035  # Simulate 35ms real screencap latency
+            return np.zeros((4, 4, 3), dtype=np.uint8)
+
+        vision = SimpleNamespace(
+            tool_tab_ready=True,
+            is_tool_visible=lambda _f: adapter.now >= 3.80,
+            detect_red_line=lambda _f, region=None: seg if 1.30 <= adapter.now < 3.30 else None,
+        )
+
+        res = fv_mod.run_reel_loop(
+            adapter,
+            vision,
+            capture_frame=_capture,
+            sleep_fn=_sleep,
+            is_stopped=lambda: False,
+            now_fn=lambda: adapter.now,
+            reel_timeout=10.0,
+            hdr_guard=False,
+        )
+        self.assertEqual(res.outcome, "caught")
+        self.assertEqual(res.red_events, 1)
+
+        releases: list[tuple[float, float]] = []
+        holds_during_red: list[float] = []
+        down_at: float | None = None
+        up_at: float | None = None
+        for ts, kind in adapter.events:
+            if kind == "down":
+                if up_at is not None:
+                    releases.append((up_at, ts - up_at))
+                    up_at = None
+                down_at = ts
+            elif kind == "up" and down_at is not None:
+                if down_at >= 1.30 and ts <= 3.45:
+                    holds_during_red.append(ts - down_at)
+                up_at = ts
+                down_at = None
+
+        self.assertGreaterEqual(len(releases), 3)
+        self.assertTrue(all(dur <= 0.060 for _, dur in releases), f"capture latency leaked into releases: {releases}")
+        self.assertLess(max(holds_during_red), 0.45)
+        red_rel = sum(dur for t_up, dur in releases if 1.30 <= t_up < 3.30)
+        self.assertGreater(1.0 - red_rel / 2.0, 0.80)
+
+    def test_p0_single_frame_red_dropout_keeps_red_active_without_extra_event(self) -> None:
+        adapter = self._FakeClockAdapter()
+        seg = (500, 300, 620, 420)
+        red_checks = 0
+
+        def _sleep(sec: float) -> bool:
+            adapter.now += sec
+            return True
+
+        def _detect_red(_frame, region=None):
+            nonlocal red_checks
+            del region
+            if 1.30 <= adapter.now < 2.20:
+                red_checks += 1
+                # Drop out on the 4th check (>0.35s after entry, well past debounce) for 1 frame only.
+                return None if red_checks == 4 else seg
+            return None
+
+        vision = SimpleNamespace(
+            tool_tab_ready=True,
+            is_tool_visible=lambda _f: adapter.now >= 2.60,
+            detect_red_line=_detect_red,
+        )
+
+        res = fv_mod.run_reel_loop(
+            adapter,
+            vision,
+            capture_frame=lambda: np.zeros((4, 4, 3), dtype=np.uint8),
+            sleep_fn=_sleep,
+            is_stopped=lambda: False,
+            now_fn=lambda: adapter.now,
+            reel_timeout=10.0,
+            hdr_guard=False,
+        )
+        self.assertEqual(res.outcome, "caught")
+        self.assertEqual(res.red_events, 1)
+
+    def test_p0_hard_fish_long_reel_enables_blind_red_safety_heartbeat_without_hdr(self) -> None:
+        adapter = self._FakeClockAdapter()
+
+        def _sleep(sec: float) -> bool:
+            adapter.now += sec
+            return True
+
+        vision = SimpleNamespace(
+            tool_tab_ready=True,
+            is_tool_visible=lambda _f: adapter.now >= 6.60,
+            detect_red_line=lambda _f, region=None: None,
+        )
+
+        res = fv_mod.run_reel_loop(
+            adapter,
+            vision,
+            capture_frame=lambda: np.zeros((4, 4, 3), dtype=np.uint8),
+            sleep_fn=_sleep,
+            is_stopped=lambda: False,
+            now_fn=lambda: adapter.now,
+            reel_timeout=12.0,
+            hdr_guard=False,
+        )
+        self.assertEqual(res.outcome, "caught")
+        early_ups = [ts for ts, kind in adapter.events if kind == "up" and ts < fv_mod.HARD_FISH_HEARTBEAT_AFTER_S]
+        self.assertEqual(early_ups, [])
+
+        late_holds: list[float] = []
+        down_at: float | None = None
+        for ts, kind in adapter.events:
+            if kind == "down":
+                down_at = ts
+            elif kind == "up" and down_at is not None:
+                if ts >= fv_mod.HARD_FISH_HEARTBEAT_AFTER_S:
+                    late_holds.append(ts - max(down_at, fv_mod.HARD_FISH_HEARTBEAT_AFTER_S))
+                down_at = None
+        self.assertGreaterEqual(len(late_holds), 2)
+        self.assertLess(max(late_holds), 0.65)
+
+    def test_p0_16x10_short_squashed_and_hdr_washed_red_line_detected(self) -> None:
+        if not hasattr(cv_mod.cv2, "cvtColor"):
+            self.skipTest("requires real OpenCV runtime")
+
+        # 1. Close-range 16:10 vertically squashed red line (~66 px) in lower water band (y=540..585).
+        squashed = np.full((720, 1280, 3), (165, 130, 45), dtype=np.uint8)
+        cv_mod.cv2.line(squashed, (600, 540), (648, 585), (45, 45, 250), thickness=2, lineType=cv_mod.cv2.LINE_AA)
+        self.assertIsNotNone(fv_mod.FishingVision.detect_red_line(squashed))
+
+        # 2. HDR-washed bright warm-red line (H=5, S=140, V=235) passes, while orange (BGR 42,132,255) still fails.
+        hdr_washed = np.full((720, 1280, 3), (120, 110, 60), dtype=np.uint8)
+        hdr_bgr = tuple(int(x) for x in cv_mod.cv2.cvtColor(np.uint8([[[5, 140, 235]]]), cv_mod.cv2.COLOR_HSV2BGR)[0, 0])
+        cv_mod.cv2.line(hdr_washed, (480, 380), (650, 270), hdr_bgr, thickness=3, lineType=cv_mod.cv2.LINE_AA)
+        self.assertIsNotNone(fv_mod.FishingVision.detect_red_line(hdr_washed))
+
+        orange = np.full((720, 1280, 3), (150, 125, 50), dtype=np.uint8)
+        cv_mod.cv2.line(orange, (480, 380), (680, 260), (42, 132, 255), thickness=3)
+        self.assertIsNone(fv_mod.FishingVision.detect_red_line(orange))
 
     def test_is_cast_line_active_prevents_retract_loop_on_eating_or_fading_tab(self) -> None:
         """Never treat hidden Tab during eating or half-faded retract HUD as an active cast line."""

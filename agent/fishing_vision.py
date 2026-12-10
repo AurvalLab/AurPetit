@@ -705,7 +705,7 @@ WHEEL_SEARCH_ROI = (390, 115, 500, 485)
 WHEEL_BADGE_ROI = (1035, 40, 235, 110)
 WHEEL_CENTER_XY = (640, 360)
 WHEEL_ROD_DEFAULT_XY = (642, 206)
-RED_LINE_ROI = (80, 100, 1120, 480)
+RED_LINE_ROI = (80, 100, 1120, 510)
 
 BITE_SCALES = (0.72, 0.80, 0.88, 0.96, 1.00, 1.08, 1.18, 1.30)
 BITE_CC_THRESHOLD = 0.78
@@ -728,9 +728,9 @@ VK_TAB = 0x09
 # red-state exit also requires a non-input frame once its duration elapses, and pulling
 # during red always beats releasing by 0.25-1.30 m/s).
 INITIAL_LIFT_HOLD_S = 1.10
-RED_HOLD_S = 0.16
+RED_HOLD_S = 0.34
 RED_RELEASE_S = 0.045
-RED_CLEAR_CONFIRM_FRAMES = 1
+RED_CLEAR_CONFIRM_FRAMES = 2
 # Backward-compatible aliases (old pulsed-tap naming).
 RED_TAP_PULSE_S = RED_HOLD_S
 RED_TAP_INTERVAL_S = RED_HOLD_S + RED_RELEASE_S
@@ -739,6 +739,13 @@ RED_TAP_INTERVAL_S = RED_HOLD_S + RED_RELEASE_S
 # Normal SDR sessions keep 100% pure continuous hold whenever no red line is present.
 HDR_HEARTBEAT_HOLD_S = 0.48
 HDR_HEARTBEAT_RELEASE_S = 0.045
+# Hard-fish blind-red failsafe (even when HDR detection is uncertain/off):
+# Easy fish land in ~2-3.5s and keep 100% pure hold; once a fish fights past 4.5s
+# or enters multi-round struggle (`red_events >= 2`), cap continuous hold at 0.56s
+# (~92.6% duty cycle) so occluded or HDR-washed red bursts can never snap at 0.80s.
+HARD_FISH_HEARTBEAT_AFTER_S = 4.5
+HARD_FISH_HEARTBEAT_HOLD_S = 0.56
+HARD_FISH_TIMEOUT_BONUS_S = 20.0
 # Minimum continuous hold before an entry-red flush fires (avoids double-flushing on 1-frame flicker).
 _RED_ENTRY_MIN_HOLD_S = 0.08
 _RED_EVENT_DEBOUNCE_S = 0.35
@@ -1307,24 +1314,26 @@ class FishingVision:
         mask_high_vivid = cv2.inRange(hsv, np.array([166, 110, 140], dtype=np.uint8), np.array([179, 255, 255], dtype=np.uint8))
         mask_pure_vivid = cv2.inRange(hsv, np.array([0, 130, 150], dtype=np.uint8), np.array([2, 255, 255], dtype=np.uint8))
         mask_warm_vivid = cv2.inRange(hsv, np.array([3, 185, 180], dtype=np.uint8), np.array([8, 255, 255], dtype=np.uint8))
+        mask_warm_aa = cv2.inRange(hsv, np.array([3, 125, 195], dtype=np.uint8), np.array([7, 255, 255], dtype=np.uint8))
         mask_high_aa = cv2.inRange(hsv, np.array([170, 75, 165], dtype=np.uint8), np.array([179, 255, 255], dtype=np.uint8))
-        mask_pure_aa = cv2.inRange(hsv, np.array([0, 95, 180], dtype=np.uint8), np.array([2, 255, 255], dtype=np.uint8))
+        mask_pure_aa = cv2.inRange(hsv, np.array([0, 75, 180], dtype=np.uint8), np.array([2, 255, 255], dtype=np.uint8))
         red_mask = cv2.bitwise_or(cv2.bitwise_or(mask_high_vivid, mask_pure_vivid), mask_warm_vivid)
+        red_mask = cv2.bitwise_or(red_mask, mask_warm_aa)
         red_mask = cv2.bitwise_or(red_mask, cv2.bitwise_or(mask_high_aa, mask_pure_aa))
 
-        if int(cv2.countNonZero(red_mask)) < 60:
+        if int(cv2.countNonZero(red_mask)) < 45:
             return None
 
         dilated = cv2.dilate(red_mask, np.ones((3, 3), dtype=np.uint8), iterations=1)
-        # HoughLinesP measures Chebyshev projection max(|dx|,|dy|), so minLineLength=55 is required
-        # to avoid dropping 45-degree diagonal close-range lines of Euclidean length 75..113px.
+        # HoughLinesP measures Chebyshev projection max(|dx|,|dy|), so minLineLength=48 accommodates
+        # 16:10 vertically squashed and close-range diagonal danger lines without dropping valid hits.
         lines = cv2.HoughLinesP(
             dilated,
             rho=1,
             theta=math.pi / 180.0,
             threshold=22,
-            minLineLength=55,
-            maxLineGap=16,
+            minLineLength=48,
+            maxLineGap=20,
         )
         if lines is None or len(lines) == 0:
             return None
@@ -1350,7 +1359,7 @@ class FishingVision:
         checked = 0
 
         for best_len, (x1, y1, x2, y2) in candidates:
-            if best_len < 75.0 or checked >= 4:
+            if best_len < 62.0 or checked >= 8:
                 break
             global_seg = (rx + x1, ry + y1, rx + x2, ry + y2)
             if ignored and any(_segments_match_static_bg(global_seg, bg) for bg in ignored):
@@ -1430,7 +1439,8 @@ class FishingVision:
                 if pos_flank and neg_flank:
                     ridges.append(min(center_red - float(np.median(pos_flank)), center_red - float(np.median(neg_flank))))
 
-            if hit_samples < 26 or not thicknesses or not ridges:
+            min_hits = 22 if best_len < 90.0 else 26
+            if hit_samples < min_hits or not thicknesses or not ridges:
                 continue
             median_thickness = float(np.median(thicknesses))
             if median_thickness > 6.5:
@@ -1450,7 +1460,8 @@ class FishingVision:
             perp = np.abs(dx * nx + dy * ny)
             near = (perp <= 6.0) & (proj >= 0.0) & (proj <= best_len)
             near_proj = proj[near]
-            if near_proj.size < 25:
+            min_near_px = 20 if best_len < 90.0 else 25
+            if near_proj.size < min_near_px:
                 continue
 
             bins = 9
@@ -1796,6 +1807,8 @@ def run_reel_loop(
     hidden_hud_popup_streak = 0
     used_background = False
     hold_started_at: float | None = None
+    capture_ema_s = 0.0
+    timeout_extended = False
     outcome = "timeout"
     dialogue_frame: np.ndarray | None = None
     # Track candidate frames showing the left-side fish-gain toast during the landing animation
@@ -1804,6 +1817,16 @@ def run_reel_loop(
     recent_frames: deque[tuple[float, np.ndarray]] = deque()
     last_toast_scan_at = -1e9
     last_recent_save_at = -1e9
+
+    def _timed_capture():
+        nonlocal capture_ema_s
+        t0 = now_fn()
+        img = capture_frame()
+        dt = max(0.0, now_fn() - t0)
+        if dt > 0.001:
+            clamped = min(0.08, dt)
+            capture_ema_s = clamped if capture_ema_s <= 0.001 else (0.65 * capture_ema_s + 0.35 * clamped)
+        return img
 
     def _observe_toast(img: np.ndarray | None, ts: float) -> None:
         nonlocal last_toast_scan_at, last_recent_save_at
@@ -1878,14 +1901,16 @@ def run_reel_loop(
     def _flush_and_rehold(release_s: float) -> bool:
         """Drop LMB for a crisp `release_s`, verify not back in idle/dialogue, then re-hold."""
         nonlocal outcome, dialogue_frame
+        rel_start = now_fn()
         _hold(False)
-        if sleep_fn(release_s) is False:
+        pre_sleep = release_s if capture_ema_s <= 0.001 else max(0.015, release_s - capture_ema_s)
+        if pre_sleep > 0.0 and sleep_fn(pre_sleep) is False:
             outcome = "stopped"
             return False
         if is_stopped():
             outcome = "stopped"
             return False
-        chk = capture_frame()
+        chk = _timed_capture()
         if chk is not None:
             if check_network_disconnect is not None and isinstance(chk, np.ndarray):
                 from network_recovery import detect_center_prompt_modal
@@ -1910,6 +1935,14 @@ def run_reel_loop(
             if hud_checkable and (now_fn() - reel_start) >= 0.80 and _is_idle_hud(vision, chk):
                 outcome = "caught"
                 return False
+        rem_sleep = release_s - (now_fn() - rel_start)
+        if rem_sleep > 0.002:
+            if sleep_fn(rem_sleep) is False:
+                outcome = "stopped"
+                return False
+            if is_stopped():
+                outcome = "stopped"
+                return False
         if not _can_drive() or not _hold(True):
             outcome = "focus_lost"
             return False
@@ -1927,7 +1960,7 @@ def run_reel_loop(
                 outcome = "focus_lost"
                 break
 
-            frame = capture_frame()
+            frame = _timed_capture()
             if frame is None:
                 if sleep_fn(0.05) is False:
                     outcome = "stopped"
@@ -2083,6 +2116,9 @@ def run_reel_loop(
                     if (now - last_red_seen_at) >= _RED_EVENT_DEBOUNCE_S:
                         red_events += 1
                     last_red_seen_at = now
+                    if red_events >= 2 and not timeout_extended:
+                        reel_deadline += min(HARD_FISH_TIMEOUT_BONUS_S, reel_timeout * 0.5)
+                        timeout_extended = True
                     if held_s >= _RED_ENTRY_MIN_HOLD_S:
                         if not _flush_and_rehold(eff_red_release):
                             break
@@ -2110,14 +2146,37 @@ def run_reel_loop(
             else:
                 if red_active:
                     red_clear_streak += 1
-                    if red_clear_streak >= RED_CLEAR_CONFIRM_FRAMES:
-                        red_active = False
-                        red_clear_streak = 0
-                        line_lock.reset()
+                    if red_clear_streak < RED_CLEAR_CONFIRM_FRAMES:
+                        held_s = (now - hold_started_at) if hold_started_at is not None else 0.0
+                        if held_s >= eff_red_hold:
+                            if not _flush_and_rehold(eff_red_release):
+                                break
+                            if sleep_fn(min(0.05, eff_red_hold)) is False:
+                                outcome = "stopped"
+                                break
+                            continue
+                        if not _hold(True):
+                            outcome = "focus_lost"
+                            break
+                        wait_s = min(0.05, max(0.015, eff_red_hold - held_s))
+                        if sleep_fn(wait_s) is False:
+                            outcome = "stopped"
+                            break
+                        continue
+                    red_active = False
+                    red_clear_streak = 0
+                    line_lock.reset()
 
+                hb_limit: float | None = None
+                hb_release = eff_hb_release
                 if use_hdr_heartbeat:
+                    hb_limit = eff_hb_hold
+                elif elapsed >= HARD_FISH_HEARTBEAT_AFTER_S or red_events >= 2:
+                    hb_limit = HARD_FISH_HEARTBEAT_HOLD_S
+
+                if hb_limit is not None:
                     held_s = (now - hold_started_at) if hold_started_at is not None else 0.0
-                    if held_s >= eff_hb_hold:
+                    if held_s >= hb_limit:
                         # A cast-aiming reticle never exists while reeling a hooked fish; if one
                         # is visible while LMB is held, we accidentally started aiming from idle
                         # -> release and exit immediately instead of looping cast/retract.
@@ -2125,7 +2184,7 @@ def run_reel_loop(
                             _hold(False)
                             outcome = "caught"
                             break
-                        if not _flush_and_rehold(eff_hb_release):
+                        if not _flush_and_rehold(hb_release):
                             break
                         if sleep_fn(0.05) is False:
                             outcome = "stopped"
@@ -2134,7 +2193,7 @@ def run_reel_loop(
                     if not _hold(True):
                         outcome = "focus_lost"
                         break
-                    wait_s = min(0.055, max(0.015, eff_hb_hold - held_s))
+                    wait_s = min(0.055, max(0.015, hb_limit - held_s))
                     if sleep_fn(wait_s) is False:
                         outcome = "stopped"
                         break
