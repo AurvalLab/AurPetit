@@ -1,7 +1,8 @@
 import { Suspense, lazy } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Loader2, AlertCircle, RefreshCw } from 'lucide-react';
+import { AlertCircle, RefreshCw } from 'lucide-react';
 import { TitleBar } from '@/components';
+import { IsoScene } from '@/components/iso';
 import type { BadPathType } from '@/components';
 
 const LazyBadPathModal = lazy(async () => {
@@ -53,15 +54,24 @@ export function LoadingScreen({
 
           {/* 加载状态 - 路径检查中或正常加载中 */}
           {loadingState === 'loading' && !showBadPathModal && (
-            <div className="flex flex-col items-center gap-3 py-8">
-              <Loader2 className="w-8 h-8 animate-spin text-accent" />
+            <div className="flex flex-col items-center gap-3 py-6">
+              <IsoScene
+                state="connecting"
+                caption={t('loadingScreen.loadingInterface')}
+                className="mx-auto w-64 h-36 pointer-events-none [&_.iso-scene__canvas]:min-h-0"
+              />
               <p className="text-text-secondary">{t('loadingScreen.loadingInterface')}</p>
             </div>
           )}
 
           {/* 错误状态 */}
           {loadingState === 'error' && (
-            <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4 space-y-3">
+            <div className="iso-surface border-red-200 dark:border-red-800 p-4 space-y-3">
+              <IsoScene
+                state="failed"
+                caption={t('loadingScreen.loadFailed')}
+                className="mx-auto w-64 h-32 pointer-events-none [&_.iso-scene__canvas]:min-h-0"
+              />
               <div className="flex items-center justify-center gap-2 text-red-600 dark:text-red-400">
                 <AlertCircle className="w-5 h-5" />
                 <span className="font-medium">{t('loadingScreen.loadFailed')}</span>

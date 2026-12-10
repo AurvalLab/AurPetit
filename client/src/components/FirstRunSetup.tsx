@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowRight, Check, ShieldAlert, ShieldCheck, Sparkles } from 'lucide-react';
+import { ArrowRight, Check, ShieldAlert, ShieldCheck } from 'lucide-react';
 import clsx from 'clsx';
 import { useAppStore } from '@/stores/appStore';
 import { ModalPortal, useModalFocusTrap } from '@/components/ui/Modal';
+import { IsoDialogHeader } from '@/components/iso';
 
 /** Raise this and the copy in App.tsx when the notice changes materially. */
 const SETUP_VERSION = 1;
@@ -107,12 +108,14 @@ export function FirstRunSetup() {
   return <ModalPortal>
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
       <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby="first-run-title"
-        className="flex max-h-[85vh] w-full max-w-lg flex-col rounded-2xl bg-bg-secondary shadow-2xl">
-        <div className="flex items-center gap-2 border-b border-border px-6 py-4">
-          <Sparkles className="h-5 w-5 text-accent" />
-          <h2 id="first-run-title" className="flex-1 text-lg font-semibold text-text-primary">{steps[step].title}</h2>
-          {steps.length > 1 && <span className="text-xs tabular-nums text-text-muted">{step + 1} / {steps.length}</span>}
-        </div>
+        className="mxu-overlay-surface flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-border bg-bg-secondary shadow-2xl">
+        <IsoDialogHeader
+          title={steps[step].title}
+          titleId="first-run-title"
+          material="grass"
+          className="px-6 py-4"
+          actions={steps.length > 1 ? <span className="text-xs tabular-nums text-text-muted">{step + 1} / {steps.length}</span> : undefined}
+        />
         <div className="flex-1 overflow-y-auto px-6 py-4">{steps[step].body}</div>
         <div className="flex gap-2 border-t border-border px-6 py-4">
           {step > 0 && <button type="button" onClick={() => setStep(step - 1)}

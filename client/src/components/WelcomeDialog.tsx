@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { Loader2, Sparkles, X } from 'lucide-react';
+import { Loader2, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import { useAppStore } from '@/stores/appStore';
+import { IsoDialogHeader } from '@/components/iso';
 import {
   markdownToHtml,
   markdownToHtmlWithLocalImages,
@@ -129,25 +130,25 @@ function WelcomeDialogView({ html, isLoading = false, onClose, title }: WelcomeD
           role="dialog"
           aria-modal="true"
           aria-labelledby={titleId}
-          className="relative bg-bg-secondary rounded-2xl shadow-2xl w-full max-w-lg mx-4 max-h-[80vh] flex flex-col animate-in fade-in zoom-in-95 duration-200"
+          className="mxu-overlay-surface relative bg-bg-secondary rounded-2xl border border-border shadow-2xl w-full max-w-lg mx-4 max-h-[80vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200"
         >
-          <div className="flex items-center justify-between px-6 py-4 border-b border-border">
-            <div className="flex items-center gap-2">
-              <Sparkles className="w-5 h-5 text-accent" />
-              <h2 id={titleId} className="text-lg font-semibold text-text-primary">
-                {title}
-              </h2>
-            </div>
-            <button
-              ref={closeButtonRef}
-              type="button"
-              onClick={onClose}
-              aria-label={t('common.close')}
-              className="p-2 rounded-lg hover:bg-bg-hover transition-colors"
-            >
-              <X className="w-5 h-5 text-text-secondary" />
-            </button>
-          </div>
+          <IsoDialogHeader
+            title={title}
+            titleId={titleId}
+            material="gold"
+            className="px-6 py-4"
+            actions={
+              <button
+                ref={closeButtonRef}
+                type="button"
+                onClick={onClose}
+                aria-label={t('common.close')}
+                className="p-2 rounded-lg hover:bg-bg-hover transition-colors"
+              >
+                <X className="w-5 h-5 text-text-secondary" />
+              </button>
+            }
+          />
 
           <div className="flex-1 overflow-y-auto px-6 py-4">
             {isLoading ? (

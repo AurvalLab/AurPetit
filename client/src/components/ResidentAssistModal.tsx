@@ -16,12 +16,12 @@ import {
   Music,
   RotateCcw,
   Shell,
-  Sparkles,
   Utensils,
   X,
   type LucideIcon,
 } from 'lucide-react';
 import { useAppStore } from '@/stores/appStore';
+import { IsoCube } from '@/components/iso';
 import {
   getExplorationStatusLabel,
   setExplorationEnabled,
@@ -185,7 +185,7 @@ export function ResidentAssistModal({
         role="dialog"
         aria-modal="true"
         aria-label={t('residentAssist.modalTitle')}
-        className="flex max-h-[86vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-border bg-bg-secondary shadow-2xl"
+        className="mxu-overlay-surface flex max-h-[86vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-border bg-bg-secondary shadow-2xl"
       >
         {/* 顶栏：标题、总开关与状态（与侧栏常驻卡片风格统一） */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-bg-primary/60 px-5 py-3.5">
@@ -200,7 +200,7 @@ export function ResidentAssistModal({
                   : 'bg-bg-tertiary text-text-secondary',
               )}
             >
-              <Sparkles className="h-5 w-5" />
+              <IsoCube material={assistEnabled ? 'gold' : 'stone'} size={24} />
             </div>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-1.5">
