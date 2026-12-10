@@ -1,4 +1,5 @@
 import { useModalFocusTrap } from './ui/Modal';
+import { IsoDialogHeader } from '@/components/iso';
 import { CropHandbookDetail } from './handbook/CropHandbookDetail';
 import { HandbookBack, HandbookCard, HandbookChoice, HandbookLayoutToggle, HandbookSearch,
   handbookControl, handbookGrid, handbookSelected, type HandbookLayout, type ProgressFilter } from './handbook/HandbookUI';
@@ -327,86 +328,78 @@ export function CropWorkbenchModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div ref={dialog} role="dialog" aria-modal="true" aria-label={t('cropWorkbench.title')} tabIndex={-1} className="flex max-h-[90vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-border bg-bg-secondary shadow-2xl">
+      <div ref={dialog} role="dialog" aria-modal="true" aria-label={t('cropWorkbench.title')} tabIndex={-1} className="mxu-overlay-surface flex max-h-[90vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-border bg-bg-secondary shadow-2xl">
         {(saveFailed || metaSaveFailed) && (
           <p role="alert" className="border-b border-warning/30 bg-warning/10 px-6 py-2 text-sm text-text-primary">
             {t('common.workbenchSaveFailed')}
           </p>
         )}
         {/* 顶部标题栏 + 页签切换 */}
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border bg-bg-secondary px-6 py-4">
-          <div className="flex items-center gap-3.5 min-w-0">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-accent/15 text-accent shrink-0 border border-accent/25">
-              <Sprout className="h-6 w-6" />
+        <IsoDialogHeader
+          title={t('cropWorkbench.title')}
+          subtitle={t('cropWorkbench.subtitle')}
+          material="leaf"
+          className="px-6 py-3.5"
+          actions={
+            <div className="flex items-center gap-2.5">
+              <div className="flex flex-wrap items-center gap-1 rounded-xl border border-border/80 bg-bg-tertiary/70 p-1">
+                {(
+                  [
+                    { id: 'handbook', label: t('handbook.crops'), icon: Sprout },
+                    { id: 'radiant', label: t('cropWorkbench.tabRadiant'), icon: Sparkles },
+                    { id: 'fertilizer', label: t('cropWorkbench.tabFertilizer'), icon: FlaskConical },
+                    { id: 'market', label: t('cropWorkbench.tabMarket'), icon: Store },
+                    {
+                      id: 'progress',
+                      label: t('cropWorkbench.tabProgress'),
+                      badge: `${ownedFruits.size}/${totalFruitsCount}`,
+                      icon: Award,
+                    },
+                  ] as const
+                ).map((item) => {
+                  const Icon = item.icon;
+                  const active = tab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => { setDetailSeed(null); setTab(item.id); }}
+                      className={clsx(
+                        'inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs sm:text-sm font-semibold transition-all',
+                        active
+                          ? clsx(handbookSelected, 'shadow-xs')
+                          : 'text-text-secondary hover:bg-bg-hover hover:text-text-primary',
+                      )}
+                    >
+                      <Icon className="h-4 w-4" />
+                      <span>{item.label}</span>
+                      {'badge' in item && (
+                        <span
+                          className={clsx(
+                            'rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums',
+                            active
+                              ? 'bg-accent/10 text-text-primary'
+                              : 'bg-bg-primary text-text-secondary',
+                          )}
+                        >
+                          {item.badge}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+              <button
+                type="button"
+                onClick={onClose}
+                className="rounded-xl border border-transparent p-2 text-text-secondary hover:border-border hover:bg-bg-hover hover:text-text-primary transition-colors"
+                aria-label={t('cropWorkbench.closeAria')}
+              >
+                <X className="h-5 w-5" />
+              </button>
             </div>
-            <div className="min-w-0">
-              <h2 className="text-lg font-bold tracking-tight text-text-primary">
-                {t('cropWorkbench.title')}
-              </h2>
-              <p className="mt-0.5 text-xs text-text-secondary truncate">
-                {t('cropWorkbench.subtitle')}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2.5">
-            <div className="flex flex-wrap items-center gap-1 rounded-xl border border-border/80 bg-bg-tertiary/70 p-1">
-              {(
-                [
-                  { id: 'handbook', label: t('handbook.crops'), icon: Sprout },
-                  { id: 'radiant', label: t('cropWorkbench.tabRadiant'), icon: Sparkles },
-                  { id: 'fertilizer', label: t('cropWorkbench.tabFertilizer'), icon: FlaskConical },
-                  { id: 'market', label: t('cropWorkbench.tabMarket'), icon: Store },
-                  {
-                    id: 'progress',
-                    label: t('cropWorkbench.tabProgress'),
-                    badge: `${ownedFruits.size}/${totalFruitsCount}`,
-                    icon: Award,
-                  },
-                ] as const
-              ).map((item) => {
-                const Icon = item.icon;
-                const active = tab === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => { setDetailSeed(null); setTab(item.id); }}
-                    className={clsx(
-                      'inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs sm:text-sm font-semibold transition-all',
-                      active
-                        ? clsx(handbookSelected, 'shadow-xs')
-                        : 'text-text-secondary hover:bg-bg-hover hover:text-text-primary',
-                    )}
-                  >
-                    <Icon className="h-4 w-4" />
-                    <span>{item.label}</span>
-                    {'badge' in item && (
-                      <span
-                        className={clsx(
-                          'rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums',
-                          active
-                            ? 'bg-accent/10 text-text-primary'
-                            : 'bg-bg-primary text-text-secondary',
-                        )}
-                      >
-                        {item.badge}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-xl border border-transparent p-2 text-text-secondary hover:border-border hover:bg-bg-hover hover:text-text-primary transition-colors"
-              aria-label={t('cropWorkbench.closeAria')}
-            >
-              <X className="h-5 w-5" />
-            </button>
-          </div>
-        </div>
+          }
+        />
 
         {/* 主体内容区 */}
         <div className="flex-1 overflow-y-auto p-6 space-y-5">
