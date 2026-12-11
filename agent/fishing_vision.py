@@ -730,6 +730,7 @@ VK_TAB = 0x09
 INITIAL_LIFT_HOLD_S = 1.10
 RED_HOLD_S = 0.34
 RED_RELEASE_S = 0.045
+RED_ENTRY_CONFIRM_FRAMES = 2
 RED_CLEAR_CONFIRM_FRAMES = 2
 # Backward-compatible aliases (old pulsed-tap naming).
 RED_TAP_PULSE_S = RED_HOLD_S
@@ -1311,8 +1312,8 @@ class FishingVision:
         # water, white caustics, and surf foam where saturation dips to 75..110 while brightness stays high.
         mask_high_vivid = cv2.inRange(hsv, np.array([166, 110, 140], dtype=np.uint8), np.array([179, 255, 255], dtype=np.uint8))
         mask_pure_vivid = cv2.inRange(hsv, np.array([0, 130, 150], dtype=np.uint8), np.array([2, 255, 255], dtype=np.uint8))
-        mask_warm_vivid = cv2.inRange(hsv, np.array([3, 185, 180], dtype=np.uint8), np.array([8, 255, 255], dtype=np.uint8))
-        mask_warm_aa = cv2.inRange(hsv, np.array([3, 125, 195], dtype=np.uint8), np.array([7, 255, 255], dtype=np.uint8))
+        mask_warm_vivid = cv2.inRange(hsv, np.array([3, 200, 210], dtype=np.uint8), np.array([8, 255, 255], dtype=np.uint8))
+        mask_warm_aa = cv2.inRange(hsv, np.array([3, 135, 205], dtype=np.uint8), np.array([5, 255, 255], dtype=np.uint8))
         mask_high_aa = cv2.inRange(hsv, np.array([170, 75, 165], dtype=np.uint8), np.array([179, 255, 255], dtype=np.uint8))
         mask_pure_aa = cv2.inRange(hsv, np.array([0, 75, 180], dtype=np.uint8), np.array([2, 255, 255], dtype=np.uint8))
         red_mask = cv2.bitwise_or(cv2.bitwise_or(mask_high_vivid, mask_pure_vivid), mask_warm_vivid)
@@ -1797,11 +1798,13 @@ def run_reel_loop(
     last_bg_sample_at = -1e9
     tab_visible_streak = 0
     red_active = False
+    red_entry_streak = 0
     red_clear_streak = 0
     red_events = 0
     last_red_seen_at = -1e9
     last_popup_check_at = -1e9
     social_popup_cooldown_until = 0.0
+    rod_occluded_cooldown_until = 0.0
     last_net_check_at = -1e9
     last_reticle_guard_at = -1e9
     hidden_hud_popup_streak = 0
@@ -2045,6 +2048,7 @@ def run_reel_loop(
                 rod_occluded = False
                 if (
                     not friend_modal
+                    and now >= rod_occluded_cooldown_until
                     and elapsed >= 4.0
                     and not red_active
                     and not toast_scored
@@ -2062,12 +2066,17 @@ def run_reel_loop(
                         tab_visible_streak = 0
                         hidden_hud_popup_streak = 0
                         social_popup_cooldown_until = 0.0
+                        rod_occluded_cooldown_until = 0.0
                         red_active = False
+                        red_entry_streak = 0
                         red_clear_streak = 0
                         line_lock.reset()
                         continue
                     if friend_modal:
                         social_popup_cooldown_until = now + 8.0
+                    if rod_occluded:
+                        hidden_hud_popup_streak = 0
+                        rod_occluded_cooldown_until = now + 8.0
                     if not _can_drive() or not _hold(True):
                         outcome = "focus_lost"
                         break
@@ -2118,7 +2127,17 @@ def run_reel_loop(
                 red_clear_streak = 0
                 held_s = (now - hold_started_at) if hold_started_at is not None else 0.0
                 if not red_active:
+                    red_entry_streak += 1
+                    if red_entry_streak < RED_ENTRY_CONFIRM_FRAMES:
+                        if not _hold(True):
+                            outcome = "focus_lost"
+                            break
+                        if sleep_fn(0.045) is False:
+                            outcome = "stopped"
+                            break
+                        continue
                     red_active = True
+                    red_entry_streak = 0
                     if (now - last_red_seen_at) >= _RED_EVENT_DEBOUNCE_S:
                         red_events += 1
                     last_red_seen_at = now
@@ -2150,6 +2169,7 @@ def run_reel_loop(
                         outcome = "stopped"
                         break
             else:
+                red_entry_streak = 0
                 if red_active:
                     red_clear_streak += 1
                     if red_clear_streak < RED_CLEAR_CONFIRM_FRAMES:

@@ -348,12 +348,11 @@ class TestAimMicroProbeAndCancelPull(unittest.TestCase):
         self.assertGreaterEqual(detect.call_args_list[0].kwargs["max_y"], shifted.cy)
         self.assertIsNone(detect.call_args_list[0].kwargs["exclude_xy"])
 
-    def test_coastal_aim_recenters_a_wide_solid_ring_before_releasing(self) -> None:
+    def test_coastal_aim_releases_immediately_on_solid_ring_without_extra_nudge(self) -> None:
         fish = FishShadow(230, 590, 1300, 92.0, (204, 570, 52, 40), 444, source="ai_fish")
         rets = iter([
             CastReticle("miss", 360, 590, 0.9, 0.4, 8, 50),
             CastReticle("hit", 320, 590, 0.96, 0.96, 0, 120),
-            CastReticle("hit", 278, 590, 0.96, 0.96, 0, 120),
         ])
         with (
             patch("navigation.controller.relative_camera", return_value=True) as move,
@@ -368,8 +367,10 @@ class TestAimMicroProbeAndCancelPull(unittest.TestCase):
                 fish_detector=lambda _f: [fish],
             )
         self.assertEqual(result.status, "hit_cast")
-        self.assertEqual(result.drop_xy, (278, 590))
-        self.assertLess(move.call_args_list[-1].args[1], 0)
+        self.assertEqual(result.drop_xy, (320, 590))
+        # Exactly one approach move (`miss -> hit`), zero extra post-hit move once solid!
+        self.assertEqual(len(move.call_args_list), 1)
+        self.assertLess(move.call_args_list[0].args[1], 0)
 
     def test_coastal_aim_casts_immediately_on_shifted_solid_ring_even_when_fish_occluded(self) -> None:
         # Regression for Issue #136: holding LMB pans/zooms the aiming camera by ~160 px

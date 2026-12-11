@@ -1394,7 +1394,7 @@ class TestCoastalAIHelpers(unittest.TestCase):
 
         coastal = cv_mod.CoastalVision()
 
-        # Case 1: approach lands on outer rim at 556 (76px from live AI fish center 480)
+        # Case 1 (stationary): approach lands on outer rim at 556 (76px from live AI fish center 480)
         # -> conservative approach step (<=320) + 1 safe center-nudge to 510!
         moves_1: list[tuple[int, int]] = []
         seq_1 = iter([
@@ -1413,7 +1413,7 @@ class TestCoastalAIHelpers(unittest.TestCase):
             patch.object(cv_mod, "detect_fish_shadows", return_value=[ai_fish_1]),
         ):
             res1 = cv_mod.aim_and_cast_reticle(
-                rt, adapter, coastal, fvision, mode="strict", initial_target=ai_fish_1, ocean_side="left"
+                rt, adapter, coastal, fvision, mode="stationary", initial_target=ai_fish_1
             )
 
         self.assertEqual(res1.status, "hit_cast")
@@ -1436,19 +1436,19 @@ class TestCoastalAIHelpers(unittest.TestCase):
             patch.object(cv_mod, "detect_fish_shadows", return_value=[ai_fish_1]),
         ):
             res2 = cv_mod.aim_and_cast_reticle(
-                rt, adapter, coastal, fvision, mode="strict", initial_target=ai_fish_1, ocean_side="left"
+                rt, adapter, coastal, fvision, mode="stationary", initial_target=ai_fish_1
             )
 
         self.assertEqual(res2.status, "hit_cast")
         self.assertEqual(len(moves_2), 1)
         self.assertEqual(res2.drop_xy, (492, 340))
 
-        # Case 3: tighter 18px off-center lock (>14px) -> triggers one safe center-nudge!
+        # Case 3 (coastal strict): solid lock is authoritative — even 74px off bbox center must
+        # release IMMEDIATELY with zero extra post-hit nudge!
         moves_3: list[tuple[int, int]] = []
         seq_3 = iter([
             cv_mod.CastReticle("miss", 620, 340, 0.9, 0.45, 18, 120),
-            cv_mod.CastReticle("hit", 498, 340, 0.95, 0.96, 0, 195),
-            cv_mod.CastReticle("hit", 484, 340, 0.95, 0.97, 0, 198),
+            cv_mod.CastReticle("hit", 554, 340, 0.95, 0.96, 0, 195),
         ])
         coastal.detect_cast_reticle = lambda _f, **kw: next(seq_3, None)
         with (
@@ -1463,8 +1463,8 @@ class TestCoastalAIHelpers(unittest.TestCase):
             )
 
         self.assertEqual(res3.status, "hit_cast")
-        self.assertEqual(len(moves_3), 2)
-        self.assertEqual(res3.drop_xy, (484, 340))
+        self.assertEqual(len(moves_3), 1)
+        self.assertEqual(res3.drop_xy, (554, 340))
 
     def test_p1_fish_detector_keeps_close_approach_fish_while_excluding_reticle_center(self) -> None:
         if not hasattr(cv_mod.cv2, "cvtColor"):
@@ -1586,9 +1586,9 @@ class TestCoastalAIHelpers(unittest.TestCase):
             patch.object(cv_mod, "detect_fish_shadows", side_effect=lambda *_a, **_kw: next(fish_frames, [])),
         ):
             res = cv_mod.aim_and_cast_reticle(
-                rt, adapter, coastal, fvision, mode="strict",
+                rt, adapter, coastal, fvision, mode="stationary",
                 initial_target=cv_mod.FishShadow(400.0, 340.0, 420, 82.0, (380, 325, 40, 30), 240.0, False, "ai_fish"),
-                ocean_side="left", tracker=tracker,
+                tracker=tracker,
             )
 
         self.assertEqual(res.status, "hit_cast")
@@ -1718,7 +1718,7 @@ class TestCoastalAIHelpers(unittest.TestCase):
             patch.object(cv_mod, "detect_fish_shadows", return_value=[ai_fish]),
         ):
             res = cv_mod.aim_and_cast_reticle(
-                rt, adapter, coastal, fvision, mode="strict", initial_target=ai_fish, ocean_side="left"
+                rt, adapter, coastal, fvision, mode="stationary", initial_target=ai_fish
             )
 
         self.assertEqual(res.status, "hit_cast")
@@ -1911,7 +1911,7 @@ class TestCoastalAIHelpers(unittest.TestCase):
             patch.object(cv_mod, "detect_fish_shadows", return_value=[ai_fish]),
         ):
             res = cv_mod.aim_and_cast_reticle(
-                rt, adapter, coastal, fvision, mode="strict", initial_target=ai_fish, ocean_side="left"
+                rt, adapter, coastal, fvision, mode="stationary", initial_target=ai_fish
             )
 
         self.assertEqual(res.status, "hit_cast")

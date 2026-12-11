@@ -2041,11 +2041,14 @@ class TestCoastalEndRecoveryAndNavigation(unittest.TestCase):
         adapter = SimpleNamespace(check=lambda: None, release=lambda: None, buttons=set())
         fvision = SimpleNamespace(tool_tab_ready=False, is_tool_visible=lambda _f: True)
 
+        # In strict coastal mode, when the solid lock is ALREADY ahead of the swimming fish's
+        # center (`along_v >= -6 px`), it must release immediately with NO extra lead_nudge move.
         ret_seq = iter([
             cv_mod.CastReticle("miss", 400, 340, 0.90, 0.50, 16, 40),
             cv_mod.CastReticle("miss", 440, 340, 0.90, 0.52, 16, 40),
             cv_mod.CastReticle("miss", 500, 340, 0.90, 0.54, 16, 40),
-            cv_mod.CastReticle("hit", 560, 340, 0.95, 0.96, 0, 190),
+            cv_mod.CastReticle("hit", 605, 340, 0.95, 0.96, 0, 190),
+            cv_mod.CastReticle("hit", 605, 340, 0.95, 0.96, 0, 190),
         ])
         fish_seq = iter([
             [_fish(520, 340, dist=180)],
@@ -2073,8 +2076,8 @@ class TestCoastalEndRecoveryAndNavigation(unittest.TestCase):
                 ocean_side="left",
             )
         self.assertEqual(res.status, "hit_cast")
-        self.assertEqual(res.drop_xy, (560, 340))
-        # Exactly 3 tracking moves during the 3 "miss" frames, and ZERO extra lead_nudge on "hit".
+        self.assertEqual(res.drop_xy, (605, 340))
+        # Exactly 3 tracking moves during the 3 "miss" frames, and ZERO extra lead_nudge when already ahead.
         self.assertEqual(len(moves), 3)
 
     def test_tropical_teal_morning_ocean_fish_detected_and_grass_rejected(self) -> None:
