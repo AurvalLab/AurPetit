@@ -180,7 +180,7 @@ export function AccountStatusActions({ compact = false }: AccountStatusActionsPr
                 openTile(type);
               }}
               className="flex w-full items-center gap-2 rounded-md p-2 text-left text-sm text-text-primary hover:bg-bg-hover">
-              <IsoBadge kind={type} size={20} label={t(title)} />
+              <IsoBadge kind={type} size={22} label={t(title)} />
             </button>)}
           </div>
         </details>
@@ -307,8 +307,8 @@ export function AccountStatusActions({ compact = false }: AccountStatusActionsPr
         {workbenches.map(({ type, title }) => (
           <button key={type} type="button" onClick={() => openTile(type)} title={t(title)} aria-haspopup="dialog"
             className="iso-interactive group flex min-w-0 flex-col items-center gap-1 rounded-xl border border-border/70 bg-bg-primary/85 px-1.5 py-2 text-center hover:border-accent/45 hover:bg-accent/8 hover:shadow-sm">
-            <span className="grid h-9 w-9 place-items-center transition-transform duration-150 group-hover:scale-105">
-              <IsoBadge kind={type} size={32} label={t(title)} hideLabel />
+            <span className="grid h-11 w-11 place-items-center transition-transform duration-150 group-hover:scale-105">
+              <IsoBadge kind={type} size={40} label={t(title)} hideLabel />
             </span>
             <span className="max-w-full text-[12px] font-semibold leading-tight text-text-primary [overflow-wrap:anywhere]">{t(title)}</span>
           </button>
@@ -343,7 +343,7 @@ export function AccountStatusActions({ compact = false }: AccountStatusActionsPr
                     : 'bg-bg-tertiary text-text-secondary',
                 )}
               >
-                <IsoEmblem kind="assist" material={assistEnabled ? 'gold' : 'stone'} size={24} />
+                <IsoEmblem kind="assist" material={assistEnabled ? 'gold' : 'stone'} size={26} />
               </span>
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-1.5">

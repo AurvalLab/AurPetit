@@ -19,7 +19,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import clsx from 'clsx';
-import { UiIconBadge, type UiBadgeTone } from '@/components/iso';
+import { SETTINGS_TOC_ICON_SRC, UiIconBadge, type UiBadgeTone } from '@/components/iso';
 import { useIsMobile } from '@/hooks/useIsMobile';
 
 import { useAppStore } from '@/stores/appStore';
@@ -434,7 +434,7 @@ export function SettingsPage({ onClose }: SettingsPageProps) {
                       : 'text-text-secondary hover:bg-bg-hover hover:text-text-primary',
                   )}
                 >
-                  <UiIconBadge icon={meta.icon} tone={meta.tone} size="xs" active={isActive} className="shrink-0" />
+                  <UiIconBadge src={SETTINGS_TOC_ICON_SRC[item.id]} icon={meta.icon} tone={meta.tone} size="xs" active={isActive} className="shrink-0" />
                   <span className="truncate">{t(item.labelKey)}</span>
                 </button>
               );
@@ -488,7 +488,7 @@ export function SettingsPage({ onClose }: SettingsPageProps) {
                         : 'text-text-secondary hover:bg-bg-hover hover:text-text-primary',
                     )}
                   >
-                    <UiIconBadge icon={meta.icon} tone={meta.tone} size="xs" active={isActive} className="shrink-0" />
+                    <UiIconBadge src={SETTINGS_TOC_ICON_SRC[item.id]} icon={meta.icon} tone={meta.tone} size="xs" active={isActive} className="shrink-0" />
                     <span className="truncate">{t(item.labelKey)}</span>
                   </button>
                 );

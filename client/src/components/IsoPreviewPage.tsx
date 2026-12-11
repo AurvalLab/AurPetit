@@ -8,6 +8,7 @@ import { useState } from 'react';
 import { BellRing, Palette, ScrollText, Settings2, Sparkles, Store } from 'lucide-react';
 
 import {
+  EMBLEM_ICON_SRC,
   IsoBadge,
   IsoCube,
   IsoDialogHeader,
@@ -16,6 +17,9 @@ import {
   IsoScene,
   IsoSprites,
   IsoStateMark,
+  NAV_ICON_SRC,
+  SETTINGS_TOC_ICON_SRC,
+  TASK_ICON_SRC,
   TaskIconBadge,
   UiIconBadge,
   type IsoBadgeKind,
@@ -43,13 +47,13 @@ const EXTRA_EMBLEMS: Array<[IsoEmblemKind, string]> = [
   ['island', '品牌小岛'],
   ['scroll', '运行日志'],
 ];
-const TONE_SAMPLES: Array<[UiBadgeTone, typeof Sparkles, string]> = [
-  ['accent', Sparkles, 'accent'],
-  ['sky', BellRing, 'sky'],
-  ['amber', Palette, 'amber'],
-  ['emerald', Store, 'emerald'],
-  ['indigo', ScrollText, 'indigo'],
-  ['slate', Settings2, 'slate'],
+const TONE_SAMPLES: Array<[UiBadgeTone, typeof Sparkles, string, string]> = [
+  ['accent', Sparkles, 'accent', EMBLEM_ICON_SRC.assist],
+  ['sky', BellRing, 'sky', NAV_ICON_SRC.bell],
+  ['amber', Palette, 'amber', NAV_ICON_SRC.palette],
+  ['emerald', Store, 'emerald', TASK_ICON_SRC.bazaar],
+  ['indigo', ScrollText, 'indigo', EMBLEM_ICON_SRC.scroll],
+  ['slate', Settings2, 'slate', SETTINGS_TOC_ICON_SRC.general],
 ];
 
 export function IsoPreviewPage() {
@@ -124,9 +128,9 @@ export function IsoPreviewPage() {
               <span>{name}</span>
             </div>
           ))}
-          {TONE_SAMPLES.map(([tone, Icon, label]) => (
+          {TONE_SAMPLES.map(([tone, Icon, label, src]) => (
             <div key={tone} className="iso-surface flex items-center gap-2 px-2.5 py-1.5 text-xs">
-              <UiIconBadge icon={Icon} tone={tone} size="sm" />
+              <UiIconBadge src={src} icon={Icon} tone={tone} size="sm" />
               <span>{label}</span>
             </div>
           ))}

@@ -88,7 +88,8 @@ html.dark {
   flex: none;
   pointer-events: none;
 }
-.iso-home-scene .iso-scene__canvas {
+.iso-home-scene .iso-scene__canvas,
+.iso-home-scene .iso-scene__stage {
   min-height: 0;
 }
 @media (max-height: 560px) {
@@ -98,7 +99,8 @@ html.dark {
   height: 72px;
   pointer-events: none;
 }
-.iso-home-banner .iso-scene__canvas { min-height: 0; }
+.iso-home-banner .iso-scene__canvas,
+.iso-home-banner .iso-scene__stage { min-height: 0; }
 
 .iso-task-card {
   transition: transform var(--iso-duration) var(--iso-ease-out);
@@ -206,11 +208,56 @@ html.dark {
   background: var(--color-bg-secondary);
 }
 
-.iso-scene__canvas {
-  display: block;
+.iso-scene__canvas,
+.iso-scene__stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 100%;
   height: 100%;
   min-height: 7.5rem;
+  padding: 0.25rem 0.5rem;
+}
+
+.iso-scene__img {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  user-select: none;
+}
+
+.iso-emblem-img {
+  display: block;
+  flex: none;
+  object-fit: contain;
+  user-select: none;
+}
+
+.iso-scene__status-dot {
+  position: absolute;
+  top: 0.55rem;
+  right: 0.625rem;
+  width: 0.5625rem;
+  height: 0.5625rem;
+  border-radius: 9999px;
+  background: var(--iso-stone-left);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-bg-secondary) 88%, transparent);
+}
+
+.iso-scene__status-dot[data-state='running'],
+.iso-scene__status-dot[data-state='connecting'] {
+  background: var(--iso-accent-left);
+}
+
+.iso-scene__status-dot[data-state='success'] {
+  background: var(--iso-ok-left);
+}
+
+.iso-scene__status-dot[data-state='failed'] {
+  background: var(--iso-bad-left);
 }
 
 .iso-scene__caption {
@@ -296,6 +343,8 @@ html.dark {
     animation: iso-bob 1000ms var(--iso-ease-out) infinite alternate;
   }
 
+  .iso-scene[data-state='running'] .iso-scene__status-dot,
+  .iso-scene[data-state='connecting'] .iso-scene__status-dot,
   .iso-scene[data-state='connecting'] .iso-scene__water-shimmer {
     animation: iso-water-shimmer 1400ms ease-in-out infinite;
   }
@@ -309,6 +358,7 @@ html.dark {
 }
 
 html.iso-paused .iso-scene__bob,
+html.iso-paused .iso-scene__status-dot,
 html.iso-paused .iso-scene__water-shimmer {
   animation-play-state: paused !important;
 }
@@ -316,6 +366,7 @@ html.iso-paused .iso-scene__water-shimmer {
 /* 强制颜色模式:不保留插画造成的信息干扰。 */
 @media (forced-colors: active) {
   .iso-scene__canvas,
+  .iso-scene__stage,
   .iso-empty__art {
     display: none;
   }
@@ -340,7 +391,8 @@ html.iso-paused .iso-scene__water-shimmer {
   box-shadow: none;
 }
 
-.has-background-image .iso-scene__canvas {
+.has-background-image .iso-scene__canvas,
+.has-background-image .iso-scene__stage {
   opacity: 0.78;
 }
 
@@ -359,7 +411,8 @@ html.iso-paused .iso-scene__water-shimmer {
   border-top: 3px solid var(--iso-accent-left);
 }
 
-.iso-preview-scene .iso-scene__canvas {
+.iso-preview-scene .iso-scene__canvas,
+.iso-preview-scene .iso-scene__stage {
   min-height: 0;
 }
 
@@ -512,6 +565,16 @@ html.dark .ui-icon-badge[data-active='true'] {
   --badge-bg: rgb(255 255 255 / 0.22);
   --badge-fg: currentColor;
   --badge-ring: rgb(255 255 255 / 0.3);
+}
+
+.ui-icon-badge--raster {
+  padding: 2px;
+}
+
+.ui-icon-badge--raster[data-active='true'],
+html.dark .ui-icon-badge--raster[data-active='true'] {
+  --badge-bg: rgb(255 255 255 / 0.9);
+  --badge-ring: rgb(255 255 255 / 0.65);
 }
 
 @media (forced-colors: active) {

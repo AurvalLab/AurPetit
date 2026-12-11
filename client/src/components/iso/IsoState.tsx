@@ -5,8 +5,8 @@
  */
 import type { ReactNode } from 'react';
 
+import { EMPTY_ART_SRC } from './iconAssets';
 import { IsoEmblem, type IsoEmblemKind } from './IsoCube';
-import { IsoSvg } from './IsoSvg';
 import type { IsoMaterial, IsoSceneState } from '@/utils/iso';
 import { sceneStateLabel } from '@/utils/iso';
 
@@ -26,18 +26,6 @@ const MATERIAL_DEFAULT_EMBLEM: Record<IsoMaterial, IsoEmblemKind> = {
   bad: 'flower',
 };
 
-const EMPTY_SYMBOL_BY_MATERIAL: Record<IsoMaterial, { href: string; viewBox: string }> = {
-  grass: { href: '#iso-tree', viewBox: '0 0 100 116' },
-  leaf: { href: '#iso-badge-crop', viewBox: '0 0 64 64' },
-  water: { href: '#iso-pond', viewBox: '0 0 144 106' },
-  wood: { href: '#iso-badge-scroll', viewBox: '0 0 64 64' },
-  stone: { href: '#iso-badge-island', viewBox: '0 0 64 64' },
-  gold: { href: '#iso-badge-assist', viewBox: '0 0 64 64' },
-  skin: { href: '#iso-badge-neighbor', viewBox: '0 0 64 64' },
-  ok: { href: '#iso-flowers', viewBox: '0 0 96 82' },
-  bad: { href: '#iso-flowers', viewBox: '0 0 96 82' },
-};
-
 /** 任务状态:形状 + 文字,颜色只做增强。 */
 export function IsoStateMark({ state, label }: { state: IsoTaskState; label?: string }) {
   const text = label ?? {
@@ -55,7 +43,7 @@ export function IsoStateMark({ state, label }: { state: IsoTaskState; label?: st
   );
 }
 
-/** 六个工作台入口的具象等轴测微缩徽章。 */
+/** 六个工作台入口的具象微缩徽章。 */
 export function IsoBadge({
   kind,
   size = 30,
@@ -98,7 +86,7 @@ export interface IsoEmptyStateProps {
 }
 
 /**
- * 统一空状态。插画根据语义自动选择对应的等轴测微缩景物。
+ * 统一空状态。插画根据语义自动选择对应的《星布谷地》微缩景物。
  */
 export function IsoEmptyState({
   title,
@@ -108,20 +96,20 @@ export function IsoEmptyState({
   emblem,
   className,
 }: IsoEmptyStateProps) {
-  const art = EMPTY_SYMBOL_BY_MATERIAL[material];
   return (
     <div className={`iso-empty${className ? ` ${className}` : ''}`}>
       <div className="iso-empty__art flex items-center justify-center" aria-hidden="true">
         {emblem ? (
-          <IsoEmblem kind={emblem} size={52} />
+          <IsoEmblem kind={emblem} size={56} />
         ) : (
-          <IsoSvg
-            viewBox={art.viewBox}
-            className="h-full w-full"
-            style={{ color: 'var(--iso-ink)' }}
-          >
-            <use href={art.href} />
-          </IsoSvg>
+          <img
+            src={EMPTY_ART_SRC[material]}
+            alt=""
+            aria-hidden="true"
+            draggable={false}
+            decoding="async"
+            className="h-full w-full select-none object-contain"
+          />
         )}
       </div>
       <p className="iso-empty__title">{title}</p>
@@ -136,7 +124,7 @@ export interface IsoDialogHeaderProps {
   subtitle?: string;
   titleId?: string;
   material?: IsoMaterial;
-  /** 显式指定等轴测具象徽章；缺省时按 material 自动映射。 */
+  /** 显式指定具象徽章；缺省时按 material 自动映射。 */
   emblem?: IsoEmblemKind;
   actions?: ReactNode;
   className?: string;
@@ -155,7 +143,7 @@ export function IsoDialogHeader({
   const resolvedEmblem = emblem ?? MATERIAL_DEFAULT_EMBLEM[material];
   return (
     <div className={`iso-dialog-header${className ? ` ${className}` : ''}`}>
-      <IsoEmblem kind={resolvedEmblem} size={34} className="shrink-0" />
+      <IsoEmblem kind={resolvedEmblem} size={36} className="shrink-0" />
       <div className="min-w-[11rem] flex-1">
         <h2 id={titleId} className="iso-dialog-header__title">
           {title}

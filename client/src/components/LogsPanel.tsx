@@ -16,7 +16,7 @@ import { ContextMenu, useContextMenu, type MenuItem } from './ContextMenu';
 import { isTauri } from '@/utils/paths';
 import { useExportLogs } from '@/utils/useExportLogs';
 import { ExportLogsModal } from './settings/ExportLogsModal';
-import { IsoEmptyState, UiIconBadge } from '@/components/iso';
+import { EMBLEM_ICON_SRC, IsoEmptyState, UiIconBadge } from '@/components/iso';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { getAllLogsFromBackend } from '@/utils/logStdout';
 import { loadPersistedRuntimeLogs, mergeRuntimeLogs } from '@/utils/runtimeLogPersistence';
@@ -319,7 +319,7 @@ export function LogsPanel({ instanceId }: { instanceId?: string } = {}) {
         )}
       >
         <span className="inline-flex items-center gap-2 text-sm font-medium text-text-primary">
-          <UiIconBadge icon={ScrollText} tone="amber" size="xs" />
+          <UiIconBadge src={EMBLEM_ICON_SRC.scroll} icon={ScrollText} tone="amber" size="xs" />
           {t('logs.title')}
         </span>
         <div className="flex items-center gap-1">

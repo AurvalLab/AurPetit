@@ -25,3 +25,14 @@ export type {
 
 export { UiIconBadge, TaskIconBadge, resolveTaskIconSpec } from './UiIconBadge';
 export type { UiBadgeSize, UiBadgeTone, UiIconBadgeProps, TaskIconSpec } from './UiIconBadge';
+
+export {
+  EMBLEM_ICON_SRC,
+  SCENE_ISLAND_SRC,
+  EMPTY_ART_SRC,
+  ISO_CUBE_SRC,
+  TASK_ICON_SRC,
+  CHANNEL_ICON_SRC,
+  SETTINGS_TOC_ICON_SRC,
+  NAV_ICON_SRC,
+} from './iconAssets';
