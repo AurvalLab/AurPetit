@@ -2,14 +2,24 @@ import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ArrowLeft,
-  Menu,
-  X,
-  LayoutGrid,
+  BellRing,
+  Bot,
+  Bug,
   ChevronRight,
+  DownloadCloud,
+  Globe,
+  Info,
+  Keyboard,
+  LayoutGrid,
+  Menu,
+  Palette,
+  Settings2,
+  SlidersHorizontal,
+  X,
+  type LucideIcon,
 } from 'lucide-react';
 import clsx from 'clsx';
-import { IsoCube } from '@/components/iso';
-import type { IsoMaterial } from '@/utils/iso';
+import { UiIconBadge, type UiBadgeTone } from '@/components/iso';
 import { useIsMobile } from '@/hooks/useIsMobile';
 
 import { useAppStore } from '@/stores/appStore';
@@ -144,17 +154,17 @@ function TaskSettingsSection({
   );
 }
 
-const TOC_MATERIAL: Record<string, IsoMaterial> = {
-  appearance: 'gold',
-  'task-settings': 'leaf',
-  general: 'stone',
-  notification: 'water',
-  hotkeys: 'wood',
-  'ai-assistant': 'grass',
-  webserver: 'water',
-  update: 'ok',
-  debug: 'bad',
-  about: 'stone',
+const TOC_ICON: Record<string, { icon: LucideIcon; tone: UiBadgeTone }> = {
+  appearance: { icon: Palette, tone: 'amber' },
+  'task-settings': { icon: SlidersHorizontal, tone: 'emerald' },
+  general: { icon: Settings2, tone: 'slate' },
+  notification: { icon: BellRing, tone: 'sky' },
+  hotkeys: { icon: Keyboard, tone: 'orange' },
+  'ai-assistant': { icon: Bot, tone: 'violet' },
+  webserver: { icon: Globe, tone: 'teal' },
+  update: { icon: DownloadCloud, tone: 'emerald' },
+  debug: { icon: Bug, tone: 'rose' },
+  about: { icon: Info, tone: 'indigo' },
 };
 
 export function SettingsPage({ onClose }: SettingsPageProps) {
@@ -412,18 +422,19 @@ export function SettingsPage({ onClose }: SettingsPageProps) {
           <nav className="w-44 flex-shrink-0 bg-bg-secondary border-r border-border p-3 space-y-1">
             {tocItems.map((item) => {
               const isActive = activeSection === item.id;
+              const meta = TOC_ICON[item.id] ?? { icon: Settings2, tone: 'slate' as const };
               return (
                 <button
                   key={item.id}
                   onClick={() => scrollToSection(item.id)}
                   className={clsx(
-                    'iso-interactive w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium text-left',
+                    'iso-interactive w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm font-medium text-left',
                     isActive
                       ? 'bg-accent text-on-accent shadow-sm'
                       : 'text-text-secondary hover:bg-bg-hover hover:text-text-primary',
                   )}
                 >
-                  <IsoCube material={TOC_MATERIAL[item.id] ?? 'stone'} size={16} className="shrink-0" />
+                  <UiIconBadge icon={meta.icon} tone={meta.tone} size="xs" active={isActive} className="shrink-0" />
                   <span className="truncate">{t(item.labelKey)}</span>
                 </button>
               );
@@ -465,18 +476,19 @@ export function SettingsPage({ onClose }: SettingsPageProps) {
               </div>
               {tocItems.map((item) => {
                 const isActive = activeSection === item.id;
+                const meta = TOC_ICON[item.id] ?? { icon: Settings2, tone: 'slate' as const };
                 return (
                   <button
                     key={item.id}
                     onClick={() => scrollToSection(item.id)}
                     className={clsx(
-                      'w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors text-left',
+                      'w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm font-medium transition-colors text-left',
                       isActive
                         ? 'bg-accent text-on-accent'
                         : 'text-text-secondary hover:bg-bg-hover hover:text-text-primary',
                     )}
                   >
-                    <IsoCube material={TOC_MATERIAL[item.id] ?? 'stone'} size={16} className="shrink-0" />
+                    <UiIconBadge icon={meta.icon} tone={meta.tone} size="xs" active={isActive} className="shrink-0" />
                     <span className="truncate">{t(item.labelKey)}</span>
                   </button>
                 );

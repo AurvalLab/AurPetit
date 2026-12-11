@@ -11,7 +11,7 @@ import {
   RefreshCw,
   Trash2,
 } from 'lucide-react';
-import { IsoCube, IsoEmptyState } from '@/components/iso';
+import { IsoEmblem, IsoEmptyState } from '@/components/iso';
 import { petitServerDayKey } from '@/stores/accountStateStore';
 import {
   countFishMapByRarity,
@@ -541,7 +541,7 @@ export function FishingReportPanel({
       {/* 顶部控制条：月份导航 + 导出/清空/刷新 */}
       <div className="iso-surface flex flex-wrap items-center gap-2 px-4 py-3">
         <div className="flex items-center gap-2">
-          <IsoCube material="water" size={18} className="shrink-0" />
+          <IsoEmblem kind="fishing" size={22} className="shrink-0" />
           <span className="text-sm font-semibold text-text-primary">渔获日报</span>
           <span className="hidden text-xs text-text-muted sm:inline">
             按游戏日（06:00 刷新）按天汇总钓鱼效率与鱼种产出
@@ -1102,6 +1102,7 @@ export function FishingReportPanel({
           ) : filteredSessions.length === 0 ? (
             <IsoEmptyState
               material="water"
+              emblem="fishing"
               title={
                 selectedDoc?.sessions?.length
                   ? '当前筛选条件下没有匹配的钓鱼会话，请切换模式或鱼种筛选。'

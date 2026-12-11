@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import clsx from 'clsx';
 import { ModalPortal, useModalFocusTrap } from '../ui/Modal';
 import { HandbookItemIcon } from './HandbookItemIcon';
-import { IsoCube, IsoDialogHeader } from '@/components/iso';
+import { IsoDialogHeader, IsoEmblem, type IsoEmblemKind } from '@/components/iso';
 import type { IsoMaterial } from '@/utils/iso';
 
 export type HandbookLayout = 'grid' | 'list';
@@ -14,7 +14,7 @@ export const handbookControl = 'rounded-lg border border-border bg-bg-primary px
 export const handbookSelected = 'border-accent! bg-accent/15! text-text-primary ring-1 ring-accent/40';
 export const handbookGrid = 'grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4';
 
-export function HandbookModal({ open, onClose, onBack, title, children, saveFailed, material = 'grass' }: {
+export function HandbookModal({ open, onClose, onBack, title, children, saveFailed, material = 'grass', emblem }: {
   open: boolean;
   onClose: () => void;
   onBack?: () => void;
@@ -22,6 +22,7 @@ export function HandbookModal({ open, onClose, onBack, title, children, saveFail
   children: ReactNode;
   saveFailed?: boolean;
   material?: IsoMaterial;
+  emblem?: IsoEmblemKind;
 }) {
   const { t } = useTranslation();
   const titleId = useId();
@@ -38,6 +39,7 @@ export function HandbookModal({ open, onClose, onBack, title, children, saveFail
             title={title}
             titleId={titleId}
             material={material}
+            emblem={emblem}
             className="sm:px-6"
             actions={
               <button type="button" onClick={onClose} className={handbookControl} aria-label={t('handbook.close')}>
@@ -159,15 +161,29 @@ const HERO_TONE_MATERIAL: Record<'accent' | 'success' | 'warning', IsoMaterial> 
   warning: 'gold',
 };
 
-export function HandbookHero({ name, icon, caption, tone = 'accent', material, children }: {
+const HERO_MATERIAL_EMBLEM: Record<IsoMaterial, IsoEmblemKind> = {
+  grass: 'island',
+  leaf: 'crop',
+  water: 'creature',
+  wood: 'neighbor',
+  stone: 'island',
+  gold: 'cooking',
+  skin: 'neighbor',
+  ok: 'crop',
+  bad: 'flower',
+};
+
+export function HandbookHero({ name, icon, caption, tone = 'accent', material, emblem, children }: {
   name: string;
   icon: string;
   caption?: string;
   tone?: 'accent' | 'success' | 'warning';
   material?: IsoMaterial;
+  emblem?: IsoEmblemKind;
   children?: ReactNode;
 }) {
   const heroMaterial = material ?? HERO_TONE_MATERIAL[tone];
+  const heroEmblem = emblem ?? HERO_MATERIAL_EMBLEM[heroMaterial];
   return (
     <section className={clsx('flex flex-wrap items-center gap-4 rounded-xl border border-border bg-gradient-to-br to-bg-primary p-5',
       { accent: 'from-accent/10', success: 'from-success/10', warning: 'from-warning/10' }[tone])}>
@@ -177,7 +193,7 @@ export function HandbookHero({ name, icon, caption, tone = 'accent', material, c
         {caption && <p className="text-sm text-text-secondary">{caption}</p>}
         {children}
       </div>
-      <IsoCube material={heroMaterial} size={32} className="hidden sm:block shrink-0 self-start opacity-90" />
+      <IsoEmblem kind={heroEmblem} size={38} className="hidden sm:block shrink-0 self-start opacity-95" />
     </section>
   );
 }

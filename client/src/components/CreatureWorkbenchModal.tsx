@@ -63,7 +63,7 @@ export function CreatureWorkbenchModal({ open, onClose, initialCreatureId, onJum
 
   return (
     <HandbookModal open={open} onClose={onClose} onBack={creature ? () => setId(null) : undefined}
-      title={t('handbook.creatures')} saveFailed={saveFailed} material="water">
+      title={t('handbook.creatures')} saveFailed={saveFailed} material="water" emblem="creature">
       {creature ? (
         <div key={creature.id} className="space-y-4">
           <HandbookHero name={handbookName(creature.names, language)} icon={creature.names['zh-CN']} material="water"

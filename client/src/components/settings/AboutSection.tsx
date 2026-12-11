@@ -7,7 +7,7 @@ import { openUrl } from '@tauri-apps/plugin-opener';
 import { useAppStore } from '@/stores/appStore';
 import { useShallow } from 'zustand/react/shallow';
 import { ManualWelcomeDialog } from '@/components/WelcomeDialog';
-import { IsoCube } from '@/components/iso';
+import { IsoEmblem } from '@/components/iso';
 import { getInterfaceLangKey } from '@/i18n';
 import { isTauri, loggers } from '@/utils';
 import {
@@ -173,7 +173,7 @@ export function AboutSection() {
             {/* AurPetit 衍生说明 */}
             <div className="mb-4 rounded-xl border border-accent/30 bg-accent/5 p-4 text-sm leading-6">
               <div className="flex items-start gap-2.5">
-                <IsoCube material="grass" size={20} className="mt-0.5 shrink-0" />
+                <IsoEmblem kind="island" size={24} className="mt-0.5 shrink-0" />
                 <div className="min-w-0 space-y-1.5">
                   <p className="font-semibold text-text-primary">{t('about.aurpetitChangesTitle')}</p>
                   <p className="text-text-secondary">{t('about.aurpetitChangesBody')}</p>

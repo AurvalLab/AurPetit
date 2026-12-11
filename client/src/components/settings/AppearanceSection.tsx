@@ -1,6 +1,6 @@
 import { useMemo, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Globe, Palette, Image } from 'lucide-react';
+import { Globe, Palette, Image, Sparkles } from 'lucide-react';
 import clsx from 'clsx';
 import {
   DndContext,
@@ -16,7 +16,7 @@ import { useAppStore } from '@/stores/appStore';
 import { useShallow } from 'zustand/react/shallow';
 import { getAccentInfoList, type AccentColor, type CustomAccent } from '@/themes';
 import { SortableAccentTile } from './SortableAccentTile';
-import { IsoCube, IsoScene } from '@/components/iso';
+import { IsoScene, UiIconBadge } from '@/components/iso';
 import { isTauri } from '@/utils/windowUtils';
 
 interface AppearanceSectionProps {
@@ -99,7 +99,7 @@ export function AppearanceSection({
       {/* 等距外观实时预览 */}
       <div className="iso-surface p-4 space-y-2.5">
         <div className="flex items-center gap-2">
-          <IsoCube material="gold" size={18} className="shrink-0" />
+          <UiIconBadge icon={Sparkles} tone="amber" size="xs" className="shrink-0" />
           <span className="font-medium text-text-primary">{t('settings.isoPreviewTitle')}</span>
           <span className="ml-auto shrink-0 rounded-md bg-accent px-2 py-0.5 text-[11px] font-medium text-on-accent">
             {accentColors.find((a) => a.name === accentColor)?.label ?? accentColor}

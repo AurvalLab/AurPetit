@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Minus, Square, X, Copy } from 'lucide-react';
-import { IsoCube } from '@/components/iso';
+import { IsoEmblem } from '@/components/iso';
 import { useAppStore } from '@/stores/appStore';
 import { useShallow } from 'zustand/react/shallow';
 import { getInterfaceLangKey } from '@/i18n';
@@ -145,7 +145,7 @@ export function TitleBar() {
             <img src={iconUrl} alt="icon" className="w-4 h-4" />
           ) : (
             // 默认图标（无 icon 配置或加载中）
-            <IsoCube material="grass" size={16} />
+            <IsoEmblem kind="island" size={18} />
           )}
         </div>
         <span className="text-xs text-text-secondary px-2 truncate max-w-lg" data-tauri-drag-region>

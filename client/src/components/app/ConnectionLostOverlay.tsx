@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { WifiOff, Loader2 } from 'lucide-react';
 import { isTauri } from '@/utils/paths';
 import * as wsService from '@/services/wsService';
-import { IsoCube } from '@/components/iso';
 
 /**
  * 连接断开顶栏提示（仅 WebUI 模式生效）
@@ -29,12 +28,13 @@ export function ConnectionLostOverlay() {
 
   return (
     <div className="flex items-center justify-center gap-2 bg-red-500/90 text-white px-4 py-1.5 text-xs shadow-sm shrink-0 select-none animate-in slide-in-from-top duration-200">
-      <IsoCube material="bad" size={16} className="shrink-0" />
-      <WifiOff className="w-4 h-4 shrink-0" />
+      <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-white/18">
+        <WifiOff className="w-3.5 h-3.5" aria-hidden="true" />
+      </span>
       <span className="font-medium">{t('connectionLost.title')}</span>
       <span className="text-white/80">—</span>
       <span className="text-white/80">{t('connectionLost.message')}</span>
-      <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0 ml-1" />
+      <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0 ml-1" aria-hidden="true" />
     </div>
   );
 }

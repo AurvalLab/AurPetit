@@ -43,8 +43,7 @@ import {
 } from '@/stores/helpers';
 import { getProcessNameFromPath } from '@/utils/paths';
 import clsx from 'clsx';
-import { materialForGroup } from '@/utils/iso';
-import { IsoCube, IsoEmptyState } from '@/components/iso';
+import { IsoEmptyState, TaskIconBadge } from '@/components/iso';
 
 const log = loggers.task;
 
@@ -150,8 +149,7 @@ function TaskButton({
             new
           </span>
         )}
-        <IsoCube material={materialForGroup(task.group?.[0])} size={22} className="shrink-0" />
-        <Plus className={clsx('w-4 h-4 shrink-0', disabled ? 'text-text-muted' : 'text-accent')} />
+        <TaskIconBadge taskName={task.name} group={task.group?.[0]} size="sm" className="shrink-0" />
         <span className="min-w-0 flex-1 whitespace-normal [overflow-wrap:anywhere]">{label}</span>
         {count > 0 && (
           <span
@@ -163,6 +161,13 @@ function TaskButton({
             {count}
           </span>
         )}
+        <Plus
+          className={clsx(
+            'w-3.5 h-3.5 shrink-0 opacity-60 group-hover:opacity-100 transition-opacity',
+            disabled ? 'text-text-muted' : 'text-accent',
+          )}
+          aria-hidden="true"
+        />
       </button>
     </Tooltip>
   );

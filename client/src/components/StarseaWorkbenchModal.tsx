@@ -15,7 +15,7 @@ import {
 } from './handbook/HandbookUI';
 import { HandbookItemIcon } from './handbook/HandbookItemIcon';
 import { StarseaMap } from './handbook/StarseaMap';
-import { IsoCube, IsoEmptyState } from '@/components/iso';
+import { IsoEmblem, IsoEmptyState } from '@/components/iso';
 
 const IDS = new Set(isletById.keys());
 type StarView = 'map' | 'grid' | 'list';
@@ -67,7 +67,7 @@ function IsletDetails({ islet, visited, getRegion, onVisit, onHighlight, onSelec
       <section className="space-y-3 rounded-xl border border-border bg-gradient-to-br from-accent/15 to-bg-primary p-5">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="flex items-start gap-3">
-            <IsoCube material="water" size={28} className="mt-1 shrink-0" />
+            <IsoEmblem kind="starsea" size={34} className="mt-0.5 shrink-0" />
             <div>
               <p className="text-xs font-semibold text-text-primary">{getRegion(islet.region ?? 'encounter')} · {label(islet.type)}{islet.plus ? ' +' : ''}</p>
               <h3 className="text-2xl font-bold">{name}</h3>
@@ -209,7 +209,7 @@ export function StarseaWorkbenchModal({ open, onClose, initialIsletId, initialHi
 
   return (
     <HandbookModal open={open} onClose={onClose} onBack={selected ? () => setSelected(null) : undefined}
-      title={t('handbook.starsea')} saveFailed={saveFailed} material="water">
+      title={t('handbook.starsea')} saveFailed={saveFailed} material="water" emblem="starsea">
       <div className="space-y-4">
         {!detailMode && <>
           <div className="flex flex-wrap items-center gap-2">

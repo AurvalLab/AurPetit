@@ -40,8 +40,7 @@ import { isMxuSpecialTask, getMxuSpecialTask, findMxuOptionByKey } from '@/types
 import { isPretaskName, getPretaskItem, buildPretaskDef } from '@/types/pretasks';
 import { getInterfaceLangKey } from '@/i18n';
 import { stripInlineRichText } from '@/utils/richText';
-import { materialForGroup } from '@/utils/iso';
-import { IsoCube, IsoStateMark } from '@/components/iso';
+import { IsoStateMark, TaskIconBadge } from '@/components/iso';
 import clsx from 'clsx';
 import { loggers } from '@/utils/logger';
 import { isPasswordInput } from '@/utils/passwordOptionValues';
@@ -914,8 +913,6 @@ export function TaskItem({ instanceId, task }: TaskItemProps) {
 
   if (!taskDef) return null;
 
-  const taskMaterial = materialForGroup(taskDef.group?.[0]);
-
   // 紧凑模式：只显示最简化的任务项
   if (isCompact) {
     return (
@@ -970,7 +967,7 @@ export function TaskItem({ instanceId, task }: TaskItemProps) {
     >
       {/* 任务头部 */}
       <div className={clsx('iso-task-card flex items-center gap-2 px-3 py-2.5', isDragging && 'is-dragging')}>
-        <IsoCube material={taskMaterial} size={28} className="shrink-0" />
+        <TaskIconBadge taskName={task.taskName} group={taskDef.group?.[0]} size="md" className="shrink-0" />
         {/* 拖拽手柄 */}
         <div
           {...attributes}

@@ -41,7 +41,7 @@ export function NeighborWorkbenchModal({ open, onClose, initialNeighborId, onJum
 
   return (
     <HandbookModal open={open} onClose={onClose} onBack={neighbor ? () => setId(null) : undefined}
-      title={t('handbook.neighborsTitle')} saveFailed={saveFailed} material="wood">
+      title={t('handbook.neighborsTitle')} saveFailed={saveFailed} material="wood" emblem="neighbor">
       {neighbor && name ? (
         <div key={neighbor.id} className="space-y-4">
           <HandbookHero name={name} icon={neighbor.names['zh-CN']} material="wood" caption={`${neighbor.names.en} · ${neighbor.names['zh-TW']} · ${neighbor.nickname}`}>

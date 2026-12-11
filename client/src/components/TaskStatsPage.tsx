@@ -13,7 +13,7 @@ import {
   Search,
   User,
 } from 'lucide-react';
-import { IsoCube, IsoEmptyState, IsoScene } from '@/components/iso';
+import { IsoEmblem, IsoEmptyState, IsoScene } from '@/components/iso';
 import { useAppStore } from '@/stores/appStore';
 import { useExplorationStore } from '@/services/explorationService';
 import { apiGet, apiPost } from '@/utils/backendApi';
@@ -314,7 +314,7 @@ export function TaskStatsPage({ onClose }: { onClose: () => void }) {
           >
             <ArrowLeft className="h-5 w-5 text-text-secondary" />
           </button>
-          <IsoCube material="water" size={20} className="shrink-0" />
+          <IsoEmblem kind="fishing" size={24} className="shrink-0" />
           <h1 className="text-base font-semibold text-text-primary">运行统计与渔获日报</h1>
           {liveActive && (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-accent/15 px-2 py-0.5 text-[11px] font-medium text-accent">
@@ -392,7 +392,7 @@ export function TaskStatsPage({ onClose }: { onClose: () => void }) {
             <div className="iso-page-banner flex flex-wrap items-center justify-between gap-4 px-4 py-3">
               <div className="min-w-0 space-y-1">
                 <div className="flex items-center gap-2 text-sm font-semibold text-text-primary">
-                  <IsoCube material="water" size={18} className="shrink-0" />
+                  <IsoEmblem kind="fishing" size={22} className="shrink-0" />
                   <span>星布谷地 · 累计垂钓总览</span>
                 </div>
                 <p className="text-xs text-text-secondary tabular-nums">
@@ -559,6 +559,7 @@ export function TaskStatsPage({ onClose }: { onClose: () => void }) {
               ) : speciesRows.length === 0 ? (
                 <IsoEmptyState
                   material="water"
+                  emblem="fishing"
                   title={
                     speciesQuery || speciesRarityFilter !== 'all'
                       ? '当前搜索或品质筛选条件下暂无匹配的鱼种记录。'

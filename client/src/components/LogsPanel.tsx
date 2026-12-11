@@ -8,7 +8,7 @@ import {
   useLayoutEffect,
 } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Eraser, Copy, ChevronUp, ChevronDown, Archive } from 'lucide-react';
+import { Eraser, Copy, ChevronUp, ChevronDown, Archive, ScrollText } from 'lucide-react';
 import clsx from 'clsx';
 import { useAppStore, type LogType } from '@/stores/appStore';
 import { useShallow } from 'zustand/react/shallow';
@@ -16,7 +16,7 @@ import { ContextMenu, useContextMenu, type MenuItem } from './ContextMenu';
 import { isTauri } from '@/utils/paths';
 import { useExportLogs } from '@/utils/useExportLogs';
 import { ExportLogsModal } from './settings/ExportLogsModal';
-import { IsoCube, IsoEmptyState } from '@/components/iso';
+import { IsoEmptyState, UiIconBadge } from '@/components/iso';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { getAllLogsFromBackend } from '@/utils/logStdout';
 import { loadPersistedRuntimeLogs, mergeRuntimeLogs } from '@/utils/runtimeLogPersistence';
@@ -319,7 +319,7 @@ export function LogsPanel({ instanceId }: { instanceId?: string } = {}) {
         )}
       >
         <span className="inline-flex items-center gap-2 text-sm font-medium text-text-primary">
-          <IsoCube material="wood" size={16} />
+          <UiIconBadge icon={ScrollText} tone="amber" size="xs" />
           {t('logs.title')}
         </span>
         <div className="flex items-center gap-1">

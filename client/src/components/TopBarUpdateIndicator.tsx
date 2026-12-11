@@ -92,22 +92,30 @@ export function TopBarUpdateIndicator({ placement }: { placement: 'titlebar' | '
             viewBox="0 0 24 24"
             className={`w-5 h-5 ${determinate ? '' : 'animate-spin motion-reduce:animate-none'}`}
             aria-hidden="true"
+            focusable="false"
           >
-            <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" opacity=".18" strokeWidth="2" />
+            <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" opacity=".2" strokeWidth="2.2" />
             <circle
               cx="12"
               cy="12"
-              r="9"
+              r="8.5"
               fill="none"
               stroke="currentColor"
-              strokeWidth="2"
+              strokeWidth="2.2"
               strokeLinecap="round"
-              strokeDasharray={2 * Math.PI * 9}
-              strokeDashoffset={2 * Math.PI * 9 * (1 - (determinate ? percent / 100 : 0.25))}
+              strokeDasharray={2 * Math.PI * 8.5}
+              strokeDashoffset={2 * Math.PI * 8.5 * (1 - (determinate ? percent / 100 : 0.25))}
               transform="rotate(-90 12 12)"
               className="transition-[stroke-dashoffset] duration-300"
             />
-            <path d="M12 7v9m-3-3 3 3 3-3" fill="none" stroke="currentColor" strokeWidth="1.5" />
+            <path
+              d="M12 7.5v7.5m-2.8-2.6 2.8 2.8 2.8-2.8"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
           </svg>
         ) : state === 'applying' ? (
           <Loader2 className="w-4 h-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />

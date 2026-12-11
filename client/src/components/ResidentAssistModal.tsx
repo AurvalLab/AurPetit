@@ -23,7 +23,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useAppStore } from '@/stores/appStore';
-import { IsoCube } from '@/components/iso';
+import { IsoEmblem } from '@/components/iso';
 import {
   getExplorationStatusLabel,
   setExplorationEnabled,
@@ -220,7 +220,7 @@ export function ResidentAssistModal({
                   : 'bg-bg-tertiary text-text-secondary',
               )}
             >
-              <IsoCube material={assistEnabled ? 'gold' : 'stone'} size={24} />
+              <IsoEmblem kind="assist" material={assistEnabled ? 'gold' : 'stone'} size={26} />
             </div>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-1.5">

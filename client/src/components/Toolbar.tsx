@@ -1,7 +1,14 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  CheckCheck,
+  ChevronsDownUp,
+  ChevronsUpDown,
+  ListChecks,
+  ListPlus,
   Loader2,
+  Play,
+  Square,
 } from 'lucide-react';
 import { useAppStore } from '@/stores/appStore';
 import { useShallow } from 'zustand/react/shallow';
@@ -16,7 +23,7 @@ import { maaService } from '@/services/maaService';
 import { buildTaskOptionSummary } from '@/services/telemetryService';
 import { collectPasswordPlaintextsFromRunnableTasks } from '@/utils/passwordOptionValues';
 import clsx from 'clsx';
-import { IsoCube } from '@/components/iso';
+import { UiIconBadge } from '@/components/iso';
 import {
   loggers,
   generateTaskPipelineOverride,
@@ -1837,7 +1844,11 @@ export function Toolbar({ showAddPanel, onToggleAddPanel, className }: ToolbarPr
           )}
           title={allEnabled ? t('taskList.deselectAll') : t('taskList.selectAll')}
         >
-          {allEnabled ? <IsoCube material="ok" size={16} /> : <IsoCube material="stone" size={16} />}
+          {allEnabled ? (
+            <UiIconBadge icon={CheckCheck} tone="emerald" size="xs" />
+          ) : (
+            <UiIconBadge icon={ListChecks} tone="slate" size="xs" />
+          )}
           <span className="hidden sm:inline">
             {allEnabled ? t('taskList.deselectAll') : t('taskList.selectAll')}
           </span>
@@ -1855,7 +1866,11 @@ export function Toolbar({ showAddPanel, onToggleAddPanel, className }: ToolbarPr
           )}
           title={anyExpanded ? t('taskList.collapseAll') : t('taskList.expandAll')}
         >
-          {anyExpanded ? <IsoCube material="leaf" size={16} /> : <IsoCube material="grass" size={16} />}
+          {anyExpanded ? (
+            <UiIconBadge icon={ChevronsDownUp} tone="teal" size="xs" />
+          ) : (
+            <UiIconBadge icon={ChevronsUpDown} tone="teal" size="xs" />
+          )}
           <span className="hidden sm:inline">
             {anyExpanded ? t('taskList.collapseAll') : t('taskList.expandAll')}
           </span>
@@ -1873,7 +1888,7 @@ export function Toolbar({ showAddPanel, onToggleAddPanel, className }: ToolbarPr
           )}
           title={t('taskList.addTask')}
         >
-          <IsoCube material={showAddPanel ? 'gold' : 'wood'} size={16} />
+          <UiIconBadge icon={ListPlus} tone={showAddPanel ? 'amber' : 'accent'} size="xs" />
           <span className="hidden sm:inline">{t('taskList.addTask')}</span>
         </button>
       </div>
@@ -1942,17 +1957,17 @@ export function Toolbar({ showAddPanel, onToggleAddPanel, className }: ToolbarPr
             </>
           ) : isStartStopRunning ? (
             <>
-              <IsoCube material="bad" size={16} />
+              <Square className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
               <span>{t('taskList.stopTasks')}</span>
             </>
           ) : isStarting ? (
             <>
-              <Loader2 className="w-4 h-4 animate-spin" />
+              <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
               <span>{getStartButtonText()}</span>
             </>
           ) : (
             <>
-              <IsoCube material="ok" size={16} />
+              <Play className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
               <span>{t('taskList.startTasks')}</span>
             </>
           )}

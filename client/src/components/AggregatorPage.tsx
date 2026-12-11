@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { Store, Search, RefreshCw, Plus, ExternalLink, LayoutGrid, List, UserRound, Heart, Copy, ChevronLeft, ChevronRight, Download, X, HandHeart, EyeOff, Check } from 'lucide-react';
-import { IsoCube, IsoEmptyState } from '@/components/iso';
+import { Store, Search, RefreshCw, Plus, ExternalLink, LayoutGrid, List, UserRound, Heart, Copy, ChevronLeft, ChevronRight, Download, X, HandHeart, EyeOff, Check, Sprout, Package, Flower2, Sparkles, type LucideIcon } from 'lucide-react';
+import { IsoEmptyState, UiIconBadge, type UiBadgeTone } from '@/components/iso';
 import type { IsoMaterial } from '@/utils/iso';
 import { aggregatorFetch, aggregatorMutate, aggregatorWindowKey, getAggregatorClientToken, getAggregatorIdentity, getAggregatorOwnerTokens, setAggregatorOwnerToken, getHiddenConsignmentIds, setConsignmentHidden, parseCropsData, mergeVegetablePlayers, type CropPrice } from '@/services/aggregatorService';
 import type { AggregatorChannel, AggregatorFetchRequest, AggregatorItem, AggregatorMutateRequest, WantedOffersData } from '@/types/aggregator';
@@ -23,6 +23,14 @@ const CHANNEL_STALL_MATERIAL: Record<AggregatorChannel, IsoMaterial> = {
   wanted: 'stone',
   vegetable_price: 'grass',
   featured_flower: 'bad',
+};
+
+const CHANNEL_ICON: Record<AggregatorChannel, { icon: LucideIcon; tone: UiBadgeTone }> = {
+  shop: { icon: Store, tone: 'amber' },
+  consignment: { icon: Package, tone: 'indigo' },
+  wanted: { icon: Sparkles, tone: 'sky' },
+  vegetable_price: { icon: Sprout, tone: 'emerald' },
+  featured_flower: { icon: Flower2, tone: 'rose' },
 };
 
 export default function AggregatorPage() {
@@ -110,7 +118,7 @@ export default function AggregatorPage() {
   return <section className="aggregator-surface flex-1 min-h-0 flex flex-col w-full bg-bg-primary text-text-primary overflow-hidden" aria-label={t('aggregator.tabTitle')} data-testid="aggregator-page">
     <header className="iso-surface rounded-none shrink-0 border-b px-4 py-2 flex flex-wrap items-center justify-between gap-2">
       <div role="tablist" aria-label={t('aggregator.channelsLabel')} className="flex flex-wrap gap-1">
-        {AGGREGATOR_CHANNELS.map((name, i) => <button key={name} id={`aggregator-tab-${name}`} role="tab" aria-selected={channel === name} aria-controls="aggregator-panel" tabIndex={channel === name ? 0 : -1} data-active={channel === name} className={`${buttonClass} iso-stall-btn ${channel === name ? 'aggregator-primary' : '!bg-transparent'}`} onClick={() => switchChannel(name)} onKeyDown={event => { if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return; event.preventDefault(); const next = event.key === 'Home' ? 0 : event.key === 'End' ? 4 : (i + (event.key === 'ArrowRight' ? 1 : 4)) % 5; switchChannel(AGGREGATOR_CHANNELS[next]); document.getElementById(`aggregator-tab-${AGGREGATOR_CHANNELS[next]}`)?.focus(); }}><IsoCube material={CHANNEL_STALL_MATERIAL[name]} size={16} className="shrink-0" /><span>{t(`aggregator.channels.${name}`)}</span></button>)}
+        {AGGREGATOR_CHANNELS.map((name, i) => <button key={name} id={`aggregator-tab-${name}`} role="tab" aria-selected={channel === name} aria-controls="aggregator-panel" tabIndex={channel === name ? 0 : -1} data-active={channel === name} className={`${buttonClass} iso-stall-btn ${channel === name ? 'aggregator-primary' : '!bg-transparent'}`} onClick={() => switchChannel(name)} onKeyDown={event => { if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return; event.preventDefault(); const next = event.key === 'Home' ? 0 : event.key === 'End' ? 4 : (i + (event.key === 'ArrowRight' ? 1 : 4)) % 5; switchChannel(AGGREGATOR_CHANNELS[next]); document.getElementById(`aggregator-tab-${AGGREGATOR_CHANNELS[next]}`)?.focus(); }}><UiIconBadge icon={CHANNEL_ICON[name].icon} tone={CHANNEL_ICON[name].tone} size="xs" active={channel === name} className="shrink-0" /><span>{t(`aggregator.channels.${name}`)}</span></button>)}
       </div>
       <div className="flex flex-wrap gap-1.5 items-center">
         {nextReset && <span className="text-xs text-text-muted tabular-nums px-2" title={channel === 'shop' ? t('aggregator.shopReset') : t('aggregator.vegetableReset')}>{channel === 'shop' ? '06:00' : '12:00 / 20:00'} · {formatCountdownHMS(nextReset - feed.now)}</span>}

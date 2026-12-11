@@ -31,7 +31,6 @@ import { AccountStatusActions } from './AccountStatusActions';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { exportFileWithToast, exportWithToast } from '@/utils/tabExportImport';
 import clsx from 'clsx';
-import { IsoCube } from '@/components/iso';
 import { TopBarUpdateIndicator } from './TopBarUpdateIndicator';
 
 type CloseConfirmData =
@@ -487,8 +486,9 @@ export function TabBar() {
               ) : (
                 <>
                   {instance.isRunning && (
-                    <span className="iso-tab-flag flex-shrink-0" title={t('taskItem.status.running')}>
-                      <IsoCube material="gold" size={14} />
+                    <span className="iso-tab-flag relative flex h-2.5 w-2.5 flex-shrink-0" title={t('taskItem.status.running')}>
+                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent/55 motion-reduce:animate-none" aria-hidden="true" />
+                      <span className="relative inline-flex h-2 w-2 rounded-full bg-accent" aria-hidden="true" />
                     </span>
                   )}
                   <span className="flex-1 truncate text-[15px]" title={t('titleBar.renameInstance')}>
