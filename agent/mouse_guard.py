@@ -176,6 +176,29 @@ def _any_modifier_down(u32) -> bool:
     return False
 
 
+def has_unmodified_key_down(key_codes: tuple[int, ...]) -> bool:
+    """Check held movement keys while no keyboard modifier is down."""
+    apis = _apis()
+    if apis is None:
+        return False
+    u32, _ = apis
+    return not _any_modifier_down(u32) and any(
+        u32.GetAsyncKeyState(vk) & 0x8000 for vk in key_codes
+    )
+
+
+def is_any_key_down(key_codes: tuple[int, ...]) -> bool | None:
+    """Check whether any key in `key_codes` is physically held, regardless of modifiers.
+
+    Returns `None` on platforms where physical key state cannot be probed.
+    """
+    apis = _apis()
+    if apis is None:
+        return None
+    u32, _ = apis
+    return any(bool(u32.GetAsyncKeyState(vk) & 0x8000) for vk in key_codes)
+
+
 def _is_host_client_foreground(u32) -> bool:
     fg = int(u32.GetForegroundWindow() or 0)
     if not fg:
@@ -454,7 +477,11 @@ class _NativeMouseGuard:
         return True
 
     def _spawn_standalone(self, k32) -> bool:
-        exe_path = Path(__file__).resolve().parents[1] / "MaaPetit.exe"
+        repo_root = Path(__file__).resolve().parent.parent
+        exe_path = next(
+            (p for p in (repo_root / "AurPetit.exe", repo_root / "MaaPetit.exe") if p.is_file()),
+            repo_root / "AurPetit.exe",
+        )
         if not exe_path.is_file() or not _exe_supports_mouse_guard(exe_path):
             return False
 

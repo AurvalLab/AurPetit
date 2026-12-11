@@ -6,7 +6,7 @@ import { useAppStore } from '@/stores/appStore';
 import { useShallow } from 'zustand/react/shallow';
 import { getInterfaceLangKey } from '@/i18n';
 import { loadIconAsDataUrl } from '@/services/contentResolver';
-import { loggers } from '@/utils/logger';
+import { flushFileLogs, loggers } from '@/utils/logger';
 import { TopBarUpdateIndicator, hasCustomTitleBar } from './TopBarUpdateIndicator';
 import { isTauri } from '@/utils/paths';
 
@@ -103,6 +103,7 @@ export function TitleBar() {
   const handleClose = async () => {
     if (!isTauri()) return;
     try {
+      await flushFileLogs(1500);
       const { getCurrentWindow } = await import('@tauri-apps/api/window');
       await getCurrentWindow().close();
     } catch (err) {
