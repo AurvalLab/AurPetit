@@ -600,8 +600,8 @@ class TestOcSortAndSimplePid(unittest.TestCase):
         )
         self.assertEqual(res.outcome, "caught")
         self.assertEqual(res.red_events, 0)
-        # False rod_occluded fires at most ONCE across 4s..9s thanks to 8s cooldown (instead of 4-5x!)
-        self.assertEqual(dismiss_calls["n"], 1)
+        # Side-view reeling normally hides the bottom-right HUD, so hidden rod never triggers false popup interrupts.
+        self.assertEqual(dismiss_calls["n"], 0)
 
 
 if __name__ == "__main__":

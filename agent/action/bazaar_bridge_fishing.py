@@ -65,7 +65,7 @@ from game_view import DisplayProfile
 from network_recovery import NetworkReconnectGuard
 from fishing_stats import FishingSessionTracker
 from fishing_vision import (
-    BAG_FULL_KEYWORDS,
+    MULTIPLAYER_VITALITY_EXHAUSTED_KEYWORDS,
     BiteHit,
     CATCH_TOAST_ROI,
     CENTER_TOAST_ROI,
@@ -73,16 +73,14 @@ from fishing_vision import (
     FishingVision,
     MAX_EAT_ATTEMPTS,
     NO_STAMINA_KEYWORDS,
-    REJECT_CAST_KEYWORDS,
     dismiss_fishing_blocking_popup,
-    has_fishing_social_popup,
+    has_fishing_blocking_popup_cue,
     ensure_fishing_rod_equipped,
     extract_catch_name,
     format_harvest_summary,
     inspect_catch_toast_rarity,
     is_cast_line_active,
     is_idle_hud,
-    is_line_snap_after_reel,
     make_idle_hud_ready_fn,
     make_pre_eat_ready_fn,
     finish_catch_dialogue,
@@ -717,10 +715,7 @@ class BazaarBridgeFishingAction(CustomAction):
             return ("stamina", check_frame)
 
         if not cast_confirmed:
-            if runtime.find_text(REJECT_CAST_KEYWORDS, roi=CENTER_TOAST_ROI, frame=check_frame, ignore_case=True) is not None:
-                runtime.log("本次抛竿提示距离水面过远，重新扫描运河鱼影。", detail=True)
-            else:
-                runtime.log(f"第 {cast_idx} 次抛竿未确认入水，继续巡逻。", detail=True)
+            runtime.log(f"第 {cast_idx} 次抛竿未确认入水，继续巡逻。", detail=True)
             runtime.sleep(0.45)
             return ("miss", None)
 
@@ -775,10 +770,10 @@ class BazaarBridgeFishingAction(CustomAction):
                 break
             if (now_b - last_popup_check_at) >= 1.2:
                 last_popup_check_at = now_b
-                friend_hit = has_fishing_social_popup(frame)
+                popup_hit = has_fishing_blocking_popup_cue(frame)
                 rod_occluded = False
                 if (
-                    not friend_hit
+                    not popup_hit
                     and getattr(vision, "rod_action_ready", False)
                     and not is_idle_hud(vision, frame)
                     and not is_cast_line_active(vision, frame)
@@ -787,17 +782,18 @@ class BazaarBridgeFishingAction(CustomAction):
                     rod_occluded = occluded_hud_streak >= 2
                 else:
                     occluded_hud_streak = 0
-                if friend_hit or rod_occluded:
+                if popup_hit or rod_occluded:
                     cleared, after_pop = dismiss_fishing_blocking_popup(runtime, frame)
+                    occluded_hud_streak = 0
                     if cleared:
                         tab_return_streak = 0
                         never_close_streak = 0
                         swimming_away_streak = 0
                         late_empty_streak = 0
-                        occluded_hud_streak = 0
                         if after_pop is not None:
                             frame = after_pop
                         continue
+                    last_popup_check_at = now_b + 3.8
             if vision.tool_tab_ready and (now_b - bite_start) >= 1.8:
                 if vision.is_tool_visible(frame):
                     tab_return_streak += 1
@@ -919,7 +915,6 @@ class BazaarBridgeFishingAction(CustomAction):
         red_pauses = 0
         dialogue_catch_frame = frame if early_dialogue else None
         toast_catch_frames: tuple = ()
-        reel_toast_detected = False
         if bite_hit is not None:
             runtime.log(
                 f"第 {cast_idx} 竿检测到咬钩图标（scale={bite_hit.scale:.2f}），自动收线。",
@@ -967,7 +962,6 @@ class BazaarBridgeFishingAction(CustomAction):
             if reel_result.dialogue_frame is not None:
                 dialogue_catch_frame = reel_result.dialogue_frame
             toast_catch_frames = reel_result.catch_toast_frames
-            reel_toast_detected = bool(getattr(reel_result, "toast_detected", False))
 
         if runtime.stopped or reel_outcome == "stopped":
             return ("stopped", None)
@@ -1001,9 +995,6 @@ class BazaarBridgeFishingAction(CustomAction):
             return ("caught", None)
 
         if reel_outcome == "caught":
-            if is_line_snap_after_reel(runtime, toast_detected=reel_toast_detected):
-                runtime.log(f"第 {cast_idx} 竿检测到断线/脱钩提示，记为脱钩。", detail=True)
-                return ("escaped", None)
             catch_rarity, catch_badge_bgr = inspect_catch_toast_rarity(toast_catch_frames)
             caught_name = None
             caught_radiant = False
@@ -1143,6 +1134,7 @@ class BazaarBridgeFishingAction(CustomAction):
         skip_zones: list[tuple[float, float, float]] = []
         consecutive_misses = 0
         last_net_check_at = 0.0
+        post_eat_hunger_grace_until = -1e9
 
         while not runtime.stopped:
             if max_catches > 0 and (catches + catches_added) >= max_catches:
@@ -1172,8 +1164,8 @@ class BazaarBridgeFishingAction(CustomAction):
                 if spot_net.recovered:
                     return ("network_recovered", catches_added, casts_added, eats_added)
             sampler.maybe_capture_lighting_shift(frame)
-            if runtime.find_text(BAG_FULL_KEYWORDS, roi=CENTER_TOAST_ROI, frame=frame, ignore_case=True) is not None:
-                runtime.log("检测到背包已满或钓具状态提示，街市绕桥钓鱼安全停止。")
+            if runtime.find_text(MULTIPLAYER_VITALITY_EXHAUSTED_KEYWORDS, roi=CENTER_TOAST_ROI, frame=frame, ignore_case=True) is not None:
+                runtime.log("检测到「联机生机值已耗尽」，街市绕桥钓鱼安全停止。")
                 return ("stop", catches_added, casts_added, eats_added)
 
             d_hit = detector.detect(frame)
@@ -1185,26 +1177,29 @@ class BazaarBridgeFishingAction(CustomAction):
 
             if (
                 (fishing_vision.tool_tab_ready and not fishing_vision.is_tool_visible(frame))
-                or has_fishing_social_popup(frame)
+                or has_fishing_blocking_popup_cue(frame)
             ):
                 cleared, _ = dismiss_fishing_blocking_popup(runtime, frame)
                 if cleared:
                     continue
 
-            can_cont, eat_inc, frame = self._ensure_stamina(
-                runtime,
-                adapter,
-                food_vision,
-                frame,
-                auto_eat=auto_eat,
-                fishing_vision=fishing_vision,
-                dialogue_detector=detector,
-            )
-            eats_added += eat_inc
-            if stats is not None:
-                stats["eats"] += eat_inc
-            if not can_cont:
-                return ("stop", catches_added, casts_added, eats_added)
+            if task_time.monotonic() >= post_eat_hunger_grace_until:
+                can_cont, eat_inc, frame = self._ensure_stamina(
+                    runtime,
+                    adapter,
+                    food_vision,
+                    frame,
+                    auto_eat=auto_eat,
+                    fishing_vision=fishing_vision,
+                    dialogue_detector=detector,
+                )
+                eats_added += eat_inc
+                if stats is not None:
+                    stats["eats"] += eat_inc
+                if not can_cont:
+                    return ("stop", catches_added, casts_added, eats_added)
+                if eat_inc > 0:
+                    post_eat_hunger_grace_until = task_time.monotonic() + 5.0
 
             if avoid_competition:
                 other_hit = self._confirm_other_player_cast(

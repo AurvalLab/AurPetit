@@ -1177,7 +1177,7 @@ class TestManualStopSummary(unittest.TestCase):
                 popup_state["active"] = True
             return res
 
-        def _dismiss(_rt, _frame=None):
+        def _dismiss(_rt, _frame=None, **_kw):
             popup_state["dismissed"] += 1
             popup_state["active"] = False
             return (True, self.frame)
@@ -1189,7 +1189,7 @@ class TestManualStopSummary(unittest.TestCase):
         # still intercepts and clears the modal even if backdrop-blurred Tab passes template threshold.
         self._run_until_stopped(
             cf_mod, action, {},
-            has_fishing_social_popup=lambda _f: popup_state["active"],
+            has_fishing_blocking_popup_cue=lambda _f: popup_state["active"],
             dismiss_fishing_blocking_popup=_dismiss,
             segment_open_ocean=lambda *_a, **_kw: no_sea,
             segment_coastal_scene=lambda *_a, **_kw: (no_sea, no_sea),
@@ -1208,7 +1208,7 @@ class TestManualStopSummary(unittest.TestCase):
         dismiss_calls = 0
         action = cf_mod.CoastalFishingAction()
 
-        def _dismiss(_rt, _frame=None):
+        def _dismiss(_rt, _frame=None, **_kw):
             nonlocal dismiss_calls
             dismiss_calls += 1
             return (False, self.frame)
@@ -1220,7 +1220,7 @@ class TestManualStopSummary(unittest.TestCase):
         # CoastalFishingAction must put the hint on an 8s cooldown and continue to catch fish.
         self._run_until_stopped(
             cf_mod, action, {},
-            has_fishing_social_popup=lambda _f: True,
+            has_fishing_blocking_popup_cue=lambda _f: True,
             dismiss_fishing_blocking_popup=_dismiss,
             segment_open_ocean=lambda *_a, **_kw: no_sea,
             segment_coastal_scene=lambda *_a, **_kw: (no_sea, no_sea),
@@ -1273,7 +1273,7 @@ class TestManualStopSummary(unittest.TestCase):
             patch.object(cf_mod.task_time, "monotonic", side_effect=lambda: t_val["now"]),
             patch.object(cf_mod, "segment_open_ocean", return_value=sea),
             patch.object(cf_mod, "detect_fish_shadows", return_value=[standing_fish]),
-            patch.object(cf_mod, "has_fishing_social_popup", return_value=False),
+            patch.object(cf_mod, "has_fishing_blocking_popup_cue", return_value=False),
             patch.object(
                 cf_mod,
                 "run_reel_loop",

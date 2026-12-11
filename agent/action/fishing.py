@@ -55,7 +55,7 @@ from fishing_stop import (
     parse_fishing_stop_policy,
 )
 from fishing_vision import (
-    BAG_FULL_KEYWORDS,
+    MULTIPLAYER_VITALITY_EXHAUSTED_KEYWORDS,
     BiteHit,
     CATCH_TOAST_ROI,
     CENTER_TOAST_ROI,
@@ -63,16 +63,14 @@ from fishing_vision import (
     FishingVision,
     MAX_EAT_ATTEMPTS,
     NO_STAMINA_KEYWORDS,
-    REJECT_CAST_KEYWORDS,
     dismiss_fishing_blocking_popup,
-    has_fishing_social_popup,
+    has_fishing_blocking_popup_cue,
     ensure_fishing_rod_equipped,
     extract_catch_name,
     format_harvest_summary,
     inspect_catch_toast_rarity,
     is_cast_line_active,
     is_idle_hud,
-    is_line_snap_after_reel,
     make_idle_hud_ready_fn,
     make_pre_eat_ready_fn,
     finish_catch_dialogue,
@@ -259,6 +257,7 @@ class FishingAction(CustomAction):
         )
         max_loop_guards = max_casts * 2 + 8
         loop_steps = 0
+        post_eat_hunger_grace_until = -1e9
 
         def _summary(ending: str) -> str:
             reason_tag = "" if ending == "已停止" else format_stop_reason_tag(stop_reason)
@@ -310,9 +309,9 @@ class FishingAction(CustomAction):
                             return False
                     continue
 
-                if runtime.find_text(BAG_FULL_KEYWORDS, roi=CENTER_TOAST_ROI, frame=pre_frame, ignore_case=True) is not None:
-                    stop_reason = "背包已满或钓具异常"
-                    runtime.log("检测到背包已满或钓具状态提示，自动钓鱼安全停止。")
+                if runtime.find_text(MULTIPLAYER_VITALITY_EXHAUSTED_KEYWORDS, roi=CENTER_TOAST_ROI, frame=pre_frame, ignore_case=True) is not None:
+                    stop_reason = "联机生机值已耗尽"
+                    runtime.log("检测到「联机生机值已耗尽」，自动钓鱼安全停止。")
                     break
 
                 # Dismiss any lingering catch/dialogue bubble or overeat confirmation choice before casting.
@@ -324,14 +323,14 @@ class FishingAction(CustomAction):
                         runtime.press_key("skip", post_delay=0.5)
                         pre_frame = runtime.capture()
 
-                # Clear daily-reset monthly card / item-reward / friend-summary / overeat modals blocking the HUD.
+                # Clear daily-reset monthly card / item-reward / friend-summary / overeat / guide modals blocking the HUD.
                 if (
                     (
                         (vision.tool_tab_ready or vision.rod_action_ready)
                         and not is_idle_hud(vision, pre_frame)
                         and not is_cast_line_active(vision, pre_frame)
                     )
-                    or has_fishing_social_popup(pre_frame)
+                    or has_fishing_blocking_popup_cue(pre_frame)
                 ):
                     cleared, refreshed = dismiss_fishing_blocking_popup(runtime, pre_frame)
                     if cleared and refreshed is not None:
@@ -355,7 +354,7 @@ class FishingAction(CustomAction):
                             pre_frame = runtime.capture()
 
                 # Pre-cast zero-hunger check via FoodVision: auto-eat if configured, else stop safely.
-                if food_vision.ready:
+                if food_vision.ready and task_time.monotonic() >= post_eat_hunger_grace_until:
                     food_st = food_vision.inspect(pre_frame)
                     if food_st.hud_visible and food_st.hunger_zero:
                         if not auto_eat:
@@ -378,6 +377,7 @@ class FishingAction(CustomAction):
                             if after_eat is not None:
                                 pre_frame = after_eat
                             if ate_ok:
+                                post_eat_hunger_grace_until = task_time.monotonic() + 5.0
                                 if eaten_now > 0:
                                     eats += eaten_now
                                     runtime.log(f"检测到饥饿值为 0，已自动按 Z 吃食物（累计 {eats} 次）。", detail=True)
@@ -599,9 +599,6 @@ class FishingAction(CustomAction):
                         continue
 
                     if not cast_confirmed:
-                        if runtime.find_text(REJECT_CAST_KEYWORDS, roi=CENTER_TOAST_ROI, frame=check_frame, ignore_case=True) is not None:
-                            runtime.log("当前位置离水面太远或无法抛竿，请靠近水边面向水面后再试。")
-                            break
                         _flush_cast_samples("cast_unconfirmed")
                         casts += 1
                         cast_cancels += 1
@@ -666,10 +663,10 @@ class FishingAction(CustomAction):
 
                     if (now_b - last_popup_check_at) >= 1.2:
                         last_popup_check_at = now_b
-                        friend_hit = has_fishing_social_popup(frame)
+                        popup_hit = has_fishing_blocking_popup_cue(frame)
                         rod_occluded = False
                         if (
-                            not friend_hit
+                            not popup_hit
                             and getattr(vision, "rod_action_ready", False)
                             and not is_idle_hud(vision, frame)
                             and not is_cast_line_active(vision, frame)
@@ -678,14 +675,15 @@ class FishingAction(CustomAction):
                             rod_occluded = occluded_hud_streak >= 2
                         else:
                             occluded_hud_streak = 0
-                        if friend_hit or rod_occluded:
+                        if popup_hit or rod_occluded:
                             cleared, after_pop = dismiss_fishing_blocking_popup(runtime, frame)
+                            occluded_hud_streak = 0
                             if cleared:
                                 tab_return_streak = 0
-                                occluded_hud_streak = 0
                                 if after_pop is not None:
                                     frame = after_pop
                                 continue
+                            last_popup_check_at = now_b + 3.8
 
                     # If Tab stays visible after cast settled, line was retracted/cancelled.
                     if vision.tool_tab_ready and (now_b - bite_start) >= 1.8:
@@ -797,7 +795,6 @@ class FishingAction(CustomAction):
                 red_pauses = 0
                 dialogue_catch_frame = frame if early_dialogue else None
                 toast_catch_frames: tuple = ()
-                reel_toast_detected = False
                 if bite_hit is not None:
                     runtime.log(
                         f"第 {idx} 竿检测到咬钩图标（scale={bite_hit.scale:.2f}, cc={bite_hit.cc_score:.2f}, sq={bite_hit.sq_score:.2f}），按住左键收线。",
@@ -848,7 +845,6 @@ class FishingAction(CustomAction):
                     if reel_result.dialogue_frame is not None:
                         dialogue_catch_frame = reel_result.dialogue_frame
                     toast_catch_frames = reel_result.catch_toast_frames
-                    reel_toast_detected = bool(getattr(reel_result, "toast_detected", False))
 
                 if runtime.stopped or reel_outcome == "stopped":
                     stop_reason = "手动停止"
@@ -907,46 +903,41 @@ class FishingAction(CustomAction):
                         timeouts=bite_timeouts + reel_failures,
                     )
                 elif reel_outcome == "caught":
-                    if is_line_snap_after_reel(runtime, toast_detected=reel_toast_detected):
-                        _flush_cast_samples("snapped")
-                        reel_failures += 1
-                        runtime.log(f"第 {idx} 竿检测到断线/脱钩提示，不计入钓获条数。", detail=True)
-                    else:
-                        catches += 1
-                        if cast_is_gold:
-                            gold_catches += 1
-                        caught_radiant = False
-                        if record_harvest:
-                            if not toast_catch_frames:
-                                runtime.sleep(0.25)
-                            catch_info = self._record_catch_info(
-                                runtime,
-                                harvest_counts,
-                                toast_frames=toast_catch_frames,
-                                live_fallback=not bool(toast_catch_frames),
-                            )
-                            caught_name = catch_info.name
-                            caught_radiant = catch_info.is_radiant
-                        _flush_cast_samples(
-                            "caught",
-                            catch_name=caught_name,
-                            catch_rarity=catch_rarity,
-                            catch_badge_bgr=catch_badge_bgr,
+                    catches += 1
+                    if cast_is_gold:
+                        gold_catches += 1
+                    caught_radiant = False
+                    if record_harvest:
+                        if not toast_catch_frames:
+                            runtime.sleep(0.25)
+                        catch_info = self._record_catch_info(
+                            runtime,
+                            harvest_counts,
+                            toast_frames=toast_catch_frames,
+                            live_fallback=not bool(toast_catch_frames),
                         )
-                        name_tag = f"（{caught_name}）" if caught_name else ""
-                        radiant_tag = "【焕彩】" if caught_radiant else ""
-                        runtime.log(f"第 {idx} 竿成功收竿{name_tag}{radiant_tag}（红线控线 {red_pauses} 次）。", detail=True)
-                        stats_tracker.record_catch(
-                            caught_name,
-                            is_gold=cast_is_gold,
-                            rarity=catch_rarity,
-                            is_radiant=caught_radiant,
-                            is_new=False,
-                            red_pauses=red_pauses,
-                            casts=casts,
-                            eats=eats,
-                            timeouts=bite_timeouts + reel_failures,
-                        )
+                        caught_name = catch_info.name
+                        caught_radiant = catch_info.is_radiant
+                    _flush_cast_samples(
+                        "caught",
+                        catch_name=caught_name,
+                        catch_rarity=catch_rarity,
+                        catch_badge_bgr=catch_badge_bgr,
+                    )
+                    name_tag = f"（{caught_name}）" if caught_name else ""
+                    radiant_tag = "【焕彩】" if caught_radiant else ""
+                    runtime.log(f"第 {idx} 竿成功收竿{name_tag}{radiant_tag}（红线控线 {red_pauses} 次）。", detail=True)
+                    stats_tracker.record_catch(
+                        caught_name,
+                        is_gold=cast_is_gold,
+                        rarity=catch_rarity,
+                        is_radiant=caught_radiant,
+                        is_new=False,
+                        red_pauses=red_pauses,
+                        casts=casts,
+                        eats=eats,
+                        timeouts=bite_timeouts + reel_failures,
+                    )
                 elif reel_outcome == "focus_lost":
                     _flush_cast_samples(reel_outcome)
                     reel_failures += 1

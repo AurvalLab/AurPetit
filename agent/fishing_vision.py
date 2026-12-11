@@ -15,35 +15,21 @@ import re
 import cv2
 import numpy as np
 
-from daily.runtime import RESOURCE
+from daily.runtime import FULL_ROI, OCRHit, RESOURCE
 from fish_rarity import (
     ALL_KNOWN_FISH_NAMES,
+    CHINESE_FISH_ALIASES,
     ENGLISH_FISH_ALIASES,
+    FISH_SPECIES_CHARS,
     normalize_english_ocr_text,
     normalize_fish_lookup_name,
+    resolve_truncated_fish_name,
 )
 from game_view import scale_bottom_anchored_roi
 
 
-BAG_FULL_KEYWORDS = (
-    "背包已满", "背包空间不足", "背包满了", "鱼竿损坏", "工具耐久", "鱼饵不足", "没有鱼饵",
-    "backpack is full", "inventory is full", "bag is full", "not enough space in your backpack",
-    "fishing rod is broken", "out of bait",
-)
-NO_STAMINA_KEYWORDS = (
-    "没有力气", "无法使用工具", "食用食物", "体力不足", "饱食度不足",
-    "out of strength", "not enough strength",
-)
-REJECT_CAST_KEYWORDS = (
-    "离水面近一点", "无法钓鱼", "不可钓鱼", "不能钓鱼", "太远",
-    "bobber is out of position",
-)
-# The red-line warning says "about to snap". Match completed actions only.
-LINE_SNAP_KEYWORDS = (
-    "鱼线断了", "鱼线崩断", "断线", "鱼跑了", "逃走了", "脱钩",
-    "line has snapped", "line snapped", "line has broken", "line broke",
-    "fish got away", "fish escaped", "fish has escaped",
-)
+MULTIPLAYER_VITALITY_EXHAUSTED_KEYWORDS = ("联机生机值已耗尽",)
+NO_STAMINA_KEYWORDS = ("没有力气时无法使用工具", "out of strength")
 BLOCKING_OVERLAY_PROMPT_KEYWORDS = (
     "点击任意处领取奖励",
     "点击任意位置领取奖励",
@@ -108,6 +94,21 @@ PHONE_MENU_APP_KEYWORDS = (
     "小街角",
 )
 QUICK_FOOD_PANEL_KEYWORDS = ("力气耗尽时可依次食用",)
+# Feature-guide dialogs (e.g. 「什么是「印象灯塔」？」) end in a single safe acknowledgement pill.
+# Matched as a whole OCR line (never as a substring) so ordinary body text can never trigger it.
+GUIDE_CONFIRM_BUTTON_KEYWORDS = (
+    "学会了",
+    "知道了",
+    "我知道了",
+    "明白了",
+    "好的",
+    "gotit",
+)
+# Any of these next to an acknowledgement pill means the dialog is not a read-only guide.
+GUIDE_CONFIRM_FORBID_KEYWORDS = (
+    "购买", "续费", "充值", "支付", "前往", "退出游戏", "确定退出",
+    "取消", "消耗", "分解", "删除", "放弃",
+)
 
 CENTER_TOAST_ROI = (260, 110, 760, 250)
 BLOCKING_PROMPT_ROI = (300, 540, 680, 175)
@@ -120,6 +121,9 @@ FRIEND_SUMMARY_CLOSE_POINT = (1062, 123)
 FRIENDSHIP_STARS_ROI = (530, 120, 220, 136)
 FRIENDSHIP_TITLE_ROI = (386, 309, 508, 104)
 FRIENDSHIP_PROMPT_ROI = (365, 550, 550, 148)
+# Centered feature-guide acknowledgement pill (1280x720): measured at x 535..746, y 565..615.
+GUIDE_CONFIRM_ROI = (440, 500, 400, 160)
+GUIDE_CONFIRM_BUTTON_POINT = (640, 590)
 # Left-side item gain toast (1280x720 verified on real catch recordings):
 # Circular fish icon sits at x=22..62, y=390..432; bold white fish name starts at x≈69, y≈400.
 # Long English names extend farther right than the original Chinese crop.
@@ -136,13 +140,21 @@ MAX_EAT_ATTEMPTS = 2
 _BRACKET_NAME_RE = re.compile(r"[「『【《]([^」』】》\s]{2,12})[」』】》]")
 _LEADING_PREFIX_RE = re.compile(r"^(?:恭喜)?(?:获得了?|钓到了?|钓上了?|捕获了?|[+＋]\s*\d+)\s*")
 _TRAILING_QTY_RE = re.compile(r"\s*(?:[xX×*＋+]\s*\d+|\d+\s*[条尾个只份])+$")
-_RADIANT_SUFFIX_RE = re.compile(r"(?:的?焕彩个体|[（(\[【·•\s]+焕彩[）)\]】]?|焕彩$).*$")
+_RADIANT_SUFFIX_RE = re.compile(r"(?:的?焕彩个体|[（(\[【·•\s]+焕彩[）)\]】]?|的?焕彩$).*$")
+_SENTENCE_END_RE = re.compile(r"[。！？!][\"'”’」』】》）)]*$")
+_CATCH_CLAUSE_CUE_RE = re.compile(r"(?:第一次钓到了|钓到了|钓上了|捕获了|竟然是少见的|是少见的|上钩了|……是)")
 _DIALOGUE_TAIL_NAME_RE = re.compile(
-    r"(?:第一次钓到了|钓到了|钓上了|捕获了|竟然是少见的|是少见的|……是)[^。！？!\n]{0,32}?(?:的|是)([\u4e00-\u9fff]{2,10})(?:[。！？!\s]|$)"
+    r"(?:第一次钓到了|钓到了|钓上了|捕获了|竟然是少见的|是少见的|……是)[^。！？!\n]{0,32}(?:的|是)([\u4e00-\u9fff]{2,10})[。！？!]"
+)
+_DIALOGUE_TAIL_NAME_RADIANT_RE = re.compile(
+    r"(?:第一次钓到了|钓到了|钓上了|捕获了|竟然是少见的|是少见的|……是)[^。！？!\n]{0,32}(?:的|是)([\u4e00-\u9fff]{2,10})$"
 )
 _NON_NAME_CHARS_RE = re.compile(r"[^\u4e00-\u9fffA-Za-z0-9·•\-]")
 _CJK_RE = re.compile(r"[\u4e00-\u9fff]")
 _RADIANT_KEYWORDS = ("焕彩个体", "焕发了新光彩", "焕彩")
+_SAFE_LONG_CHINESE_ALIASES: dict[str, str] = {
+    alias: target for alias, target in CHINESE_FISH_ALIASES.items() if len(alias) >= 3
+}
 _ENGLISH_NAMES_PATTERN = "|".join(
     re.escape(name) for name in sorted(ENGLISH_FISH_ALIASES, key=len, reverse=True)
 )
@@ -223,10 +235,42 @@ def is_radiant_catch_text(texts: Iterable[str]) -> bool:
     return any(_ENGLISH_RADIANT_LABEL_RE.search(_TRAILING_QTY_RE.sub("", line)) for line in lines)
 
 
+def _is_known_fish_name(name: str | None) -> bool:
+    return bool(name) and normalize_fish_lookup_name(name) in ALL_KNOWN_FISH_NAMES
+
+
+def _pick_better_catch_name(current: str | None, candidate: str | None) -> str | None:
+    """Prefer a known catalog species over an unverified fallback across pages/frames."""
+    if not candidate:
+        return current
+    if not current:
+        return candidate
+    if _is_known_fish_name(candidate) and not _is_known_fish_name(current):
+        return candidate
+    return current
+
+
+def _match_known_fish_at_tail(text: str) -> str | None:
+    """Match an official fish name (or Chinese/OCR/zh-TW alias) anchored at the tail of `text`."""
+    body = text.rstrip("。！？!…，,、 \t\r\n\"'”’」』】》）)")
+    if len(body) < 2:
+        return None
+    max_len = min(10, len(body))
+    for length in range(max_len, 1, -1):
+        norm = normalize_fish_lookup_name(body[-length:])
+        if norm in ALL_KNOWN_FISH_NAMES:
+            return norm
+    return None
+
+
 def _match_known_fish_in_text(text: str, *, prefer_rightmost: bool = True) -> str | None:
     """Match an official 《星布谷地》 fish name inside `text` (rightmost & longest wins)."""
     if not text:
         return None
+    if prefer_rightmost:
+        tail_hit = _match_known_fish_at_tail(text)
+        if tail_hit is not None:
+            return tail_hit
     normalized = normalize_fish_lookup_name(text) if len(text) <= 12 else text
     if normalized in ALL_KNOWN_FISH_NAMES:
         return normalized
@@ -239,10 +283,23 @@ def _match_known_fish_in_text(text: str, *, prefer_rightmost: bool = True) -> st
         score = (end_pos, len(candidate), candidate) if prefer_rightmost else (len(candidate), -pos, candidate)
         if best is None or score > best:
             best = score
+    for alias, target in _SAFE_LONG_CHINESE_ALIASES.items():
+        pos = text.rfind(alias) if prefer_rightmost else text.find(alias)
+        if pos < 0:
+            continue
+        end_pos = pos + len(alias)
+        score = (end_pos, len(alias), target) if prefer_rightmost else (len(alias), -pos, target)
+        if best is None or score > best:
+            best = score
     return best[2] if best is not None else None
 
 
-def extract_catch_info(texts: Iterable[str], *, dialogue_only: bool = False) -> CatchOcrResult:
+def extract_catch_info(
+    texts: Iterable[str],
+    *,
+    dialogue_only: bool = False,
+    observed_rarity: str | None = None,
+) -> CatchOcrResult:
     """Extract fish species name and radiant (`焕彩`) flag from dialogue or toast OCR lines."""
     lines = [t.strip() for t in texts if isinstance(t, str) and t.strip()]
     if not lines:
@@ -252,55 +309,89 @@ def extract_catch_info(texts: Iterable[str], *, dialogue_only: bool = False) -> 
     joined = "".join(lines)
     joined_spaced = " ".join(lines)
 
-    # Strip trailing radiant phrase so the fish species name sits directly at the tail.
-    core = _RADIANT_SUFFIX_RE.sub("", joined)
-
     if dialogue_only:
         english_match = _ENGLISH_CATCH_NAME_RE.search(normalize_english_ocr_text(joined_spaced))
         if english_match:
             return CatchOcrResult(ENGLISH_FISH_ALIASES[english_match["name"]], is_radiant)
 
-        # 1. Exact catalog match on real 《星布谷地》 catch dialogues (handles descriptive modifiers
-        #    like "第一次钓到了和海里的鲷鱼有点像的罗非鱼" and "……草鱼的焕彩个体").
-        has_catch_cue = any(
-            cue in joined
-            for cue in ("钓到了", "钓上了", "捕获了", "上钩了", "焕发了新光彩", "焕彩个体", "少见的")
-        )
-        if has_catch_cue or is_radiant:
-            known = _match_known_fish_in_text(core, prefer_rightmost=True)
-            if known:
-                return CatchOcrResult(name=known, is_radiant=is_radiant)
+        compact_joined = "".join(joined.split()).replace("煥", "焕").replace("發", "发")
+        has_radiant_suffix = _RADIANT_SUFFIX_RE.search(compact_joined) is not None
+        core = _RADIANT_SUFFIX_RE.sub("", compact_joined)
 
-        # 2. Bracketed fallback (e.g. 「红鲤鱼」).
+        cue_matches = list(_CATCH_CLAUSE_CUE_RE.finditer(compact_joined))
+        catch_clause_raw = compact_joined[cue_matches[-1].start() :] if cue_matches else compact_joined
+        catch_clause_core = _RADIANT_SUFFIX_RE.sub("", catch_clause_raw)
+        has_terminal_punct = bool(_SENTENCE_END_RE.search(catch_clause_raw))
+        clause_complete = has_radiant_suffix or has_terminal_punct
+
+        # 1. Bracketed fallback (explicitly delimited, e.g. 「红鲤鱼」).
         bracket_match = _BRACKET_NAME_RE.search(joined_spaced)
         if bracket_match:
             candidate = _NON_NAME_CHARS_RE.sub("", bracket_match.group(1))
             if 2 <= len(candidate) <= 10 and _CJK_RE.search(candidate):
                 if not any(bad in candidate for bad in _HARVEST_IGNORE_SUBSTRINGS):
-                    return CatchOcrResult(name=candidate, is_radiant=is_radiant)
+                    return CatchOcrResult(name=normalize_fish_lookup_name(candidate), is_radiant=is_radiant)
 
-        # 3. Future-species clause-tail fallback for descriptive sentences not yet in static catalog.
-        tail_match = _DIALOGUE_TAIL_NAME_RE.search(core)
+        # Mid-typing radiant dialogues already show line 1 ("焕发了新光彩！") while line 2 is still
+        # revealing descriptive modifiers ("钓到了难得一见的" / "钓到了会发生" / "钓到了尾巴亮黄色的蓝唐").
+        # Wait until the radiant suffix or terminal punctuation appears rather than misreading the prefix.
+        if is_radiant and not clause_complete:
+            return CatchOcrResult(name=None, is_radiant=True)
+
+        # 2. Exact catalog match on real 《星布谷地》 catch dialogues (handles descriptive modifiers
+        #    like "第一次钓到了和海里的鲷鱼有点像的罗非鱼" and "……草鱼的焕彩个体").
+        has_catch_cue = bool(cue_matches) or has_radiant_suffix
+        if has_catch_cue:
+            tail_known = _match_known_fish_at_tail(catch_clause_core)
+            if tail_known:
+                return CatchOcrResult(name=tail_known, is_radiant=is_radiant)
+            if clause_complete:
+                known = _match_known_fish_in_text(catch_clause_core, prefer_rightmost=True)
+                if known:
+                    return CatchOcrResult(name=known, is_radiant=is_radiant)
+
+        if not clause_complete:
+            return CatchOcrResult(name=None, is_radiant=is_radiant)
+
+        # 3. Future-species clause-tail fallback for complete descriptive sentences not yet in catalog.
+        tail_pattern = _DIALOGUE_TAIL_NAME_RADIANT_RE if has_radiant_suffix else _DIALOGUE_TAIL_NAME_RE
+        tail_source = core if has_radiant_suffix else compact_joined
+        tail_match = tail_pattern.search(tail_source)
         if tail_match:
             candidate = _NON_NAME_CHARS_RE.sub("", tail_match.group(1))
-            if 2 <= len(candidate) <= 10 and _CJK_RE.search(candidate):
-                if not any(bad in candidate for bad in _HARVEST_IGNORE_SUBSTRINGS):
-                    return CatchOcrResult(name=candidate, is_radiant=is_radiant)
+            if (
+                2 <= len(candidate) <= 10
+                and _CJK_RE.search(candidate)
+                and "的" not in candidate
+                and "是" not in candidate
+                and not any(bad in candidate for bad in _HARVEST_IGNORE_SUBSTRINGS)
+            ):
+                return CatchOcrResult(name=normalize_fish_lookup_name(candidate), is_radiant=is_radiant)
 
-        # 4. Short prefix-stripped fallback.
+        # 4. Short prefix-stripped fallback for complete bare catch sentences without "的/是".
         for raw in lines:
-            if _LEADING_PREFIX_RE.search(raw) is None:
+            compact_raw = "".join(raw.split()).replace("煥", "焕").replace("發", "发")
+            if _LEADING_PREFIX_RE.search(compact_raw) is None:
                 continue
-            cleaned = _RADIANT_SUFFIX_RE.sub("", raw)
+            line_has_radiant_suffix = _RADIANT_SUFFIX_RE.search(compact_raw) is not None
+            if not (line_has_radiant_suffix or _SENTENCE_END_RE.search(compact_raw)):
+                continue
+            cleaned = _RADIANT_SUFFIX_RE.sub("", compact_raw)
             cleaned = _LEADING_PREFIX_RE.sub("", cleaned)
             cleaned = _TRAILING_QTY_RE.sub("", cleaned)
             cleaned = _NON_NAME_CHARS_RE.sub("", cleaned)
-            if 2 <= len(cleaned) <= 10 and _CJK_RE.search(cleaned):
-                if not any(bad in cleaned for bad in _HARVEST_IGNORE_SUBSTRINGS):
-                    return CatchOcrResult(name=cleaned, is_radiant=is_radiant)
+            if (
+                2 <= len(cleaned) <= 10
+                and _CJK_RE.search(cleaned)
+                and "的" not in cleaned
+                and "是" not in cleaned
+                and not any(bad in cleaned for bad in _HARVEST_IGNORE_SUBSTRINGS)
+            ):
+                return CatchOcrResult(name=normalize_fish_lookup_name(cleaned), is_radiant=is_radiant)
         return CatchOcrResult(name=None, is_radiant=is_radiant)
 
-    # Match known fish across all toast lines before considering unknown Chinese names.
+    # Non-dialogue (left-side gain toast):
+    # 1. Exact catalog & alias match across all toast lines (Chinese, zh-TW, English, OCR/wiki aliases).
     cleaned_lines: list[tuple[str, str]] = []
     for raw in lines:
         cleaned = _RADIANT_SUFFIX_RE.sub("", raw)
@@ -319,21 +410,39 @@ def extract_catch_info(texts: Iterable[str], *, dialogue_only: bool = False) -> 
                 return CatchOcrResult(name=name, is_radiant=is_radiant)
             cleaned_lines.append((raw, compact))
 
+    # 2. Unique truncated catalog match for left/right-clipped toast OCR (e.g. 口鱼 -> 马口鱼, 衫鱼 -> 红衫鱼).
+    for raw, cleaned in cleaned_lines:
+        if "%" in raw or "％" in raw or any(ch.isdigit() for ch in cleaned):
+            continue
+        if any(bad in cleaned for bad in _HARVEST_IGNORE_SUBSTRINGS):
+            continue
+        resolved = resolve_truncated_fish_name(cleaned, observed_rarity=observed_rarity)
+        if resolved is not None:
+            return CatchOcrResult(name=resolved, is_radiant=is_radiant)
+
+    # 3. Bracketed name fallback (explicitly delimited).
     bracket_match = _BRACKET_NAME_RE.search(joined_spaced)
     if bracket_match:
         candidate = _NON_NAME_CHARS_RE.sub("", bracket_match.group(1))
         if 2 <= len(candidate) <= 10 and _CJK_RE.search(candidate):
             if not any(bad in candidate for bad in _HARVEST_IGNORE_SUBSTRINGS):
-                return CatchOcrResult(name=candidate, is_radiant=is_radiant)
+                return CatchOcrResult(name=normalize_fish_lookup_name(candidate), is_radiant=is_radiant)
 
+    # 4. Future unlisted aquatic species with explicit quantity suffix (e.g. "花鳉 ×1"),
+    #    matching the English catalog-gated policy so stray player/HUD labels ("怪猫柒柒", "睡小觉")
+    #    without catalog membership are rejected instead of polluting harvest stats.
     for raw, cleaned in cleaned_lines:
         if "%" in raw or "％" in raw or any(ch.isdigit() for ch in cleaned):
             continue
+        if _TRAILING_QTY_RE.search(raw) is None:
+            continue
         if not (2 <= len(cleaned) <= 10) or not _CJK_RE.search(cleaned):
+            continue
+        if not any(ch in FISH_SPECIES_CHARS for ch in cleaned):
             continue
         if any(bad in cleaned for bad in _HARVEST_IGNORE_SUBSTRINGS):
             continue
-        return CatchOcrResult(name=cleaned, is_radiant=is_radiant)
+        return CatchOcrResult(name=normalize_fish_lookup_name(cleaned), is_radiant=is_radiant)
     return CatchOcrResult(name=None, is_radiant=is_radiant)
 
 
@@ -491,8 +600,36 @@ def filter_catch_ocr_hits(
     single_line: bool = True,
 ) -> list[str]:
     """Filter OCR hits by confidence and text-box geometry, rejecting full-ROI fallback noise."""
-    _, _, rw, rh = roi
-    accepted: list[tuple[tuple[float, int], str]] = []
+    rx, _, rw, rh = roi
+    if single_line:
+        accepted_single: list[tuple[float, str]] = []
+        for hit in hits:
+            text = getattr(hit, "text", None)
+            if not isinstance(text, str) or not text.strip():
+                continue
+            score = float(getattr(hit, "score", 1.0) or 0.0)
+            if score < min_score:
+                continue
+            box = getattr(hit, "box", None)
+            if isinstance(box, (tuple, list)) and len(box) == 4:
+                bx, _by, bw, bh = map(int, box)
+                # MaaFramework PaddleOCR returns box == full ROI when text detection finds nothing.
+                if abs(bw - rw) <= 4 and abs(bh - rh) <= 4 and bh >= 44:
+                    continue
+                if bh < 10 or bh > 46:
+                    continue
+                # Left-side gain toast text is anchored right beside the circular fish icon (x≈67..78);
+                # reject mid-screen player/world labels captured by the widened English toast ROI.
+                if rw >= 120 and bx > rx + 44:
+                    continue
+            accepted_single.append((score, text.strip()))
+        accepted_single.sort(key=lambda item: item[0], reverse=True)
+        return [text for _, text in accepted_single]
+
+    # Dialogue lines may wrap or split horizontally across color highlights (e.g. teal fish name
+    # + brown prose on the same line with 1-3px box jitter). Group into visual rows by vertical
+    # center, then sort left-to-right within each row.
+    accepted_dialogue: list[tuple[float, int, int, str]] = []
     for hit in hits:
         text = getattr(hit, "text", None)
         if not isinstance(text, str) or not text.strip():
@@ -501,19 +638,31 @@ def filter_catch_ocr_hits(
         if score < min_score:
             continue
         box = getattr(hit, "box", None)
-        bx, by = 0, 0
+        bx, by, bh = 0, 0, 24
         if isinstance(box, (tuple, list)) and len(box) == 4:
             bx, by, bw, bh = map(int, box)
-            # MaaFramework PaddleOCR returns box == full ROI when text detection finds nothing.
             if abs(bw - rw) <= 4 and abs(bh - rh) <= 4 and bh >= 44:
                 continue
-            if single_line and (bh < 10 or bh > 46):
+        cy = by + bh * 0.5
+        accepted_dialogue.append((cy, bx, max(bh, 12), text.strip()))
+
+    accepted_dialogue.sort(key=lambda item: (item[0], item[1]))
+    rows: list[list[tuple[float, int, int, str]]] = []
+    for item in accepted_dialogue:
+        cy, _bx, bh, _txt = item
+        if rows:
+            row_cy = sum(elem[0] for elem in rows[-1]) / len(rows[-1])
+            row_tol = max(14.0, 0.6 * min(bh, min(elem[2] for elem in rows[-1])))
+            if abs(cy - row_cy) <= row_tol:
+                rows[-1].append(item)
                 continue
-        # Dialogue may wrap a species name across lines. Keep the screen reading order.
-        order = (-score, 0) if single_line else (by, bx)
-        accepted.append((order, text.strip()))
-    accepted.sort(key=lambda item: item[0])
-    return [text for _, text in accepted]
+        rows.append([item])
+
+    ordered: list[str] = []
+    for row in rows:
+        row.sort(key=lambda elem: elem[1])
+        ordered.extend(elem[3] for elem in row)
+    return ordered
 
 
 def _read_catch_dialogue(runtime, frame: np.ndarray | None) -> CatchOcrResult:
@@ -541,14 +690,20 @@ def recognize_catch_info(
     live_fallback: bool = True,
 ) -> CatchOcrResult:
     """Recognize fish name & radiant (`焕彩`) flag from new-catch dialogue or buffered toast frames."""
-    info = _read_catch_dialogue(runtime, dialogue_frame)
-    if info.name:
-        return info
-    is_radiant = info.is_radiant
+    dialogue_info = _read_catch_dialogue(runtime, dialogue_frame)
+    best_name: str | None = dialogue_info.name
+    is_radiant = dialogue_info.is_radiant
+    if _is_known_fish_name(best_name):
+        return CatchOcrResult(name=best_name, is_radiant=is_radiant)
 
     for frame in toast_frames:
         if frame is None:
             continue
+        frame_rarity: str | None = None
+        if score_catch_toast_frame(frame) > 0.0:
+            rarity, _ = classify_catch_toast_rarity(frame)
+            if rarity in ("gold", "purple", "normal"):
+                frame_rarity = rarity
         t_hits = runtime.ocr(roi=CATCH_TOAST_ROI, frame=frame)
         t_texts = filter_catch_ocr_hits(
             t_hits,
@@ -556,10 +711,11 @@ def recognize_catch_info(
             min_score=CATCH_TOAST_MIN_OCR_SCORE,
             single_line=True,
         )
-        info = extract_catch_info(t_texts)
+        info = extract_catch_info(t_texts, observed_rarity=frame_rarity)
         is_radiant = is_radiant or info.is_radiant
-        if info.name:
-            return CatchOcrResult(name=info.name, is_radiant=is_radiant)
+        best_name = _pick_better_catch_name(best_name, info.name)
+        if _is_known_fish_name(best_name):
+            return CatchOcrResult(name=best_name, is_radiant=is_radiant)
 
     # Secondary check on wider stacked-toast ROI (top buffered frame only) in case a 2nd item
     # shifted the fish toast upward.
@@ -573,10 +729,11 @@ def recognize_catch_info(
         )
         info = extract_catch_info(s_texts)
         is_radiant = is_radiant or info.is_radiant
-        if info.name:
-            return CatchOcrResult(name=info.name, is_radiant=is_radiant)
+        best_name = _pick_better_catch_name(best_name, info.name)
+        if _is_known_fish_name(best_name):
+            return CatchOcrResult(name=best_name, is_radiant=is_radiant)
 
-    if live_fallback:
+    if live_fallback and best_name is None:
         live = runtime.capture()
         if live is not None:
             l_hits = runtime.ocr(roi=CATCH_TOAST_ROI, frame=live)
@@ -588,9 +745,76 @@ def recognize_catch_info(
             )
             info = extract_catch_info(l_texts)
             is_radiant = is_radiant or info.is_radiant
-            if info.name:
+            if _is_known_fish_name(info.name):
                 return CatchOcrResult(name=info.name, is_radiant=is_radiant)
-    return CatchOcrResult(name=None, is_radiant=is_radiant)
+    return CatchOcrResult(name=best_name, is_radiant=is_radiant)
+
+
+def _dialogue_text_changed(
+    prev_frame: np.ndarray | None,
+    curr_frame: np.ndarray | None,
+    vertical_scale: float = 1.0,
+) -> bool | None:
+    """Return True/False when comparing real dialogue ROI pixels, or None for non-image stubs."""
+    if (
+        prev_frame is None
+        or curr_frame is None
+        or getattr(prev_frame, "ndim", 0) != 3
+        or getattr(curr_frame, "ndim", 0) != 3
+        or prev_frame.shape != curr_frame.shape
+    ):
+        return None
+    x, y, w, h = scale_bottom_anchored_roi(DIALOGUE_TEXT_ROI, vertical_scale, pad_y=4)
+    fh, fw = curr_frame.shape[:2]
+    x0, y0 = max(0, x), max(0, y)
+    x1, y1 = min(fw, x + w), min(fh, y + h)
+    if x1 <= x0 or y1 <= y0:
+        return None
+    diff = np.abs(
+        prev_frame[y0:y1, x0:x1].astype(np.int16) - curr_frame[y0:y1, x0:x1].astype(np.int16)
+    )
+    return float((diff.max(axis=2) >= 18).mean()) >= 0.0004
+
+
+def wait_for_catch_dialogue_settle(
+    runtime,
+    detect_dialogue,
+    frame: np.ndarray | None,
+    hit=None,
+    *,
+    max_polls: int = 12,
+    poll_s: float = 0.18,
+) -> tuple[np.ndarray | None, object]:
+    """Wait until a catch/radiant dialogue finishes typewriter animation before OCRing it."""
+    if frame is None or not callable(detect_dialogue):
+        return frame, hit
+    if hit is None:
+        hit = detect_dialogue(frame)
+    v_scale = getattr(runtime, "capture_vertical_scale", 1.0)
+    stable_streak = 0
+    for poll_idx in range(max_polls):
+        if getattr(hit, "kind", None) != "typing" or getattr(runtime, "stopped", False):
+            break
+        runtime.sleep(poll_s)
+        newer = runtime.capture()
+        if newer is None:
+            continue
+        newer_hit = detect_dialogue(newer)
+        if newer_hit is None:
+            # Dialogue vanished while waiting (e.g. user dismissed it); keep the last bubble frame.
+            hit = None
+            break
+        changed = _dialogue_text_changed(frame, newer, vertical_scale=v_scale)
+        frame, hit = newer, newer_hit
+        if getattr(hit, "kind", None) != "typing":
+            break
+        if changed is False:
+            stable_streak += 1
+            if poll_idx >= 2 and stable_streak >= 3:
+                break
+        elif changed is True:
+            stable_streak = 0
+    return frame, hit
 
 
 def finish_catch_dialogue(
@@ -610,18 +834,12 @@ def finish_catch_dialogue(
     for _ in range(8):
         if runtime.stopped:
             break
-        # Wait briefly for the last words to render. In particular, 焕彩 is near the end.
-        for _ in range(4):
-            if getattr(hit, "kind", None) != "typing" or runtime.stopped:
-                break
-            runtime.sleep(0.18)
-            newer = runtime.capture()
-            if newer is not None:
-                frame, hit = newer, detect_dialogue(newer)
+        # Wait for two-line catch/radiant typewriter animation to finish (up to ~2.16s).
+        frame, hit = wait_for_catch_dialogue_settle(runtime, detect_dialogue, frame, hit)
         if runtime.stopped:
             break
         info = _read_catch_dialogue(runtime, frame)
-        name = name or info.name
+        name = _pick_better_catch_name(name, info.name)
         radiant |= info.is_radiant
 
         runtime.press_key("skip", post_delay=0.45)
@@ -638,9 +856,13 @@ def finish_catch_dialogue(
 
     if harvest_counts is None:
         return CatchOcrResult(is_radiant=radiant)
-    if name is None and not runtime.stopped:
-        fallback = recognize_catch_info(runtime, toast_frames=toast_frames)
-        name = fallback.name
+    if not runtime.stopped and (name is None or (toast_frames and not _is_known_fish_name(name))):
+        fallback = recognize_catch_info(
+            runtime,
+            toast_frames=toast_frames,
+            live_fallback=(name is None),
+        )
+        name = _pick_better_catch_name(name, fallback.name)
         radiant |= fallback.is_radiant
     if name:
         harvest_counts[name] += 1
@@ -697,7 +919,9 @@ def format_harvest_summary(
 # tolerance for ~21-25 px bordered-window titlebar/DPI capture offsets).
 BITE_SEARCH_ROI = (80, 40, 1120, 620)
 TOOL_TAB_ROI = (1160, 535, 110, 95)
-ROD_ACTION_ROI = (1104, 598, 90, 114)
+# Covers both bordered windowed (x~1127..1176) and fullscreen 16:9 (x~1157..1200) idle rod
+# positions without reaching the jump icon (x>=1218) or the shifted active cast rod (x~1203..1246).
+ROD_ACTION_ROI = (1104, 598, 108, 114)
 # While aiming (holding LMB) or with the line cast in water, jump & Tab hide and
 # the same white fishing-rod action silhouette shifts +70 px to the right (x: 1133 -> 1203).
 ROD_ACTION_ACTIVE_ROI = (1176, 598, 90, 114)
@@ -716,7 +940,9 @@ ASSIST_DIM_ROD_BITE_SQ_THRESHOLD = 0.92
 TOOL_TAB_CC_THRESHOLD = 0.75
 TOOL_TAB_SQ_THRESHOLD = 0.75
 ROD_ACTION_CC_THRESHOLD = 0.62
-FULLSCREEN_ROD_SCALES = (1.0, 0.95, 0.90, 0.85)
+ROD_ACTION_SCALES = (1.0, 0.95, 0.90, 0.85)
+FULLSCREEN_ROD_SCALES = ROD_ACTION_SCALES
+WHEEL_ROD_SCALES = (1.05, 1.0, 0.95, 0.90, 0.85)
 DIM_ROD_MIN_BRIGHTNESS = 170
 DIM_ROD_CC_THRESHOLD = 0.80
 WHEEL_ROD_CC_THRESHOLD = 0.62
@@ -912,6 +1138,7 @@ class FishingVision:
         self._tool_tab: np.ndarray | None = None
         self._rod_action_templates: list[np.ndarray] = []
         self._wheel_rod_mask: np.ndarray | None = None
+        self._wheel_rod_templates: list[np.ndarray] = []
         self._load_templates()
 
     def _load_bgr(self, filename: str) -> np.ndarray | None:
@@ -954,13 +1181,25 @@ class FishingVision:
         self._tool_tab = self._load_bgr("tool_tab.png")
         rod_action = self._load_gray("rod_action_icon.png")
         if rod_action is not None:
-            scales = FULLSCREEN_ROD_SCALES if self._fullscreen else (1.0,)
             self._rod_action_templates = [
                 rod_action if scale == 1.0 else
                 cv2.resize(rod_action, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
-                for scale in scales
+                for scale in ROD_ACTION_SCALES
             ]
-        self._wheel_rod_mask = self._load_gray("wheel_rod_icon.png")
+        wheel_rod = self._load_gray("wheel_rod_icon.png")
+        self._wheel_rod_mask = wheel_rod
+        if wheel_rod is not None:
+            self._wheel_rod_templates = [
+                wheel_rod if scale == 1.0 else
+                cv2.resize(
+                    wheel_rod,
+                    None,
+                    fx=scale,
+                    fy=scale,
+                    interpolation=cv2.INTER_AREA if scale < 1.0 else cv2.INTER_CUBIC,
+                )
+                for scale in WHEEL_ROD_SCALES
+            ]
 
     @property
     def bite_ready(self) -> bool:
@@ -1239,12 +1478,17 @@ class FishingVision:
 
     def find_wheel_rod_slot(self, frame: np.ndarray) -> tuple[int, int] | None:
         """Locate the fishing rod icon inside an open Tab radial tool wheel (1280x720)."""
-        if self._wheel_rod_mask is None:
-            return None
+        templates = self._wheel_rod_templates
+        if not templates:
+            if self._wheel_rod_mask is None:
+                return None
+            templates = [self._wheel_rod_mask]
         rx, ry, rw, rh = WHEEL_SEARCH_ROI
         crop = frame[ry : ry + rh, rx : rx + rw]
-        th, tw = self._wheel_rod_mask.shape[:2]
-        if crop.shape[0] < th or crop.shape[1] < tw:
+        if not crop.size:
+            return None
+        ch, cw = crop.shape[:2]
+        if not any(ch >= tpl.shape[0] and cw >= tpl.shape[1] for tpl in templates):
             return None
         hsv = cv2.cvtColor(crop, cv2.COLOR_BGR2HSV)
         bright_bg = (hsv[:, :, 2] >= 170).astype(np.uint8) * 255
@@ -1252,11 +1496,21 @@ class FishingVision:
         glyph_mask = ((hsv[:, :, 2] < 135) & (bright_dil > 0)).astype(np.uint8) * 255
         if int(np.count_nonzero(glyph_mask)) < 120:
             return None
-        res = cv2.matchTemplate(glyph_mask, self._wheel_rod_mask, cv2.TM_CCOEFF_NORMED)
-        _, max_val, _, max_loc = cv2.minMaxLoc(res)
-        if float(max_val) < WHEEL_ROD_CC_THRESHOLD:
+        best_val = -1.0
+        best_center: tuple[int, int] | None = None
+        for tpl in templates:
+            th, tw = tpl.shape[:2]
+            if ch < th or cw < tw:
+                continue
+            res = cv2.matchTemplate(glyph_mask, tpl, cv2.TM_CCOEFF_NORMED)
+            _, max_val, _, max_loc = cv2.minMaxLoc(res)
+            score = float(max_val)
+            if score > best_val:
+                best_val = score
+                best_center = (rx + int(max_loc[0]) + tw // 2, ry + int(max_loc[1]) + th // 2)
+        if best_center is None or best_val < WHEEL_ROD_CC_THRESHOLD:
             return None
-        return (rx + int(max_loc[0]) + tw // 2, ry + int(max_loc[1]) + th // 2)
+        return best_center
 
     @staticmethod
     def is_wheel_slot_highlighted(frame: np.ndarray, slot_xy: tuple[int, int]) -> bool:
@@ -1303,22 +1557,50 @@ class FishingVision:
         # configs; under Unity URP ACES Filmic + sunset grading, bright emissive danger red shifts
         # up to H=5..8 (V~250) while non-danger orange struggle states sit at H=13..20.
         # Tier 1 (vivid red, day/sunset/night):
-        # - High hue [166, 179]: cool/water-blended red; excludes purple Bazaar tiles (H<=162)
-        #   and dull dark wet shoreline sand borders (S<=95, V<=135).
+        # - High hue [166, 179]: cool/water-blended red; excludes dull dark wet shoreline sand
+        #   borders (S<=95, V<=135).
         # - Pure red [0, 2]: matches linear/sRGB and gamma-blended red core.
         # - Warm red [3, 8]: high saturation & brightness catches sunset ACES-skewed danger red
         #   while the two-sided continuous redness-ridge check rejects sunset sand gradients.
         # Tier 2 (bright AA pure red): catches thin 1.5-2px anti-aliased red lines over sunlit teal
         # water, white caustics, and surf foam where saturation dips to 75..110 while brightness stays high.
+        # Tier 3 (cool water-blended crimson/magenta): thin danger red lines alpha-blended over
+        # cyan-blue ocean water (especially at 720p low graphics without bloom, peak crimson at
+        # 1080p high, or cyan night/aurora water) retain blue from the water while depressing green,
+        # shifting hue into [146, 165]. Requiring S>=85, V>=165, and R-G>=50 keeps muted purple
+        # Bazaar bridge edges (H~155, S~78, V~160, R-G=49) strictly excluded.
         mask_high_vivid = cv2.inRange(hsv, np.array([166, 110, 140], dtype=np.uint8), np.array([179, 255, 255], dtype=np.uint8))
         mask_pure_vivid = cv2.inRange(hsv, np.array([0, 130, 150], dtype=np.uint8), np.array([2, 255, 255], dtype=np.uint8))
         mask_warm_vivid = cv2.inRange(hsv, np.array([3, 200, 210], dtype=np.uint8), np.array([8, 255, 255], dtype=np.uint8))
         mask_warm_aa = cv2.inRange(hsv, np.array([3, 135, 205], dtype=np.uint8), np.array([5, 255, 255], dtype=np.uint8))
         mask_high_aa = cv2.inRange(hsv, np.array([170, 75, 165], dtype=np.uint8), np.array([179, 255, 255], dtype=np.uint8))
         mask_pure_aa = cv2.inRange(hsv, np.array([0, 75, 180], dtype=np.uint8), np.array([2, 255, 255], dtype=np.uint8))
-        red_mask = cv2.bitwise_or(cv2.bitwise_or(mask_high_vivid, mask_pure_vivid), mask_warm_vivid)
-        red_mask = cv2.bitwise_or(red_mask, mask_warm_aa)
-        red_mask = cv2.bitwise_or(red_mask, cv2.bitwise_or(mask_high_aa, mask_pure_aa))
+        mask_cool_hsv = cv2.inRange(hsv, np.array([146, 85, 165], dtype=np.uint8), np.array([165, 255, 255], dtype=np.uint8))
+        raw_core_mask = cv2.bitwise_or(cv2.bitwise_or(mask_high_vivid, mask_pure_vivid), mask_warm_vivid)
+        raw_core_mask = cv2.bitwise_or(raw_core_mask, mask_warm_aa)
+        raw_core_mask = cv2.bitwise_or(raw_core_mask, cv2.bitwise_or(mask_high_aa, mask_pure_aa))
+
+        if int(cv2.countNonZero(cv2.bitwise_or(raw_core_mask, mask_cool_hsv))) < 45:
+            return None
+
+        # Continuous redness map R - max(G, B): a glowing 1D fishing line forms a sharp two-sided
+        # ridge above BOTH perpendicular flanks, whereas large solid pink/red surfaces (sunset pink
+        # beach, dusk reflections, red outfits) and smooth sand gradients have near-zero local
+        # top-hat contrast. Filtering solid 2D blobs before HoughLinesP prevents hundreds of long
+        # interior chords on sunset pink sand from starving the real fishing line out of candidates.
+        b_ch = roi[:, :, 0].astype(np.int16)
+        g_ch = roi[:, :, 1].astype(np.int16)
+        r_ch = roi[:, :, 2].astype(np.int16)
+        mask_cool_crimson = cv2.bitwise_and(mask_cool_hsv, ((r_ch - g_ch) >= 50).astype(np.uint8) * 255)
+        raw_red_mask = cv2.bitwise_or(raw_core_mask, mask_cool_crimson)
+        if int(cv2.countNonZero(raw_red_mask)) < 45:
+            return None
+
+        redness = r_ch - np.maximum(g_ch, b_ch)
+        redness_u8 = np.clip(redness + 128, 0, 255).astype(np.uint8)
+        tophat_kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (11, 11))
+        red_tophat = cv2.morphologyEx(redness_u8, cv2.MORPH_TOPHAT, tophat_kernel)
+        red_mask = cv2.bitwise_and(raw_red_mask, (red_tophat >= 28).astype(np.uint8) * 255)
 
         if int(cv2.countNonZero(red_mask)) < 45:
             return None
@@ -1345,20 +1627,12 @@ class FishingVision:
             reverse=True,
         )
         ignored = tuple(ignore_segments) if ignore_segments else ()
-
-        # Continuous redness map R - max(G, B): a glowing 1D fishing line forms a sharp two-sided
-        # ridge above BOTH perpendicular flanks, whereas smooth sunset sand isocontours and step
-        # edges (shorelines, bridges, lanterns) have near-zero contrast on at least one side.
-        b_ch = roi[:, :, 0].astype(np.int16)
-        g_ch = roi[:, :, 1].astype(np.int16)
-        r_ch = roi[:, :, 2].astype(np.int16)
-        redness = r_ch - np.maximum(g_ch, b_ch)
         ys: np.ndarray | None = None
         xs: np.ndarray | None = None
         checked = 0
 
         for best_len, (x1, y1, x2, y2) in candidates:
-            if best_len < 62.0 or checked >= 8:
+            if best_len < 62.0 or checked >= 12:
                 break
             global_seg = (rx + x1, ry + y1, rx + x2, ry + y2)
             if ignored and any(_segments_match_static_bg(global_seg, bg) for bg in ignored):
@@ -1583,7 +1857,7 @@ def make_pre_eat_ready_fn(
             return False
         if check_call_popup and (
             detect_incoming_call_popup(frame) is not None
-            or has_fishing_social_popup(frame)
+            or has_fishing_blocking_popup_cue(frame)
         ):
             return False
         if has_dialogue and detect_dialogue(frame) is not None:
@@ -1755,20 +2029,20 @@ def run_reel_loop(
     """Shared reeling state machine for all fishing modes and resident assist.
 
     Grounded in 《星布谷地》's exact drag/snap rules across all 7 sea-fish struggle profiles:
-    - Safe (white/yellow/orange) phases: 100% continuous left-mouse hold regardless of fight
-      duration or prior red events (theoretical max speed; never pulses while line is not red).
+    - Safe (white/yellow/orange) phases: 100% continuous left-mouse hold (theoretical max speed).
     - Red danger phase: continuous input snaps at 0.80s, ANY single non-input render frame resets
       the snap timer to 0.0s and unlocks state exit once duration elapses, while pulling during
       red always slows fish escape (or even reels easy fish in). Therefore:
         1. On red entry (if held >= 80ms): immediately release for a crisp `red_release_s` (45ms,
            spanning >=1 frame at 30 FPS and >=2 frames at 60 FPS) to flush the snap timer.
-        2. While red persists: hold up to `red_hold_s` (~340ms) while continuing to capture
-           frames every ~50ms for instant catch/dialogue detection, then flush 45ms.
+        2. While red persists: hold up to `red_hold_s` (160ms, ~78% duty cycle) while continuing
+           to capture frames every ~50ms for instant catch/dialogue detection, then flush 45ms.
         3. On red clear: resume continuous hold immediately with zero dead-release wait.
-    - HDR red-blind failsafe: enabled automatically ONLY when Windows HDR is active without
-      GPU tonemapping (or `hdr_guard=True`), inserting a brief 45ms micro-release every 480ms
-      when HDR washes out HSV red detection. Normal SDR / tonemapped sessions keep 100% pure
-      continuous hold whenever no red line is present.
+    - HDR red-blind failsafe: enabled automatically ONLY when Windows HDR is active (or
+      `hdr_guard=True`), inserting a brief 45ms micro-release every 480ms (~91% duty cycle)
+      when HDR washes out HSV red detection. Normal SDR sessions keep 100% pure continuous
+      hold whenever no red line is present, so non-struggle fish never suffer unnecessary
+      releases or post-catch recasts.
     - Anti-recast guards: never re-press LMB after a micro-release if the idle HUD (`Tab` or idle
       rod icon) or catch dialogue has returned, and immediately abort if a cast-aiming reticle
       appears during a non-red hold.
@@ -1802,12 +2076,9 @@ def run_reel_loop(
     red_clear_streak = 0
     red_events = 0
     last_red_seen_at = -1e9
-    last_popup_check_at = -1e9
-    social_popup_cooldown_until = 0.0
-    rod_occluded_cooldown_until = 0.0
+    next_popup_check_at = -1e9
     last_net_check_at = -1e9
     last_reticle_guard_at = -1e9
-    hidden_hud_popup_streak = 0
     used_background = False
     hold_started_at: float | None = None
     capture_ema_s = 0.0
@@ -1963,6 +2234,7 @@ def run_reel_loop(
                 outcome = "focus_lost"
                 break
 
+            loop_start = now_fn()
             frame = _timed_capture()
             if frame is None:
                 if sleep_fn(0.05) is False:
@@ -2037,46 +2309,27 @@ def run_reel_loop(
                 else:
                     tab_visible_streak = 0
 
-            # Priority 2.5: Blocking modal (social overlay or 06:00 monthly card) occluding the water & HUD.
+            # Priority 2.5: Blocking social/guide modal occluding the water during reeling.
+            # Note: the game hides both the idle Tab badge and active cast-rod icon during
+            # side-view reeling, so HUD absence must NEVER be treated as popup occlusion here.
             if (
                 dismiss_blocking_popup is not None
                 and elapsed >= 0.60
-                and (now - last_popup_check_at) >= 1.0
+                and now >= next_popup_check_at
             ):
-                last_popup_check_at = now
-                friend_modal = (now >= social_popup_cooldown_until) and has_fishing_social_popup(frame)
-                rod_occluded = False
-                if (
-                    not friend_modal
-                    and now >= rod_occluded_cooldown_until
-                    and elapsed >= 4.0
-                    and not red_active
-                    and not toast_scored
-                    and getattr(vision, "rod_action_ready", False)
-                    and not _is_idle_hud(vision, frame)
-                    and not is_cast_line_active(vision, frame)
-                ):
-                    hidden_hud_popup_streak += 1
-                    rod_occluded = hidden_hud_popup_streak >= 2
-                else:
-                    hidden_hud_popup_streak = 0
-                if friend_modal or rod_occluded:
+                next_popup_check_at = now + 1.0
+                if has_fishing_blocking_popup_cue(frame):
                     _hold(False)
                     if dismiss_blocking_popup(frame):
                         tab_visible_streak = 0
-                        hidden_hud_popup_streak = 0
-                        social_popup_cooldown_until = 0.0
-                        rod_occluded_cooldown_until = 0.0
                         red_active = False
                         red_entry_streak = 0
                         red_clear_streak = 0
                         line_lock.reset()
+                        next_popup_check_at = now_fn() + 1.0
                         continue
-                    if friend_modal:
-                        social_popup_cooldown_until = now + 8.0
-                    if rod_occluded:
-                        hidden_hud_popup_streak = 0
-                        rod_occluded_cooldown_until = now + 8.0
+                    # Visual cue did not match a dismissible popup: back off and resume reeling immediately.
+                    next_popup_check_at = now_fn() + 5.0
                     if not _can_drive() or not _hold(True):
                         outcome = "focus_lost"
                         break
@@ -2194,10 +2447,8 @@ def run_reel_loop(
                     line_lock.reset()
 
                 if use_hdr_heartbeat:
-                    hb_limit = eff_hb_hold
-                    hb_release = eff_hb_release
                     held_s = (now - hold_started_at) if hold_started_at is not None else 0.0
-                    if held_s >= hb_limit:
+                    if held_s >= eff_hb_hold:
                         # A cast-aiming reticle never exists while reeling a hooked fish; if one
                         # is visible while LMB is held, we accidentally started aiming from idle
                         # -> release and exit immediately instead of looping cast/retract.
@@ -2205,7 +2456,7 @@ def run_reel_loop(
                             _hold(False)
                             outcome = "caught"
                             break
-                        if not _flush_and_rehold(hb_release):
+                        if not _flush_and_rehold(eff_hb_release):
                             break
                         if sleep_fn(0.05) is False:
                             outcome = "stopped"
@@ -2214,8 +2465,10 @@ def run_reel_loop(
                     if not _hold(True):
                         outcome = "focus_lost"
                         break
-                    wait_s = min(0.055, max(0.015, hb_limit - held_s))
-                    if sleep_fn(wait_s) is False:
+                    iter_s = max(0.0, now_fn() - loop_start)
+                    wait_s = min(0.055, max(0.015, eff_hb_hold - held_s))
+                    adaptive_wait_s = max(0.005, wait_s - iter_s)
+                    if sleep_fn(adaptive_wait_s) is False:
                         outcome = "stopped"
                         break
                 else:
@@ -2232,7 +2485,9 @@ def run_reel_loop(
                             _hold(False)
                             outcome = "caught"
                             break
-                    if sleep_fn(0.055) is False:
+                    iter_s = max(0.0, now_fn() - loop_start)
+                    adaptive_wait_s = max(0.005, 0.055 - iter_s)
+                    if sleep_fn(adaptive_wait_s) is False:
                         outcome = "stopped"
                         break
     finally:
@@ -2246,14 +2501,6 @@ def run_reel_loop(
         catch_toast_frames=_select_toast_frames(now_fn()) if outcome in ("caught", "new_catch") else (),
         toast_detected=bool(toast_scored),
     )
-
-
-def is_line_snap_after_reel(runtime, *, toast_detected: bool) -> bool:
-    """Check center toast for line-snap/escape prompts when no real fish toast was seen."""
-    if toast_detected or not callable(getattr(runtime, "find_text", None)):
-        return False
-    snap_frame = runtime.capture()
-    return runtime.find_text(LINE_SNAP_KEYWORDS, roi=CENTER_TOAST_ROI, frame=snap_frame, ignore_case=True) is not None
 
 
 def _resolve_tool_ring_vk(runtime) -> int:
@@ -2489,8 +2736,24 @@ def _is_map_blocking(runtime, frame) -> bool:
     return True
 
 
+def _normalize_guide_button_line(text: str) -> str:
+    """Strip OCR punctuation/space noise so an acknowledgement pill reads as one comparable token."""
+    return re.sub(r"[\s·・.,，。！!？?「」『』【】()（）\-—_~]", "", str(text)).casefold()
+
+
+def _matches_guide_confirm_lines(texts: Iterable[str]) -> bool:
+    """Return True when a whole OCR line is a safe read-only acknowledgement pill label."""
+    lines = [t.strip() for t in texts if isinstance(t, str) and t.strip()]
+    if not lines:
+        return False
+    joined = "".join(lines)
+    if any(bad in joined for bad in GUIDE_CONFIRM_FORBID_KEYWORDS):
+        return False
+    return any(_normalize_guide_button_line(line) in GUIDE_CONFIRM_BUTTON_KEYWORDS for line in lines)
+
+
 def _matches_blocking_overlay_texts(texts: Iterable[str]) -> str | None:
-    """Return overlay kind ('monthly_card' | 'reward_overlay' | 'friend_summary' | 'phone_menu' | 'quick_food_panel') if OCR matches a safe AFK blocking popup."""
+    """Return overlay kind ('monthly_card' | 'reward_overlay' | 'friend_summary' | 'phone_menu' | 'quick_food_panel' | 'guide_confirm') if OCR matches a safe AFK blocking popup."""
     lines = [t.strip() for t in texts if isinstance(t, str) and t.strip()]
     if not lines:
         return None
@@ -2503,6 +2766,8 @@ def _matches_blocking_overlay_texts(texts: Iterable[str]) -> str | None:
         return "phone_menu"
     if any(kw in joined for kw in QUICK_FOOD_PANEL_KEYWORDS):
         return "quick_food_panel"
+    if _matches_guide_confirm_lines(lines):
+        return "guide_confirm"
     if any(bad in joined for bad in BLOCKING_PURCHASE_FORBID_KEYWORDS):
         return None
     # Explicit daily-claim cues (e.g. 种星月卡每日福利 / 点击空白处领取奖励) stay claimable
@@ -2529,13 +2794,15 @@ def _matches_blocking_overlay_texts(texts: Iterable[str]) -> str | None:
 
 
 def _has_friendship_completion_cue(frame: np.ndarray | None) -> bool:
-    """Find the paired yellow stars above the friendship completion heading over its darkened scrim."""
+    """Find the paired golden-yellow stars on the dimmed friendship completion overlay."""
     if (frame is None or getattr(frame, "ndim", 0) != 3
             or frame.shape[:2] != (720, 1280) or frame.shape[2] < 3):
         return False
     x, y, w, h = FRIENDSHIP_STARS_ROI
     hsv = cv2.cvtColor(frame[y:y + h, x:x + w], cv2.COLOR_BGR2HSV)
-    yellow = cv2.inRange(hsv, (17, 110, 175), (44, 255, 255))
+    # Keep hue strictly inside golden yellow (<= 34) so sunlit yellow-green grass slopes
+    # (H≈36..44) never match, and require a dimmed modal surround behind the stars.
+    yellow = cv2.inRange(hsv, (16, 140, 180), (34, 255, 255))
     if cv2.countNonZero(yellow) < 1800:
         return False
     yellow_mask = yellow > 0
@@ -2562,6 +2829,98 @@ def _has_friendship_completion_cue(frame: np.ndarray | None) -> bool:
 def has_fishing_social_popup(frame: np.ndarray | None) -> bool:
     """Gate OCR for the two social popups that can cover the fishing HUD."""
     return detect_friend_summary_popup(frame) is not None or _has_friendship_completion_cue(frame)
+
+
+def detect_guide_confirm_popup(bgr: np.ndarray | None) -> tuple[int, int] | None:
+    """Fast (<0.3ms, zero-OCR) detector for a centered feature-guide dialog; returns its 1280x720 pill XY.
+
+    Only reports the bright cream acknowledgement pill sitting on a dimmed modal backdrop, so open
+    scenery, reeling water and ordinary HUD toasts never trigger the OCR pass. Callers must still
+    confirm the pill text through OCR before clicking anything.
+    """
+    if bgr is None or not isinstance(bgr, np.ndarray) or bgr.ndim != 3 or bgr.size == 0 or bgr.shape[2] < 3:
+        return None
+    fh, fw = bgr.shape[:2]
+    if fh < 120 or fw < 160:
+        return None
+
+    def _crop_norm(rx: int, ry: int, rw: int, rh: int) -> np.ndarray:
+        if fh == 720 and fw == 1280:
+            return bgr[ry : ry + rh, rx : rx + rw]
+        sx = fw / 1280.0
+        sy = fh / 720.0
+        x0 = max(0, min(fw - 1, int(round(rx * sx))))
+        y0 = max(0, min(fh - 1, int(round(ry * sy))))
+        x1 = max(x0 + 1, min(fw, int(round((rx + rw) * sx))))
+        y1 = max(y0 + 1, min(fh, int(round((ry + rh) * sy))))
+        crop = bgr[y0:y1, x0:x1]
+        interp = cv2.INTER_AREA if (x1 - x0 >= rw and y1 - y0 >= rh) else cv2.INTER_LINEAR
+        return cv2.resize(crop, (rw, rh), interpolation=interp)
+
+    rx, ry, rw, rh = GUIDE_CONFIRM_ROI
+    win = _crop_norm(rx, ry, rw, rh)
+    if win.size == 0:
+        return None
+    win_hsv = cv2.cvtColor(win, cv2.COLOR_BGR2HSV)
+    cream = ((win_hsv[:, :, 1] <= 60) & (win_hsv[:, :, 2] >= 200)).astype(np.uint8)
+    num_lbl, _, stats, _ = cv2.connectedComponentsWithStats(cream)
+    if num_lbl <= 1:
+        return None
+
+    best: tuple[float, int, int] | None = None
+    for idx in range(1, num_lbl):
+        bx, by, bw, bh, area = (int(v) for v in stats[idx])
+        if not (140 <= bw <= 300 and 28 <= bh <= 80 and area >= 5000):
+            continue
+        aspect = bw / float(max(1, bh))
+        if not (2.2 <= aspect <= 7.0):
+            continue
+        cx = rx + bx + bw // 2
+        cy = ry + by + bh // 2
+        # The pill is horizontally centered; reject off-center bright panels.
+        if abs(cx - 640) > 70:
+            continue
+        # The pill interior must be uniformly bright (a flat capsule, not a bright scenery patch).
+        pill_v = win_hsv[by : by + bh, bx : bx + bw, 2]
+        if float(np.median(pill_v)) < 200.0:
+            continue
+        # Every side of the pill must be a dimmed modal backdrop, never bright open scenery.
+        px0, py0 = rx + bx, ry + by
+        px1, py1 = px0 + bw, py0 + bh
+        surrounds = (
+            _crop_norm(px0 - 110, py0, 90, bh),      # left
+            _crop_norm(px1 + 20, py0, 90, bh),       # right
+            _crop_norm(px0, py0 - 70, bw, 55),       # above
+            _crop_norm(px0, py1 + 15, bw, 55),       # below
+        )
+        dimmed = True
+        for band in surrounds:
+            if band.size == 0:
+                dimmed = False
+                break
+            if float(np.median(cv2.cvtColor(band, cv2.COLOR_BGR2HSV)[:, :, 2])) > 115.0:
+                dimmed = False
+                break
+        if not dimmed:
+            continue
+        score = float(area) * float(np.median(pill_v))
+        if best is None or score > best[0]:
+            best = (score, cx, cy)
+    return (best[1], best[2]) if best is not None else None
+
+
+def has_fishing_guide_popup(frame: np.ndarray | None) -> bool:
+    """Gate OCR for the centered feature-guide dialogs that can cover the fishing HUD."""
+    return detect_guide_confirm_popup(frame) is not None
+
+
+def has_fishing_blocking_popup_cue(frame: np.ndarray | None) -> bool:
+    """Zero-OCR gate for every popup kind that can cover the fishing HUD.
+
+    Used by the cast / bite-wait / reel loops to decide when the OCR-backed
+    `dismiss_fishing_blocking_popup(...)` pass is worth its cost.
+    """
+    return has_fishing_social_popup(frame) or has_fishing_guide_popup(frame)
 
 
 def _matches_friendship_completion(runtime, frame: np.ndarray) -> bool:
@@ -2624,6 +2983,25 @@ def _find_safe_prompt_click_xy(hits: Sequence[object]) -> tuple[int, int] | None
     return None
 
 
+def _find_guide_confirm_click_xy(hits: Sequence[object]) -> tuple[int, int] | None:
+    """Return the center of an acknowledgement pill OCR hit inside `BLOCKING_PROMPT_ROI`, if any."""
+    px0, py0, pw, ph = BLOCKING_PROMPT_ROI
+    for hit in hits:
+        text = str(getattr(hit, "text", "") or "").strip()
+        box = getattr(hit, "box", None)
+        if not text or not box or len(box) != 4:
+            continue
+        if _normalize_guide_button_line(text) not in GUIDE_CONFIRM_BUTTON_KEYWORDS:
+            continue
+        bx, by, bw, bh = (int(v) for v in box)
+        if bw <= 0 or bh <= 0:
+            continue
+        cx, cy = bx + bw // 2, by + bh // 2
+        if px0 <= cx <= (px0 + pw) and py0 <= cy <= (py0 + ph):
+            return (cx, cy)
+    return None
+
+
 def _default_friend_summary_close_xy(runtime) -> tuple[int, int]:
     """Compute fallback 1280x720 close-button coordinates scaled for 16:9 / 16:10 viewports."""
     raw_scale = getattr(runtime, "capture_vertical_scale", 1.0)
@@ -2638,8 +3016,9 @@ def dismiss_fishing_blocking_popup(
     frame: np.ndarray | None = None,
     *,
     max_steps: int = 6,
+    defer_monthly_card_with_skip: bool = False,
 ) -> tuple[bool, np.ndarray | None]:
-    """Safely claim/dismiss daily-reset monthly card, item-reward, friend-summary, overeat, phone-menu, or quick-food popups.
+    """Safely claim/dismiss daily-reset monthly card, item-reward, friend-summary, overeat, phone-menu, quick-food, or feature-guide popups.
 
     Intended to be called only when the normal fishing HUD is missing/blocked or when a fast visual
     popup detector triggers, so normal gameplay incurs 0 OCR cost.
@@ -2652,6 +3031,8 @@ def dismiss_fishing_blocking_popup(
 
     dismissed_any = False
     friend_summary_attempts = 0
+    guide_attempts = 0
+    guide_hint_logged = False
     prev_overlay_kind: str | None = None
     same_overlay_attempts = 0
     steps = max(1, int(max_steps))
@@ -2674,6 +3055,7 @@ def dismiss_fishing_blocking_popup(
         visual_close_xy = detect_friend_summary_popup(curr) if isinstance(curr, np.ndarray) else None
         kind: str | None = None
         prompt_click_xy: tuple[int, int] | None = None
+        guide_click_xy: tuple[int, int] | None = None
         if visual_close_xy is not None:
             title_hits = runtime.ocr(roi=FRIEND_SUMMARY_TITLE_ROI, frame=curr)
             title_texts = [getattr(h, "text", "") for h in title_hits]
@@ -2691,6 +3073,8 @@ def dismiss_fishing_blocking_popup(
             modal_texts = [getattr(h, "text", "") for h in modal_hits]
             kind = _matches_blocking_overlay_texts((*prompt_texts, *modal_texts))
             prompt_click_xy = _find_safe_prompt_click_xy(prompt_hits)
+            if kind == "guide_confirm":
+                guide_click_xy = _find_guide_confirm_click_xy((*prompt_hits, *modal_hits))
             if kind == "phone_menu":
                 left_joined = "".join(
                     getattr(h, "text", "")
@@ -2700,7 +3084,46 @@ def dismiss_fishing_blocking_popup(
                 if sum(1 for kw in PHONE_MENU_APP_KEYWORDS if kw in left_joined) < 2:
                     kind = None
         if kind is None:
+            # A pill was seen but no safe acknowledgement label was read: never click blindly.
+            if (
+                not guide_hint_logged
+                and isinstance(curr, np.ndarray)
+                and detect_guide_confirm_popup(curr) is not None
+            ):
+                guide_hint_logged = True
+                runtime.log("检测到疑似功能引导弹窗，但未识别到安全的确认按钮文字，暂不点击。", detail=True)
             break
+
+        if kind == "guide_confirm":
+            prev_overlay_kind = None
+            same_overlay_attempts = 0
+            target_xy = guide_click_xy if guide_click_xy is not None else GUIDE_CONFIRM_BUTTON_POINT
+            if guide_attempts == 0:
+                runtime.click(target_xy[0], target_xy[1], post_delay=0.60)
+            elif guide_attempts == 1:
+                try:
+                    runtime.click(target_xy[0], target_xy[1], post_delay=0.60, hold_alt=True)
+                except TypeError:
+                    runtime.click(target_xy[0], target_xy[1], post_delay=0.60)
+            else:
+                press_fn = getattr(runtime, "press_key", None)
+                if callable(press_fn):
+                    press_fn(VK_ESCAPE, post_delay=0.60)
+                else:
+                    runtime.click(target_xy[0], target_xy[1], post_delay=0.60)
+            guide_attempts += 1
+            after_guide = runtime.capture()
+            if after_guide is None:
+                break
+            curr = after_guide
+            # Only report a dismissal once the dialog is really gone, so callers keep retrying otherwise.
+            if _matches_guide_confirm_lines(
+                [getattr(h, "text", "") for h in runtime.ocr(roi=BLOCKING_PROMPT_ROI, frame=curr)]
+            ):
+                continue
+            dismissed_any = True
+            runtime.log("检测到功能引导弹窗遮挡画面，已自动点击确认按钮并继续挂机。", detail=True)
+            continue
 
         if kind in ("phone_menu", "quick_food_panel"):
             prev_overlay_kind = None
@@ -2752,6 +3175,13 @@ def dismiss_fishing_blocking_popup(
             curr = runtime.capture()
             continue
 
+        if kind == "monthly_card" and defer_monthly_card_with_skip:
+            # A full-screen guide can intercept the monthly card's usual click.
+            # Give that stack to the bounded recovery loop instead of clicking through it.
+            hits = runtime.ocr(roi=FULL_ROI, frame=curr)
+            if any(normalize_english_ocr_text(hit.text) in _OVERLAY_SKIP_BUTTONS for hit in hits):
+                return (False, curr)
+
         if kind == prev_overlay_kind:
             same_overlay_attempts += 1
         else:
@@ -2773,6 +3203,79 @@ def dismiss_fishing_blocking_popup(
         runtime.log(f"检测到{label}遮挡画面，已自动点击领取/关闭并继续挂机。", detail=True)
         curr = runtime.capture()
     return (dismissed_any, curr)
+
+
+_OVERLAY_SKIP_BUTTONS = frozenset(("跳过", "skip"))
+_UNKNOWN_OVERLAY_BUTTONS = _OVERLAY_SKIP_BUTTONS | {"继续", "下一个", "下一步", "continue", "next"}
+_UNKNOWN_OVERLAY_FORBIDDEN = GUIDE_CONFIRM_FORBID_KEYWORDS + (
+    "付款", "付费", "抽卡", "抽奖", "兑换", "使用道具", "丢弃", "出售", "注销", "登出",
+)
+_UNKNOWN_OVERLAY_ENGLISH_FORBIDDEN_RE = re.compile(
+    r"\b(?:cancel|discard|delete|sell|redeem|consume|destroy|spend|gacha)\b"
+)
+
+
+def _unknown_overlay_unsafe(labels: Sequence[str]) -> bool:
+    joined = " ".join(labels)
+    return bool(
+        any(word in joined for word in _UNKNOWN_OVERLAY_FORBIDDEN)
+        or _ENGLISH_OVERLAY_FORBID_RE.search(joined)
+        or _UNKNOWN_OVERLAY_ENGLISH_FORBIDDEN_RE.search(joined)
+    )
+
+
+def _unknown_overlay_button_xy(
+    hits: Sequence[OCRHit], labels: Sequence[str], allowed: frozenset[str],
+) -> tuple[int, int] | None:
+    """Choose a single bounded button label, never a substring in surrounding text."""
+    candidates = set()
+    for hit, label in zip(hits, labels):
+        if label not in allowed or getattr(hit, "score", 1.0) < 0.70:
+            continue
+        box = getattr(hit, "box", None)
+        if not box or len(box) != 4:
+            continue
+        x, y, w, h = box
+        if 0 <= x < x + w <= 1280 and 380 <= y < y + h <= 720 and w <= 240 and h <= 80:
+            candidates.add((x + w // 2, y + h // 2))
+    return next(iter(candidates)) if len(candidates) == 1 else None
+
+
+def recover_unknown_fishing_overlay(runtime, frame, *, is_blocked) -> bool:
+    """Recheck the HUD after at most five OCR rounds; never click without a safe label."""
+    skipped_stacked_guide = False
+    for _ in range(5):
+        if runtime.stopped:
+            return False
+        if not is_blocked(frame):
+            return True
+        xy = None
+        skipping_stacked_guide = False
+        if frame is not None and not is_map_overlay_frame(frame):
+            hits = runtime.ocr(roi=FULL_ROI, frame=frame)
+            texts = [hit.text for hit in hits]
+            labels = [normalize_english_ocr_text(t) for t in texts]
+            if not _unknown_overlay_unsafe(labels):
+                monthly_card = _matches_blocking_overlay_texts(texts) == "monthly_card"
+                if monthly_card and _OVERLAY_SKIP_BUTTONS.intersection(labels):
+                    xy = _unknown_overlay_button_xy(hits, labels, _OVERLAY_SKIP_BUTTONS)
+                    skipping_stacked_guide = xy is not None
+                elif monthly_card and skipped_stacked_guide:
+                    # The upper Skip button is absent on this fresh frame. Claim the
+                    # now-visible daily reward using the existing monthly-card point.
+                    xy = BLOCKING_DISMISS_POINT
+                elif not monthly_card:
+                    xy = _unknown_overlay_button_xy(hits, labels, _UNKNOWN_OVERLAY_BUTTONS)
+        if runtime.stopped:
+            return False
+        if xy is not None and runtime.click(*xy, post_delay=0.45, hold_alt=True):
+            skipped_stacked_guide |= skipping_stacked_guide
+        else:
+            runtime.sleep(0.45)
+        if runtime.stopped:
+            return False
+        frame = runtime.capture()
+    return not runtime.stopped and not is_blocked(frame)
 
 
 def ensure_fishing_rod_equipped(
