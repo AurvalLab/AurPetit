@@ -6,6 +6,8 @@ html.maapetit-overlay-window,
 body.maapetit-overlay-window,
 body.maapetit-overlay-window #root {
   background: transparent !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
   margin: 0;
   padding: 0;
   overflow: hidden;
@@ -688,4 +690,12 @@ body {
 
 .has-background-image .bg-bg-primary {
   background-color: var(--mxu-bg-primary) !important;
+}
+
+/* 独立调试信息悬浮窗透明背景 */
+html.debug-overlay-page,
+html.debug-overlay-page body,
+html.debug-overlay-page #root {
+  background: transparent !important;
+  overflow: hidden !important;
 }

@@ -18,6 +18,8 @@ import type {
   ExternalNotificationDeliverySettings,
   ExternalNotificationSettings,
   FishingOverlaySettings,
+  WindowPinSettings,
+  DebugOverlaySettings,
 } from '@/types/config';
 import type {
   ConnectionStatus,
@@ -332,7 +334,15 @@ export interface AppState {
   instanceCurrentTaskId: Record<string, number | null>;
   instanceTaskStatus: Record<string, TaskStatus | null>;
 
-  setInstanceConnectionStatus: (instanceId: string, status: ConnectionStatus) => void;
+  /**
+   * 设置连接状态。从「已连接」变为「未连接」时默认清空该实例的日志和任务结果；
+   * 只断开游戏窗口（实例和资源都还在）时传 keepRuntimeState 保留它们。
+   */
+  setInstanceConnectionStatus: (
+    instanceId: string,
+    status: ConnectionStatus,
+    options?: { keepRuntimeState?: boolean },
+  ) => void;
   setInstanceResourceLoaded: (instanceId: string, loaded: boolean) => void;
   setInstanceCurrentTaskId: (instanceId: string, taskId: number | null) => void;
   setInstanceTaskStatus: (instanceId: string, status: TaskStatus | null) => void;
@@ -391,7 +401,7 @@ export interface AppState {
       cachedWlrootsSockets: string[];
       cachedGamescopeInstances: GamescopeInstance[];
     },
-    options?: { skipRunningState?: boolean },
+    options?: { skipRunningState?: boolean; skipRunningFor?: ReadonlySet<string> },
   ) => void;
 
   // 右侧面板折叠状态
@@ -460,6 +470,10 @@ export interface AppState {
   devMode: boolean;
   setDevMode: (devMode: boolean) => void;
 
+  // 独立调试信息悬浮窗
+  debugOverlay: DebugOverlaySettings;
+  setDebugOverlay: (patch: Partial<DebugOverlaySettings>) => void;
+
   // 通信兼容模式
   tcpCompatMode: boolean;
   explorationEnabled: boolean;
@@ -489,6 +503,14 @@ export interface AppState {
   minimizeToTray: boolean;
   setMinimizeToTray: (enabled: boolean) => void;
 
+  // 没有任务时断开游戏窗口（一直捕获画面会让游戏在显示鼠标的界面掉帧），开始任务时再连接
+  releaseWindowWhenIdle: boolean;
+  setReleaseWindowWhenIdle: (enabled: boolean) => void;
+
+  // 多账号统计隔离（默认开启；关闭后钓鱼统计统一记录到默认记录，不再识别 UID）
+  multiAccountStats: boolean;
+  setMultiAccountStats: (enabled: boolean) => void;
+
   // Windows HDR 画面兼容设置（自动 / 强制 FP16 / 关闭 + 50-150% 亮度补偿）
   hdrCaptureMode: 'auto' | 'force' | 'off';
   hdrBrightness: number;
@@ -497,8 +519,16 @@ export interface AppState {
 
   // 钓鱼数据悬浮窗设置（屏幕半透明 HUD）
   fishingOverlay: FishingOverlaySettings;
+  fishingOverlayPreview: boolean;
+  fishingOverlayPreviewResetNonce: number;
   setFishingOverlay: (patch: Partial<FishingOverlaySettings>) => void;
+  setFishingOverlayPreview: (preview: boolean) => void;
+  bumpFishingOverlayPreviewReset: () => void;
   resetFishingOverlayPosition: () => void;
+
+  // 主窗口置顶（Pin）与置顶态透明度
+  windowPin: WindowPinSettings;
+  setWindowPin: (patch: Partial<WindowPinSettings>) => void;
 
   // 是否为开机自启动模式（无人值守，跳过阻塞式弹窗）
   isAutoStartMode: boolean;

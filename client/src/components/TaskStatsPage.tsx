@@ -12,7 +12,10 @@ import {
   RefreshCw,
   Search,
   User,
+  UserX,
 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { ConfirmDialog } from './ConfirmDialog';
 import { IsoEmblem, IsoEmptyState, IsoScene } from '@/components/iso';
 import { useAppStore } from '@/stores/appStore';
 import { useExplorationStore } from '@/services/explorationService';
@@ -40,11 +43,13 @@ import {
   buildFishingStatsApiPath,
   formatFishingAccountOption,
   resolvePreferredAccountKey,
+  resolveRemovableUidTarget,
   sortFishingAccounts,
+  type RemovableUidTarget,
 } from '@/utils/fishingAccounts';
 import { Segmented } from './ui/FeaturePage';
 
-const MODE_ORDER: readonly FishingMode[] = ['coastal', 'bazaar_bridge', 'spot', 'assist'];
+const MODE_ORDER: readonly FishingMode[] = ['coastal', 'inland_lake', 'bazaar_bridge', 'spot', 'assist'];
 type SpeciesRarityFilter = 'all' | 'rare' | 'gold' | 'purple' | 'radiant';
 
 function companionDays(firstIso?: string | null, activeDaysCount = 0): number {
@@ -56,7 +61,11 @@ function companionDays(firstIso?: string | null, activeDaysCount = 0): number {
 }
 
 export function TaskStatsPage({ onClose }: { onClose: () => void }) {
+  const { t } = useTranslation();
   const anyTaskRunning = useAppStore((state) => state.instances.some((inst) => inst.isRunning));
+  const multiAccountStats = useAppStore((state) => state.multiAccountStats ?? true);
+  const multiAccountStatsRef = useRef(multiAccountStats);
+  multiAccountStatsRef.current = multiAccountStats;
   const assistRunning = useExplorationStore((state) => state.enabled && state.status === 'running');
   const liveActive = anyTaskRunning || assistRunning;
 
@@ -64,8 +73,11 @@ export function TaskStatsPage({ onClose }: { onClose: () => void }) {
   const [data, setData] = useState<FishingStatsResponse | null>(null);
   const [selectedAccountKey, setSelectedAccountKey] = useState<string | null>(null);
   const selectedAccountKeyRef = useRef<string | null>(null);
+  const prevMultiAccountStatsRef = useRef(multiAccountStats);
+  const [pendingRemoveUidTarget, setPendingRemoveUidTarget] = useState<RemovableUidTarget | null>(null);
   const [loading, setLoading] = useState(true);
   const [clearing, setClearing] = useState(false);
+  const [removingUid, setRemovingUid] = useState(false);
   const [error, setError] = useState('');
   const [speciesQuery, setSpeciesQuery] = useState('');
   const [speciesSort, setSpeciesSort] = useState<'count' | 'rarity' | 'recent'>('count');
@@ -88,6 +100,7 @@ export function TaskStatsPage({ onClose }: { onClose: () => void }) {
           res.accounts ?? [],
           requestedKey,
           res.selected_key,
+          multiAccountStatsRef.current,
         );
         if (preferredKey !== res.selected_key) {
           res = await fetchStatsByKey(preferredKey);
@@ -107,11 +120,46 @@ export function TaskStatsPage({ onClose }: { onClose: () => void }) {
 
   const handleAccountChange = useCallback(
     (nextKey: string) => {
+      setPendingRemoveUidTarget(null);
       selectedAccountKeyRef.current = nextKey;
       setSelectedAccountKey(nextKey);
       void loadStats(false, nextKey);
     },
     [loadStats],
+  );
+
+  const handleRemoveUid = useCallback(
+    async (target: RemovableUidTarget) => {
+      setRemovingUid(true);
+      try {
+        const res = isTauri()
+          ? await invoke<{ fishing: FishingStatsResponse }>('delete_stats_account', {
+              accountKey: target.key,
+            })
+          : await apiPost<{ fishing: FishingStatsResponse }>('/stats-accounts/delete', {
+              accountKey: target.key,
+            });
+        const nextKey = resolvePreferredAccountKey(
+          res.fishing?.accounts ?? [],
+          null,
+          res.fishing?.selected_key,
+          multiAccountStatsRef.current,
+        );
+        selectedAccountKeyRef.current = nextKey;
+        setSelectedAccountKey(nextKey);
+        setData(res.fishing);
+        setError('');
+        if (res.fishing && res.fishing.selected_key !== nextKey) {
+          void loadStats(true, nextKey);
+        }
+        toast.success(t('stats.page.toast.removedUid', { label: target.label }));
+      } catch (err) {
+        toast.error(t('stats.page.toast.removeUidFailed', { error: String(err) }));
+      } finally {
+        setRemovingUid(false);
+      }
+    },
+    [loadStats, t],
   );
 
   const handleClear = useCallback(async () => {
@@ -153,6 +201,15 @@ export function TaskStatsPage({ onClose }: { onClose: () => void }) {
     });
     return () => dispose?.();
   }, [loadStats]);
+
+  useEffect(() => {
+    if (prevMultiAccountStatsRef.current === multiAccountStats) return;
+    prevMultiAccountStatsRef.current = multiAccountStats;
+    const targetKey = multiAccountStats ? null : 'default';
+    selectedAccountKeyRef.current = targetKey;
+    setSelectedAccountKey(targetKey);
+    void loadStats(false, targetKey);
+  }, [loadStats, multiAccountStats]);
 
   // 钓鱼任务或常驻辅助运行中时每 5 秒轻量刷新一次，实时展示最新渔获
   useEffect(() => {
@@ -300,6 +357,10 @@ export function TaskStatsPage({ onClose }: { onClose: () => void }) {
     () => sortedAccounts.find((acc) => acc.key === activeAccountKey) ?? null,
     [activeAccountKey, sortedAccounts],
   );
+  const removeUidTarget = useMemo(
+    () => resolveRemovableUidTarget(data, null, activeAccountKey),
+    [activeAccountKey, data],
+  );
 
   return (
     <div className="flex flex-1 min-h-0 flex-col overflow-hidden bg-bg-primary text-text-primary">
@@ -347,6 +408,18 @@ export function TaskStatsPage({ onClose }: { onClose: () => void }) {
                 <span>{activeAccount.label}</span>
               </span>
             )
+          )}
+          {removeUidTarget && (
+            <button
+              type="button"
+              onClick={() => setPendingRemoveUidTarget(removeUidTarget)}
+              disabled={removingUid || clearing}
+              title={t('stats.page.actions.removeUidTitle')}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-bg-primary px-2.5 py-1 text-xs font-medium text-text-secondary transition-colors hover:border-error/50 hover:text-error disabled:opacity-50"
+            >
+              <UserX className="h-3.5 w-3.5" />
+              <span>{t('stats.page.actions.removeUid')}</span>
+            </button>
           )}
           <Segmented
             label="统计视图"
@@ -633,7 +706,7 @@ export function TaskStatsPage({ onClose }: { onClose: () => void }) {
                 <div>
                   <h2 className="text-sm font-semibold text-text-primary">各钓鱼模式统计对比</h2>
                   <p className="mt-0.5 text-xs text-text-muted">
-                    对比定点、海岸巡逻、星空街市绕桥与常驻自动提竿的累计渔获、紫金品质产出与单位时间效率。
+                    对比定点、海岸巡逻、内陆湖巡逻、星空街市绕桥与常驻自动提竿的累计渔获、紫金品质产出与单位时间效率。
                   </p>
                 </div>
                 {totals?.first_recorded_at && (
@@ -704,6 +777,27 @@ export function TaskStatsPage({ onClose }: { onClose: () => void }) {
           </div>
         )}
       </div>
+
+      <ConfirmDialog
+        open={pendingRemoveUidTarget !== null}
+        title={t('stats.page.removeUidDialog.title')}
+        message={
+          pendingRemoveUidTarget
+            ? t('stats.page.removeUidDialog.message', { label: pendingRemoveUidTarget.label })
+            : ''
+        }
+        confirmText={t('stats.page.removeUidDialog.confirm')}
+        cancelText={t('stats.page.removeUidDialog.cancel')}
+        destructive
+        onConfirm={() => {
+          const target = pendingRemoveUidTarget;
+          setPendingRemoveUidTarget(null);
+          if (target) {
+            void handleRemoveUid(target);
+          }
+        }}
+        onCancel={() => setPendingRemoveUidTarget(null)}
+      />
     </div>
   );
 }

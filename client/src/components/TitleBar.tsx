@@ -8,6 +8,7 @@ import { getInterfaceLangKey } from '@/i18n';
 import { loadIconAsDataUrl } from '@/services/contentResolver';
 import { flushFileLogs, loggers } from '@/utils/logger';
 import { TopBarUpdateIndicator, hasCustomTitleBar } from './TopBarUpdateIndicator';
+import { WindowPinControl } from './WindowPinControl';
 import { isTauri } from '@/utils/paths';
 
 // 平台类型
@@ -157,6 +158,7 @@ export function TitleBar() {
       {isTauri() && (
         <div className="flex h-full items-center">
           <TopBarUpdateIndicator placement="titlebar" />
+          <WindowPinControl />
           <button
             onClick={handleMinimize}
             className="w-12 h-full flex items-center justify-center text-text-secondary hover:bg-bg-hover transition-colors"

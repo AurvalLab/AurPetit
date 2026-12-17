@@ -5,6 +5,9 @@ import { renderToStaticMarkup } from 'react-dom/server';
 const fixture = vi.hoisted(() => ({
   state: {} as Record<string, any>,
   busy: false,
+  assistEnabled: false,
+  external: false,
+  dailyReserved: false,
   fishing: false,
   desktop: true,
   install: vi.fn(),
@@ -13,6 +16,8 @@ const fixture = vi.hoisted(() => ({
   clear: vi.fn(),
   warning: vi.fn(),
   error: vi.fn(),
+  suspend: vi.fn(),
+  resume: vi.fn(),
   download: vi.fn(),
   check: vi.fn(),
   FallbackUpdateError: class extends Error {
@@ -32,7 +37,13 @@ vi.mock('@/stores/appStore', () => ({
   ),
 }));
 vi.mock('@/utils/paths', () => ({ isTauri: () => fixture.desktop }));
-vi.mock('@/services/explorationService', () => ({ explorationOwnsWindow: () => fixture.busy }));
+vi.mock('@/services/explorationService', () => ({
+  explorationOwnsWindow: () => fixture.busy,
+  explorationEnabled: () => fixture.assistEnabled,
+  dailyWindowReserved: () => fixture.dailyReserved,
+  suspendExplorationForUpdate: fixture.suspend,
+  resumeExplorationAfterUpdate: fixture.resume,
+}));
 vi.mock('@/services/fishingService', () => ({ fishingBusy: () => fixture.fishing }));
 vi.mock('@/i18n', () => ({
   default: { t: (key: string) => key },
@@ -55,7 +66,7 @@ vi.mock('@/services/updateService', async importOriginal => {
     downloadUpdate: fixture.download,
     getUpdateSavePath: async () => 'cache/update.zip',
     savePendingUpdateInfo: vi.fn(),
-    isExecutableInstaller: () => false,
+    isExecutableInstaller: () => fixture.external,
     isDebugVersion: () => false,
     isActionableGitHubError: actual.isActionableGitHubError,
     MIRRORCHYAN_ERROR_CODES: actual.MIRRORCHYAN_ERROR_CODES,
@@ -93,8 +104,18 @@ import koKR from '../src/i18n/locales/ko-KR';
 beforeEach(() => {
   vi.clearAllMocks();
   fixture.busy = false;
+  fixture.assistEnabled = false;
+  fixture.external = false;
+  fixture.dailyReserved = false;
   fixture.fishing = false;
   fixture.desktop = true;
+  fixture.suspend.mockImplementation(async () => {
+    fixture.busy = false;
+    return true;
+  });
+  fixture.resume.mockImplementation(() => {
+    fixture.busy = true;
+  });
   fixture.state = {
     downloadStatus: 'completed',
     installStatus: 'idle',
@@ -239,15 +260,56 @@ describe('FQ-89-01 consistent update attention across surfaces', () => {
 });
 
 describe('explicit apply and silent download controller', () => {
-  it.each(['task', 'exploration', 'fishing'])('refuses to interrupt %s', async kind => {
+  it.each(['task', 'fishing', 'dailyWindow'])('refuses to interrupt %s', async kind => {
     fixture.state.instances = kind === 'task' ? [{ isRunning: true }] : [];
-    fixture.busy = kind === 'exploration';
     fixture.fishing = kind === 'fishing';
+    fixture.dailyReserved = kind === 'dailyWindow';
 
     await applyUpdateAndRestart();
 
+    expect(fixture.suspend).not.toHaveBeenCalled();
     expect(fixture.warning).toHaveBeenCalledOnce();
     expect(fixture.install).not.toHaveBeenCalled();
+  });
+
+  it('pre-empts the resident assist for an install instead of refusing', async () => {
+    fixture.busy = true;
+
+    await expect(applyUpdateAndRestart()).resolves.toBe(true);
+
+    expect(fixture.suspend).toHaveBeenCalledOnce();
+    expect(fixture.warning).not.toHaveBeenCalled();
+    expect(fixture.install).toHaveBeenCalledOnce();
+    expect(fixture.restart).toHaveBeenCalledOnce();
+  });
+
+  it('pre-empts the assist while it is only enabled (starting / waiting)', async () => {
+    fixture.assistEnabled = true;
+
+    await expect(applyUpdateAndRestart()).resolves.toBe(true);
+
+    expect(fixture.suspend).toHaveBeenCalledOnce();
+    expect(fixture.install).toHaveBeenCalledOnce();
+  });
+
+  it('hands the window back when the install fails', async () => {
+    fixture.busy = true;
+    fixture.install.mockResolvedValueOnce(false);
+
+    await expect(applyUpdateAndRestart()).resolves.toBe(false);
+
+    expect(fixture.resume).toHaveBeenCalledOnce();
+    expect(fixture.restart).not.toHaveBeenCalled();
+  });
+
+  it('hands the window back when an external installer takes over', async () => {
+    fixture.busy = true;
+    fixture.external = true;
+
+    await expect(applyUpdateAndRestart()).resolves.toBe(true);
+
+    expect(fixture.resume).toHaveBeenCalledOnce();
+    expect(fixture.restart).not.toHaveBeenCalled();
   });
 
   it('applies only on explicit call and serializes duplicate clicks', async () => {

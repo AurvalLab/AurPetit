@@ -141,6 +141,101 @@ export interface ProxySettings {
   url: string; // 代理地址，格式：http://host:port 或 socks5://host:port
 }
 
+// 调试信息悬浮窗配置（完全独立于钓鱼数据悬浮窗）
+export type DebugOverlayPosition =
+  | 'top-left'
+  | 'top-center'
+  | 'top-right'
+  | 'bottom-left'
+  | 'bottom-center'
+  | 'bottom-right'
+  | 'custom';
+
+export type DebugOverlayShowMode = 'always' | 'whenRunning';
+
+export interface DebugOverlaySettings {
+  enabled: boolean;
+  showMode: DebugOverlayShowMode;
+  position: DebugOverlayPosition;
+  customX?: number;
+  customY?: number;
+  collapsed: boolean;
+  clickThroughLocked: boolean;
+  antiCapture: boolean;
+  /** 背景不透明度百分比（35–100，默认 86） */
+  opacity: number;
+  /** 是否显示 detail=True 的详细调试日志 */
+  showDetailLogs: boolean;
+  /** 悬浮窗内最多展示的日志行数（20–200，默认 60） */
+  maxLogLines: number;
+}
+
+export const defaultDebugOverlaySettings: DebugOverlaySettings = {
+  enabled: false,
+  showMode: 'always',
+  position: 'top-left',
+  collapsed: false,
+  clickThroughLocked: false,
+  antiCapture: true,
+  opacity: 86,
+  showDetailLogs: true,
+  maxLogLines: 60,
+};
+
+const VALID_DEBUG_OVERLAY_POSITIONS: readonly DebugOverlayPosition[] = [
+  'top-left',
+  'top-center',
+  'top-right',
+  'bottom-left',
+  'bottom-center',
+  'bottom-right',
+  'custom',
+];
+
+export function normalizeDebugOverlaySettings(
+  raw?: Partial<DebugOverlaySettings> | null,
+): DebugOverlaySettings {
+  const pos = VALID_DEBUG_OVERLAY_POSITIONS.includes(raw?.position as DebugOverlayPosition)
+    ? (raw!.position as DebugOverlayPosition)
+    : defaultDebugOverlaySettings.position;
+  const showMode: DebugOverlayShowMode =
+    raw?.showMode === 'whenRunning' || raw?.showMode === 'always'
+      ? raw.showMode
+      : defaultDebugOverlaySettings.showMode;
+  const opacity =
+    typeof raw?.opacity === 'number' && Number.isFinite(raw.opacity)
+      ? Math.max(35, Math.min(100, Math.round(raw.opacity)))
+      : defaultDebugOverlaySettings.opacity;
+  const maxLogLines =
+    typeof raw?.maxLogLines === 'number' && Number.isFinite(raw.maxLogLines)
+      ? Math.max(20, Math.min(200, Math.round(raw.maxLogLines)))
+      : defaultDebugOverlaySettings.maxLogLines;
+  const customX =
+    typeof raw?.customX === 'number' && Number.isFinite(raw.customX)
+      ? Math.round(raw.customX)
+      : undefined;
+  const customY =
+    typeof raw?.customY === 'number' && Number.isFinite(raw.customY)
+      ? Math.round(raw.customY)
+      : undefined;
+  return {
+    enabled: Boolean(raw?.enabled),
+    showMode,
+    position: pos,
+    customX,
+    customY,
+    collapsed: Boolean(raw?.collapsed),
+    clickThroughLocked: Boolean(raw?.clickThroughLocked),
+    antiCapture: raw?.antiCapture !== false,
+    opacity,
+    showDetailLogs:
+      typeof raw?.showDetailLogs === 'boolean'
+        ? raw.showDetailLogs
+        : defaultDebugOverlaySettings.showDetailLogs,
+    maxLogLines,
+  };
+}
+
 // 快捷键设置
 export interface HotkeySettings {
   /** 开始任务快捷键（例如：F10） */
@@ -226,6 +321,15 @@ export type FishingOverlayPosition =
 /** 钓鱼悬浮窗显示时机 */
 export type FishingOverlayShowMode = 'fishing' | 'always';
 
+/** 钓鱼悬浮窗 UI 样式：原版数据面板 / 灵动岛（极光液态玻璃） */
+export type FishingOverlayUiMode = 'classic' | 'dynamic-island';
+
+/** 灵动岛磨砂玻璃主题 */
+export type FishingIslandTheme = 'dark' | 'light' | 'aurora' | 'system';
+
+/** 灵动岛收缩与唤醒方式 */
+export type FishingIslandCollapseMode = 'auto-dot' | 'hover-only' | 'never';
+
 /** 钓鱼数据悬浮窗设置 */
 export interface FishingOverlaySettings {
   /** 是否启用屏幕钓鱼数据悬浮窗（默认关闭） */
@@ -242,18 +346,66 @@ export interface FishingOverlaySettings {
   collapsed: boolean;
   /** 鼠标穿透锁定：true 全窗穿透（按住 Alt 悬停抬头临时解锁）；false 智能抬头交互 */
   clickThroughLocked: boolean;
+  antiCapture: boolean;
   /** 背景不透明度百分比（45-95，默认 84） */
   opacity: number;
+  /** UI 样式：原版保留不变，通过下拉框切换灵动岛 */
+  uiMode: FishingOverlayUiMode;
+  /** 灵动岛磨砂玻璃主题 */
+  islandTheme: FishingIslandTheme;
+  /** 灵动岛收缩/唤醒方式 */
+  islandCollapseMode: FishingIslandCollapseMode;
+  /** 无操作自动收缩为灵动点的时长（秒，5–120，默认 15） */
+  islandAutoCollapseSec: number;
+  /** 游戏启动自动化钓鱼时自动展开灵动岛全图（默认关闭） */
+  islandAutoExpandOnFishing: boolean;
+  /** 收缩为点时钓获金/紫/焕彩鱼短暂弹出微通知（默认开启） */
+  islandRareCatchToast: boolean;
 }
 
 export const defaultFishingOverlaySettings: FishingOverlaySettings = {
   enabled: false,
   showMode: 'fishing',
-  position: 'top-right',
+  position: 'top-center',
   collapsed: false,
   clickThroughLocked: false,
+  antiCapture: true,
   opacity: 84,
+  uiMode: 'dynamic-island',
+  islandTheme: 'dark',
+  islandCollapseMode: 'never',
+  islandAutoCollapseSec: 15,
+  islandAutoExpandOnFishing: false,
+  islandRareCatchToast: true,
 };
+
+/**
+ * 主窗口置顶（Pin）设置。
+ *
+ * 只有「置顶窗口点击穿透」会被持久化（`settings.windowPinClickThrough`）；
+ * 置顶本身与透明度属于「临时摆一下」的显示态，跨会话残留会让用户下次启动时
+ * 面对一个自己没印象的置顶/半透明窗口，因此只作为运行期状态使用。
+ */
+export interface WindowPinSettings {
+  /** 是否让主窗口常驻最前（浮在窗口化/无边框全屏的游戏之上） */
+  enabled: boolean;
+  /** 置顶态整窗不透明度百分比（40-100，100 表示不透明） */
+  opacity: number;
+  /** 置顶时整窗点击穿透（持久化偏好，默认开启）；按住 Alt 临时恢复交互 */
+  clickThrough: boolean;
+  /** 透明度是否被用户手动调过（仅本次会话有效，用于「首次自动套用 80%」） */
+  opacityCustomized: boolean;
+}
+
+export const defaultWindowPinSettings: WindowPinSettings = {
+  enabled: false,
+  opacity: 100,
+  clickThrough: true,
+  opacityCustomized: false,
+};
+
+/** 开启点击穿透后自动套用的默认不透明度（用户未手动调整过时使用） */
+export const DEFAULT_PIN_CLICK_THROUGH_OPACITY = 80;
 
 // 应用设置
 export interface AppSettings {
@@ -267,6 +419,8 @@ export interface AppSettings {
   backgroundOpacity?: number; // 背景图片不透明度 (0-100)
   /** 删除等危险操作是否需要二次确认 */
   confirmBeforeDelete?: boolean;
+  /** 是否按游戏 UID 分账号隔离钓鱼统计（默认 true；关闭后统一写入默认记录） */
+  multiAccountStats?: boolean;
   /** 每个实例最多保留的日志条数（超出自动丢弃最旧的） */
   maxLogsPerInstance?: number;
   autoClearLogsOnLaunch?: boolean;
@@ -301,6 +455,7 @@ export interface AppSettings {
   allowLanAccess?: boolean; // Web UI 允许局域网访问（绑定 0.0.0.0，重启生效）
   webServerPort?: number; // Web 服务器监听端口（默认 12701，重启生效）
   minimizeToTray?: boolean; // 关闭时最小化到托盘（默认 false）
+  releaseWindowWhenIdle?: boolean; // 没有任务时断开游戏窗口，开始任务时再连接（默认 true）
   autoStartInstanceId?: string; // 启动后自动执行的实例 ID（为空或 undefined 表示不自动执行）
   autoRunOnLaunch?: boolean; // 非开机自启动的手动启动场景下，是否也自动执行选定的实例（默认 false）
   autoStartRemovedInstanceName?: string; // 被删除的自动执行配置名称（用于提示用户）
@@ -316,10 +471,14 @@ export interface AppSettings {
   hdrBrightness?: number;
   /** 钓鱼数据悬浮窗设置（屏幕半透明 HUD） */
   fishingOverlay?: FishingOverlaySettings;
+  /** 置顶窗口是否点击穿透（本功能唯一持久化的字段，默认开启） */
+  windowPinClickThrough?: boolean;
   /** 是否开启海岸与天气视觉采样上报（帮助改进软件），默认 true；调试 / 开发版本强制关闭 */
   helpImproveCoastalSamples?: boolean;
   /** 是否开启祝福闪光匿名统计上报（帮助改进软件），默认 true */
   helpImproveBlessingStats?: boolean;
+  /** 独立调试信息悬浮窗配置（默认关闭） */
+  debugOverlay?: DebugOverlaySettings;
 }
 
 // MXU 配置文件完整结构
@@ -399,6 +558,7 @@ export const defaultConfig: MxuConfig = {
     accentColor: defaultAccentColor,
     language: 'system',
     confirmBeforeDelete: false,
+    multiAccountStats: true,
     maxLogsPerInstance: DEFAULT_MAX_LOGS_PER_INSTANCE,
     autoClearLogsOnLaunch: true,
     logRetentionDays: 7,

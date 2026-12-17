@@ -28,7 +28,7 @@ import { getInterfaceLangKey } from '@/i18n';
 import type { CustomAccent } from '@/themes';
 import type { InterfaceSettingSection, ProjectInterface } from '@/types/interface';
 import { loadIconAsDataUrl } from '@/services/contentResolver';
-import { isTauri } from '@/utils/paths';
+import { isTauri, isWindowsOS } from '@/utils/paths';
 import { ConfirmDialog } from './ConfirmDialog';
 import { OptionEditor } from './OptionEditor';
 import {
@@ -102,9 +102,12 @@ function TaskSettingsSection({
 }) {
   const { t } = useTranslation();
   const basePath = useAppStore((state) => state.basePath);
+  const backendOS = useAppStore((state) => state.backendOS);
   const [expanded, setExpanded] = useState(section.default_expand ?? true);
   const optionKeys = section.option || [];
-  const availableOptionKeys = optionKeys.filter((key) => !!projectInterface?.option?.[key]);
+  const availableOptionKeys = optionKeys.filter(
+    (key) => !!projectInterface?.option?.[key] && (key !== 'TaskKeepAwake' || isWindowsOS(backendOS)),
+  );
   const iconUrl = useResolvedIcon(basePath, section.resolvedIcon);
 
   return (

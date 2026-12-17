@@ -392,7 +392,7 @@ export function TabBar() {
   return (
     <div className="iso-surface flex shrink-0 items-center h-12 border-b select-none rounded-none">
       {/* 标签页区域 */}
-      <div id="tab-bar-area" className="min-w-0 flex-1 flex items-center h-full overflow-x-auto">
+      <div id="tab-bar-area" className="min-w-0 flex-1 flex items-center h-full overflow-x-auto overflow-y-hidden overscroll-contain">
         {instances.map((instance, index) => {
           const isAnimatingIn = animatingTabIds.includes(instance.id);
           const isClosing = closingTabIds.includes(instance.id);

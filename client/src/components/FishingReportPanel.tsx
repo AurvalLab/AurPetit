@@ -1,5 +1,15 @@
-import { useMemo, useState } from 'react';
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent as ReactMouseEvent,
+} from 'react';
 import clsx from 'clsx';
+import i18n from '@/i18n';
 import {
   CalendarDays,
   ChevronLeft,
@@ -22,130 +32,42 @@ import {
   type FishRarity,
 } from '@/utils/fishRarity';
 import { buildFishingStatsExportFilename } from '@/utils/fishingAccounts';
+import { findFishCreatureId } from '@/utils/handbookCreatures';
+import type {
+  FishingDayDoc,
+  FishingDaySummary,
+  FishingHourlyBucket,
+  FishingLastCatch,
+  FishingMode,
+  FishingModeBucket,
+  FishingSessionEntry,
+  FishingStatsAccount,
+  FishingStatsResponse,
+  FishingTotals,
+} from '@/utils/fishingStats';
 import { ConfirmDialog } from './ConfirmDialog';
 import { Card, Segmented, Stat } from './ui/FeaturePage';
 
-export type FishingMode = 'spot' | 'coastal' | 'bazaar_bridge' | 'assist';
+/** 鱼种标签单击后等待双击的窗口（毫秒），用于区分「单击看详情」与「双击筛选」。 */
+const SPECIES_DOUBLE_CLICK_WINDOW = 300;
 
-export interface FishingModeBucket {
-  sessions: number;
-  completed: number;
-  casts: number;
-  catches: number;
-  gold_catches: number;
-  purple_catches?: number;
-  gold_rarity_catches?: number;
-  radiant_catches?: number;
-  new_catches: number;
-  unidentified_catches: number;
-  eats: number;
-  escaped: number;
-  timeouts: number;
-  duration_secs: number;
-  last_run_at?: string | null;
-}
+const CreatureWorkbenchModal = lazy(async () => {
+  const module = await import('./CreatureWorkbenchModal');
+  return { default: module.CreatureWorkbenchModal };
+});
 
-export interface FishingHourlyBucket {
-  catches: number;
-  active_secs: number;
-}
-
-export interface FishingLastCatch {
-  time: string;
-  name: string;
-  rarity?: string | null;
-  radiant?: boolean;
-  cast_no?: number;
-}
-
-export interface FishingSessionEntry {
-  id: string;
-  session_id: string;
-  mode: FishingMode | string;
-  started_at: string;
-  updated_at?: string | null;
-  ended_at?: string | null;
-  duration_secs: number;
-  status: 'running' | 'completed' | 'stopped' | 'interrupted' | string;
-  stop_reason?: string;
-  casts: number;
-  catches: number;
-  gold_catches: number;
-  purple_catches?: number;
-  gold_rarity_catches?: number;
-  radiant_catches?: number;
-  new_catches: number;
-  unidentified_catches?: number;
-  eats: number;
-  escaped: number;
-  timeouts: number;
-  red_pauses?: number;
-  record_harvest?: boolean;
-  fish?: Record<string, number>;
-  fish_rarity?: Record<string, string>;
-  radiant_fish?: Record<string, number>;
-  hourly?: Record<string, FishingHourlyBucket>;
-  last_catch?: FishingLastCatch | null;
-  meta?: Record<string, unknown>;
-}
-
-export interface FishingDaySummary {
-  sessions?: number;
-  completed_sessions?: number;
-  casts?: number;
-  catches?: number;
-  gold_catches?: number;
-  purple_catches?: number;
-  gold_rarity_catches?: number;
-  radiant_catches?: number;
-  new_catches?: number;
-  unidentified_catches?: number;
-  eats?: number;
-  escaped?: number;
-  timeouts?: number;
-  duration_secs?: number;
-  by_mode?: Record<string, FishingModeBucket>;
-}
-
-export interface FishingDayDoc {
-  summary?: FishingDaySummary;
-  fish?: Record<string, number>;
-  fish_rarity?: Record<string, string>;
-  radiant_fish?: Record<string, number>;
-  hourly?: Record<string, FishingHourlyBucket>;
-  last_catch?: FishingLastCatch | null;
-  sessions?: FishingSessionEntry[];
-}
-
-export interface FishingTotals {
-  first_recorded_at?: string | null;
-  active_days: number;
-  total_sessions: number;
-  completed_sessions: number;
-  total_casts: number;
-  total_catches: number;
-  total_gold_catches: number;
-  total_purple_catches?: number;
-  total_gold_rarity_catches?: number;
-  total_radiant_catches?: number;
-  total_new_catches: number;
-  total_unidentified_catches: number;
-  total_eats: number;
-  total_escaped: number;
-  total_timeouts: number;
-  total_duration_secs: number;
-  best_catches_per_hour: number;
-  fish?: Record<
-    string,
-    {
-      count: number;
-      last_caught_at?: string | null;
-      rarity?: string | null;
-      radiant_count?: number;
-    }
-  >;
-  by_mode?: Record<string, FishingModeBucket>;
-}
+export type {
+  FishingDayDoc,
+  FishingDaySummary,
+  FishingHourlyBucket,
+  FishingLastCatch,
+  FishingMode,
+  FishingModeBucket,
+  FishingSessionEntry,
+  FishingStatsAccount,
+  FishingStatsResponse,
+  FishingTotals,
+};
 
 export function RadiantBadge({ count }: { count?: number }) {
   if (count !== undefined && count <= 0) return null;
@@ -181,27 +103,6 @@ export function FishRarityBadge({
   );
 }
 
-export interface FishingStatsAccount {
-  key: string;
-  uid?: string | null;
-  label: string;
-  days_count: number;
-  updated_at?: string | null;
-}
-
-export interface FishingStatsResponse {
-  selected_key: string;
-  accounts: FishingStatsAccount[];
-  stats: {
-    schema_version: number;
-    scope: string;
-    account_key: string;
-    updated_at?: string | null;
-    totals?: FishingTotals;
-    days: Record<string, FishingDayDoc>;
-  };
-}
-
 export const MODE_META: Record<
   FishingMode,
   { label: string; shortLabel: string; desc: string; tone: string }
@@ -223,6 +124,12 @@ export const MODE_META: Record<
     shortLabel: '街市绕桥',
     desc: '拱桥四点位自动巡游、抢鱼回避与闭环垂钓',
     tone: 'bg-purple-500/15 text-purple-700 dark:text-purple-300',
+  },
+  inland_lake: {
+    label: '内陆湖巡逻自动钓鱼',
+    shortLabel: '内陆湖',
+    desc: '沿内陆湖岸线自动巡逻搜寻鱼影并闭环瞄准抛竿',
+    tone: 'bg-teal-500/15 text-teal-700 dark:text-teal-300',
   },
   assist: {
     label: '常驻辅助自动提竿',
@@ -348,6 +255,55 @@ export function FishingReportPanel({
   const [modeFilter, setModeFilter] = useState<ModeFilter>('all');
   const [hoverDay, setHoverDay] = useState<string | null>(null);
   const [clearConfirmOpen, setClearConfirmOpen] = useState(false);
+  const [previewCreatureId, setPreviewCreatureId] = useState<string | null>(null);
+
+  // ── 鱼种标签交互：单击看生物手册详情，双击切换 / 取消筛选 ──
+  const speciesClickTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const clearSpeciesClickTimer = useCallback(() => {
+    if (speciesClickTimer.current !== null) {
+      clearTimeout(speciesClickTimer.current);
+      speciesClickTimer.current = null;
+    }
+  }, []);
+  useEffect(() => clearSpeciesClickTimer, [clearSpeciesClickTimer]);
+
+  const applyFishFilter = useCallback((name: string, active = false) => {
+    const next = active ? 'all' : name;
+    setFishFilter(next);
+    if (next !== 'all') setMetric('catches');
+  }, []);
+
+  const handleSpeciesChipClick = useCallback(
+    (
+      name: string,
+      active: boolean,
+      event: ReactMouseEvent<HTMLButtonElement>,
+      fallbackToggles = true,
+    ) => {
+      clearSpeciesClickTimer();
+      const creatureId = findFishCreatureId(name);
+      if (!creatureId) {
+        if (event.detail > 1) return;
+        applyFishFilter(name, fallbackToggles ? active : false);
+        return;
+      }
+      if (event.detail > 1) return;
+      speciesClickTimer.current = setTimeout(() => {
+        speciesClickTimer.current = null;
+        setPreviewCreatureId(creatureId);
+      }, SPECIES_DOUBLE_CLICK_WINDOW);
+    },
+    [applyFishFilter, clearSpeciesClickTimer],
+  );
+
+  const handleSpeciesChipDoubleClick = useCallback(
+    (name: string, active = false) => {
+      clearSpeciesClickTimer();
+      if (!findFishCreatureId(name)) return;
+      applyFishFilter(name, active);
+    },
+    [applyFishFilter, clearSpeciesClickTimer],
+  );
 
   const monthDays = useMemo(() => monthDaysList(monthKey), [monthKey]);
   const leadingEmptyCells = useMemo(() => {
@@ -988,6 +944,7 @@ export function FishingReportPanel({
               [
                 ['all', '全部模式'],
                 ['coastal', '海岸巡逻'],
+                ['inland_lake', '内陆湖'],
                 ['bazaar_bridge', '街市绕桥'],
                 ['spot', '定点钓鱼'],
                 ['assist', '常驻提竿'],
@@ -1015,7 +972,7 @@ export function FishingReportPanel({
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-text-secondary">
                 <div className="flex items-center gap-1.5">
                   <Fish className="h-3.5 w-3.5 text-accent" />
-                  <span>当日钓获鱼种汇总（点击可筛选趋势）</span>
+                  <span>{i18n.t('stats.fishing.panel.detail.fishWallTitle')}</span>
                 </div>
                 {(selectedDayRarityCounts.gold > 0 ||
                   selectedDayRarityCounts.purple > 0 ||
@@ -1054,15 +1011,16 @@ export function FishingReportPanel({
                   const active = fishFilter === name;
                   const rarity = getFishRarity(name, selectedDayRarityMap[name]);
                   const rareMeta = rarity !== 'normal' ? FISH_RARITY_META[rarity] : null;
+                  const chipHint = findFishCreatureId(name)
+                    ? i18n.t('stats.fishing.panel.detail.chipHintMapped')
+                    : i18n.t('stats.fishing.panel.detail.chipHintUnmapped');
                   return (
                     <button
                       key={name}
                       type="button"
-                      onClick={() => {
-                        const next = active ? 'all' : name;
-                        setFishFilter(next);
-                        if (next !== 'all') setMetric('catches');
-                      }}
+                      title={chipHint}
+                      onClick={(event) => handleSpeciesChipClick(name, active, event)}
+                      onDoubleClick={() => handleSpeciesChipDoubleClick(name, active)}
                       className={clsx(
                         'inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs tabular-nums transition-colors',
                         rareMeta
@@ -1223,14 +1181,20 @@ export function FishingReportPanel({
                         {sessionFish.map(([name, qty]) => {
                           const rarity = getFishRarity(name, sessionRarityMap[name]);
                           const rareMeta = rarity !== 'normal' ? FISH_RARITY_META[rarity] : null;
+                          const chipHint = findFishCreatureId(name)
+                            ? i18n.t('stats.fishing.panel.detail.chipHintMapped')
+                            : i18n.t('stats.fishing.panel.detail.chipHintUnmapped');
                           return (
                             <button
                               key={name}
                               type="button"
-                              onClick={() => {
-                                setFishFilter(name);
-                                setMetric('catches');
-                              }}
+                              title={chipHint}
+                              onClick={(event) =>
+                                handleSpeciesChipClick(name, fishFilter === name, event, false)
+                              }
+                              onDoubleClick={() =>
+                                handleSpeciesChipDoubleClick(name, fishFilter === name)
+                              }
                               className={clsx(
                                 'inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-medium tabular-nums transition-colors',
                                 rareMeta
@@ -1261,10 +1225,22 @@ export function FishingReportPanel({
           )}
 
           <p className="text-[11px] leading-5 text-text-muted">
-            口径说明：按《星布谷地》每日 06:00 游戏日切分，统一记录定点钓鱼、海岸巡逻、星空街市绕桥与常驻辅助自动提竿的实时渔获进度；长挂机会话随钓随存，中途手动停止或异常退出均保留已钓记录。
+            口径说明：按《星布谷地》每日 06:00 游戏日切分，统一记录定点钓鱼、海岸巡逻、内陆湖巡逻、星空街市绕桥与常驻辅助自动提竿的实时渔获进度；长挂机会话随钓随存，中途手动停止或异常退出均保留已钓记录。
           </p>
         </div>
       </Card>
+
+      {/* 鱼种标签单击预览：直接复用生物手册的鱼类详情弹窗 */}
+      {previewCreatureId && (
+        <Suspense fallback={null}>
+          <CreatureWorkbenchModal
+            key={previewCreatureId}
+            open
+            initialCreatureId={previewCreatureId}
+            onClose={() => setPreviewCreatureId(null)}
+          />
+        </Suspense>
+      )}
 
       <ConfirmDialog
         open={clearConfirmOpen}

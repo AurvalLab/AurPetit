@@ -1,12 +1,20 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { FishingStatsAccount } from '@/components/FishingReportPanel';
 import {
   buildFishingStatsApiPath,
   buildFishingStatsExportFilename,
   formatFishingAccountOption,
+  resolveClearAccountTarget,
   resolvePreferredAccountKey,
+  resolveRemovableUidTarget,
   sortFishingAccounts,
 } from '@/utils/fishingAccounts';
+import { setLocaleLanguage } from './stubs/localeI18n';
+
+vi.mock('@/i18n', async () => (await import('./stubs/localeI18n')).localeI18nModule('zh-CN'));
+vi.mock('react-i18next', async () => (await import('./stubs/localeI18n')).localeReactI18nextModule());
+
+afterEach(() => setLocaleLanguage('zh-CN'));
 
 describe('fishingAccounts helpers', () => {
   const accounts: FishingStatsAccount[] = [
@@ -54,5 +62,85 @@ describe('fishingAccounts helpers', () => {
     expect(buildFishingStatsExportFilename('default', '2026-12-10')).toBe(
       'aurpetit-fishing-stats-2026-12-10.json',
     );
+  });
+
+  it('localizes account option labels and the backend default ledger label', () => {
+    setLocaleLanguage('en-US');
+    expect(formatFishingAccountOption(accounts[1])).toBe('UID 100000001 (2 d)');
+    expect(formatFishingAccountOption(accounts[0])).toBe('Default record (5 d)');
+    expect(resolveClearAccountTarget({ selected_key: 'default', accounts }, 'default')?.label).toBe(
+      'Default record',
+    );
+    expect(
+      formatFishingAccountOption({ key: 'default', uid: null, label: '默认记录', days_count: 0 }),
+    ).toBe('Default record');
+  });
+
+  it('resolves clear target only when loaded ledger matches selected account', () => {
+    const loadedA = { selected_key: 'CN:100000001', accounts };
+
+    expect(resolveClearAccountTarget(loadedA, 'CN:200000002')).toBeNull();
+
+    expect(resolveClearAccountTarget(loadedA, 'CN:100000001')).toEqual({
+      key: 'CN:100000001',
+      label: 'UID 100000001',
+      isScoped: true,
+    });
+
+    expect(
+      resolveClearAccountTarget(
+        { selected_key: 'default', accounts: [accounts[0]] },
+        'default',
+      ),
+    ).toEqual({
+      key: 'default',
+      label: '默认记录',
+      isScoped: false,
+    });
+
+    expect(resolveClearAccountTarget(null, 'CN:100000001')).toBeNull();
+  });
+
+  it('defaults to default ledger when multiAccountEnabled is false while preserving explicit selection', () => {
+    expect(resolvePreferredAccountKey(accounts, null, 'CN:200000002', false)).toBe('default');
+    expect(resolvePreferredAccountKey(accounts, 'CN:100000001', 'default', false)).toBe('CN:100000001');
+    expect(resolvePreferredAccountKey(accounts, 'CN:999999999', 'CN:200000002', false)).toBe('default');
+  });
+
+  it('resolves removable UID targets for CN accounts (including 0-day ledgers) and rejects default/mismatch', () => {
+    const emptyBogusUid: FishingStatsAccount = {
+      key: 'CN:102337',
+      uid: '102337',
+      label: 'UID 102337',
+      days_count: 0,
+      updated_at: null,
+    };
+    expect(
+      resolveRemovableUidTarget(
+        { selected_key: 'CN:102337', accounts: [emptyBogusUid] },
+        null,
+        'CN:102337',
+      ),
+    ).toEqual({
+      key: 'CN:102337',
+      uid: '102337',
+      label: 'UID 102337',
+    });
+
+    expect(
+      resolveRemovableUidTarget(
+        { selected_key: 'default', accounts: [accounts[0]] },
+        null,
+        'default',
+      ),
+    ).toBeNull();
+
+    expect(
+      resolveRemovableUidTarget(
+        { selected_key: 'CN:100000001', accounts },
+        null,
+        'CN:200000002',
+      ),
+    ).toBeNull();
   });
 });

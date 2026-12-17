@@ -388,6 +388,23 @@ export default {
     close: '關閉',
   },
 
+  // 主視窗置頂（Pin）
+  windowPin: {
+    title: '視窗置頂',
+    pinned: '已置頂',
+    enable: '常駐最前',
+    hint: '視窗化 / 無邊框全螢幕下會浮在遊戲之上；獨佔全螢幕由系統接管，無法覆蓋。',
+    clickThrough: '置頂視窗點擊穿透',
+    clickThroughHint:
+      '開啟後點擊直接落到下面的遊戲（擺作物、點好感度都不會被視窗吃掉），穿透只在置頂時生效。',
+    opacity: '不透明度',
+    altTitle: '置頂後視窗預設點擊穿透',
+    altHintBefore: '按住',
+    altHintAfter: '即可臨時操作視窗（拖動、調不透明度、取消置頂），放開後立刻恢復穿透。',
+    noPersistHint: '置頂與不透明度不會被儲存，重新啟動後恢復。',
+    clickThroughRemembered: '「點擊穿透」開關會被記住。',
+  },
+
   // 設定
   settings: {
     isoPreviewTitle: '外觀即時預覽',
@@ -449,6 +466,9 @@ export default {
     hotkeysGlobalRegisterFailed: '全域快捷鍵 {{combo}} 註冊失敗：{{error}}',
     minimizeToTray: '關閉時最小化到托盤',
     minimizeToTrayHint: '點選關閉按鈕時隱藏到系統托盤而非退出程式',
+    releaseWindowWhenIdle: '閒置時中斷遊戲視窗',
+    releaseWindowWhenIdleHint:
+      '僅在執行任務時連接遊戲視窗，任務結束後自動中斷，減少工具輪盤、星球建設等介面掉幀。',
     autoStart: '開機自啟動',
     autoStartHint: '系統啟動時自動執行本程式',
     autoStartInstance: '啟動後自動執行',
@@ -461,6 +481,9 @@ export default {
       '每次手動開啟程式時，也自動執行上方選定的配置（關閉則僅在開機自啟動時觸發）',
     confirmBeforeDelete: '刪除操作需要二次確認',
     confirmBeforeDeleteHint: '刪除任務、清空列表等危險操作會先彈出確認對話框',
+    multiAccountStats: '啟用多帳號統計',
+    multiAccountStatsHint:
+      '開啟後依遊戲右下角 9 位 UID 分帳號記錄釣魚與收穫統計；單帳號遊玩或不需要分帳號記錄時可關閉，關閉後統一寫入「預設紀錄」並略過 UID 識別',
     helpImproveSoftware: '協助改進軟體',
     helpImproveSoftwareHint:
       '向 Sentry 傳送崩潰、任務統計及失敗任務的相關日誌與錯誤截圖，協助排查問題。日誌和截圖可能包含遊戲帳號資訊，可隨時關閉。',
@@ -490,10 +513,17 @@ export default {
     hdrBrightness: 'HDR 亮度補償',
     hdrBrightnessHint: '依系統 SDR 參考白微調色調映射亮度（50%–150%，預設 100%）',
     fishingOverlay: '釣魚資料懸浮窗',
-    fishingOverlayHint: '在遊戲畫面上疊加半透明即時釣魚日報，自動排除在截圖辨識之外，不影響視覺偵測與自動點擊',
+    fishingOverlayHint: '在遊戲畫面上疊加半透明即時釣魚日報。',
+    overlayAntiCapture: '防截圖',
+    overlayAntiCaptureHint:
+      '預設開啟。關閉後，截圖、錄影和遠端桌面可能顯示此懸浮窗，部分擷取方式可能影響遊戲辨識。',
     fishingOverlayShowMode: '顯示時機',
     fishingOverlayShowWhenFishing: '僅釣魚掛機時顯示',
-    fishingOverlayShowAlways: '常駐顯示（方便預覽）',
+    fishingOverlayShowAlways: '遊戲執行時常駐',
+    fishingOverlayGameOnlyHint:
+      '僅在偵測到遊戲視窗且未最小化時自動顯示；未開遊戲時可暫時開啟桌面預覽調整樣式',
+    fishingOverlayStartPreview: '桌面預覽',
+    fishingOverlayStopPreview: '結束預覽',
     fishingOverlayPosition: '懸浮窗位置',
     fishingOverlayPosTopLeft: '左上',
     fishingOverlayPosTopCenter: '頂部置中',
@@ -511,6 +541,28 @@ export default {
     fishingOverlayLockThrough: '全窗穿透鎖定（按住 Alt 懸停抬頭解鎖）',
     fishingOverlayOpacity: '背景不透明度',
     fishingOverlayOpacityHint: '調整懸浮窗底色不透明度（45%–95%，預設 84%）；點擊抬頭可展開/收合，按住抬頭可自由拖曳',
+    fishingOverlayUiMode: '懸浮窗 UI 樣式',
+    fishingOverlayUiModeHint:
+      '保留原版釣魚日報面板不更動，可透過下拉選單隨時切換至極光液態玻璃靈動島。',
+    fishingOverlayUiClassic: '原版數據懸浮窗（釣魚日報）',
+    fishingOverlayUiIsland: '靈動島模式（極光液態玻璃）',
+    fishingIslandTheme: '靈動島主題風格',
+    fishingIslandThemeDark: '深色液態玻璃',
+    fishingIslandThemeLight: '淺色冰霜玻璃',
+    fishingIslandThemeAurora: '極光星海',
+    fishingIslandThemeSystem: '跟隨應用主題',
+    fishingIslandCollapseMode: '靈動島收縮與喚醒方式',
+    fishingIslandCollapseAutoDot: '長時間無操作自動收縮為點（滑鼠移入自動展示）',
+    fishingIslandCollapseHoverOnly: '預設收縮為點（滑鼠移入展示，移開收回）',
+    fishingIslandCollapseNever: '永不收縮（常駐標準靈動膠囊）',
+    fishingIslandAutoCollapseSec: '無操作自動收縮時長',
+    fishingIslandAutoExpand: '啟動自動釣魚時自動展開全圖',
+    fishingIslandAutoExpandHint:
+      '偵測到遊戲自動釣魚任務開始時，自動向下展開完整折線圖與魚種統計面板。',
+    fishingIslandRareToast: '稀有魚上鉤靈動彈出提醒',
+    fishingIslandRareToastHint:
+      '收縮為點態時若釣獲金色、紫色或煥彩魚，短暫彈出 2.8 秒微通知後自動縮回。',
+    fishingIslandOpacity: '磨砂玻璃不透明度',
     autoClearLogsOnLaunch: '啟動時清空前端日誌',
     autoClearLogsOnLaunchHint: '每次啟動時清空日誌面板，保留日誌檔案',
   },
@@ -816,6 +868,10 @@ export default {
     refresh: '重新整理裝置',
     connect: '連接',
     disconnect: '中斷連接',
+    idleReleased: '已中斷遊戲視窗，開始任務時會自動重新連接。',
+    idleStandby: '閒置',
+    idleStandbyHint: '閒置時不連接遊戲視窗，開始任務時會自動連接。可在設定中關閉。',
+    disconnectBusy: '任務正在執行或開始，暫時無法中斷連接。',
     selectDevice: '請選擇裝置',
     selectWindow: '請選擇視窗',
     noDevices: '未找到裝置',
@@ -1013,6 +1069,53 @@ export default {
     saveDrawHint: '儲存識別和操作的除錯圖像到日誌目錄（重啟軟體後自動關閉）',
     tcpCompatMode: '通訊相容模式',
     tcpCompatModeHint: '若啟動任務後軟體立即閃退，可嘗試開啟。僅限此情況使用，否則會影響運行效率',
+    debugOverlayTitle: '除錯資訊懸浮窗',
+    debugOverlayHint:
+      '在螢幕上方疊加獨立半透明除錯面板，即時檢視執行日誌、釣魚尋魚/回退、巡邏卡路、逾時進度與收線紅白線狀態',
+    debugOverlayShowMode: '顯示時機',
+    debugOverlayShowAlways: '始終顯示',
+    debugOverlayShowWhenRunning: '僅任務執行時',
+    debugOverlayPosition: '停靠位置',
+    debugOverlayResetPos: '重設預設位置',
+    debugOverlayCustomPos: '目前為自由拖曳位置（偏移 {{x}}, {{y}}）',
+    debugOverlayPos: {
+      'top-left': '左上',
+      'top-center': '正上',
+      'top-right': '右上',
+      'bottom-left': '左下',
+      'bottom-center': '正下',
+      'bottom-right': '右下',
+    },
+    debugOverlayOpacity: '背景不透明度',
+    debugOverlayShowDetail: '顯示詳細除錯日誌',
+    debugOverlayShowDetailHint: '即時顯示平時主介面折疊的 detail 明細日誌，便於定位卡路或辨識異常',
+    debugOverlayLock: '鎖定滑鼠穿透',
+    debugOverlayLockHint: '開啟後整個懸浮窗完全穿透不回應點擊；按住 Alt 鍵懸停可暫時捲動日誌或解鎖',
+  },
+
+  debugOverlay: {
+    title: '除錯懸浮窗',
+    idle: '待機',
+    waitingTelemetry: '等待任務即時遙測資料...',
+    headerTooltip: '點擊抬頭展開/收合，按住拖曳移動位置',
+    showDetailLogs: '顯示 detail 詳細日誌',
+    hideDetailLogs: '隱藏 detail 詳細日誌',
+    pauseScroll: '暫停自動捲動',
+    resumeScroll: '恢復自動捲動',
+    copySnapshot: '複製目前狀態與日誌快照',
+    clearLogs: '清空目前日誌',
+    lockClickThrough: '鎖定全窗滑鼠穿透',
+    unlockClickThrough: '解除滑鼠穿透鎖定',
+    expand: '展開面板',
+    collapse: '收合面板',
+    cardReel: '收線 · 紅白線偵測',
+    cardFishShadow: '魚影 · 瞄準/回退',
+    cardPatrol: '海岸巡邏 · 卡路',
+    cardBite: '等咬鉤 · 監控',
+    logStreamTitle: '即時日誌流',
+    noLogsYet: '暫無即時日誌，啟動任務後自動流入',
+    footerHint: '拖曳抬頭移動 · 點擊抬頭收合 · 按住 Alt 懸停可捲動日誌',
+    lockedHint: '已鎖定穿透（按 Alt 解鎖）',
   },
 
   webserver: {
@@ -2059,6 +2162,44 @@ export default {
       running: '任務執行中',
       success: '最近一次任務已完成',
       failed: '最近一次任務失敗',
+    },
+  },
+  stats: {
+    page: {
+      actions: {
+        removeUid: '移除 UID',
+        removeUidTitle: '刪除該 UID 的本機統計檔案並重設識別紀錄，下次執行時將重新識別正確 UID',
+      },
+      removeUidDialog: {
+        title: '移除 UID 統計紀錄',
+        message:
+          '確定要移除「{{label}}」的本機釣魚與收穫統計檔案，並重設其 UID 識別紀錄嗎？此操作不會影響其他帳號或兌換碼紀錄，且無法復原。',
+        confirm: '確認移除',
+        cancel: '取消',
+      },
+      toast: {
+        removedUid: '已移除「{{label}}」的統計紀錄，下次執行將重新識別 UID',
+        removeUidFailed: '移除 UID 失敗：{{error}}',
+      },
+      account: {
+        option: '{{label}}（{{days}} 天）',
+        default: '預設紀錄',
+      },
+    },
+    fishing: {
+      duration: {
+        seconds: '{{n}} 秒',
+        minutes: '{{n}} 分鐘',
+        hours: '{{n}} 小時',
+        hoursMinutes: '{{h}} 小時 {{m}} 分鐘',
+      },
+      panel: {
+        detail: {
+          fishWallTitle: '當日釣獲魚種彙總（點擊看圖鑑詳情 · 雙擊篩選）',
+          chipHintMapped: '點擊查看生物手冊詳情，雙擊按該魚種篩選',
+          chipHintUnmapped: '點擊按該魚種篩選',
+        },
+      },
     },
   },
 };

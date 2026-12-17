@@ -388,6 +388,24 @@ export default {
     close: 'Close',
   },
 
+  // Main window pin
+  windowPin: {
+    title: 'Keep on top',
+    pinned: 'Pinned on top',
+    enable: 'Always on top',
+    hint: 'Floats above the game in windowed or borderless fullscreen. Exclusive fullscreen is owned by the system and cannot be covered.',
+    clickThrough: 'Click through while pinned',
+    clickThroughHint:
+      'Clicks pass straight to the game underneath (placing crops, tapping friendship prompts). Only applies while pinned.',
+    opacity: 'Opacity',
+    altTitle: 'Pinned windows click through by default',
+    altHintBefore: 'Hold',
+    altHintAfter:
+      'to interact with it temporarily (drag, adjust opacity, unpin). Click-through resumes as soon as you release it.',
+    noPersistHint: 'The pin and opacity are not saved — restarting resets them.',
+    clickThroughRemembered: 'The click-through toggle is remembered.',
+  },
+
   // Settings
   settings: {
     isoPreviewTitle: 'Live Appearance Preview',
@@ -449,6 +467,9 @@ export default {
     hotkeysGlobalRegisterFailed: 'Failed to register global hotkey {{combo}}: {{error}}',
     minimizeToTray: 'Minimize to tray on close',
     minimizeToTrayHint: 'Hide to system tray instead of exiting when clicking close button',
+    releaseWindowWhenIdle: 'Release game window when idle',
+    releaseWindowWhenIdleHint:
+      'Connect to the game window only while tasks run and disconnect when they finish, reducing frame drops on screens like the tool wheel or planet building.',
     autoStart: 'Launch at startup',
     autoStartHint: 'Automatically start this application when the system boots',
     autoStartInstance: 'Auto-execute on startup',
@@ -463,6 +484,9 @@ export default {
     confirmBeforeDelete: 'Confirm delete actions',
     confirmBeforeDeleteHint:
       'Show a confirmation dialog before delete/clear list and other dangerous actions.',
+    multiAccountStats: 'Enable multi-account stats',
+    multiAccountStatsHint:
+      'Isolate fishing and harvest stats by the 9-digit bottom-right game UID. Turn off for single-account play to record everything under "Default record" and skip UID OCR.',
     helpImproveSoftware: 'Help Improve the Software',
     helpImproveSoftwareHint:
       'Send crash reports, task statistics, and relevant logs and error screenshots from failed tasks to Sentry for troubleshooting. Logs and screenshots may contain game account information. You can turn this off at any time.',
@@ -494,10 +518,17 @@ export default {
     hdrBrightness: 'HDR Brightness Compensation',
     hdrBrightnessHint: 'Fine-tune tone-mapped brightness relative to Windows SDR white level (50%–150%, default 100%)',
     fishingOverlay: 'Fishing Stats Overlay',
-    fishingOverlayHint: 'Display a translucent live fishing report HUD above the game window. Excluded from capture so CV recognition and auto clicks remain unaffected.',
+    fishingOverlayHint: 'Display a translucent live fishing report above the game window.',
+    overlayAntiCapture: 'Exclude from capture',
+    overlayAntiCaptureHint:
+      'On by default. Turn off to show this overlay in supported screenshots, recordings and remote desktop sessions. Some capture methods may then affect game recognition.',
     fishingOverlayShowMode: 'Visibility',
     fishingOverlayShowWhenFishing: 'Only while fishing',
-    fishingOverlayShowAlways: 'Always visible (preview)',
+    fishingOverlayShowAlways: 'Always while game is running',
+    fishingOverlayGameOnlyHint:
+      'Automatically shown only while the game window is open and not minimized. Use desktop preview to adjust appearance before launching.',
+    fishingOverlayStartPreview: 'Desktop preview',
+    fishingOverlayStopPreview: 'Stop preview',
     fishingOverlayPosition: 'Overlay Position',
     fishingOverlayPosTopLeft: 'Top Left',
     fishingOverlayPosTopCenter: 'Top Center',
@@ -515,6 +546,28 @@ export default {
     fishingOverlayLockThrough: 'Full click-through lock (hold Alt over header to unlock)',
     fishingOverlayOpacity: 'Background Opacity',
     fishingOverlayOpacityHint: 'Adjust overlay opacity (45%–95%, default 84%). Click header to collapse/expand, drag header to move.',
+    fishingOverlayUiMode: 'Overlay UI Style',
+    fishingOverlayUiModeHint:
+      'Keep the classic fishing HUD untouched, or switch to the frosted Liquid Glass Dynamic Island via this dropdown.',
+    fishingOverlayUiClassic: 'Classic Fishing Overlay',
+    fishingOverlayUiIsland: 'Dynamic Island (Liquid Glass)',
+    fishingIslandTheme: 'Dynamic Island Theme',
+    fishingIslandThemeDark: 'Dark Liquid Glass',
+    fishingIslandThemeLight: 'Light Frosted Glass',
+    fishingIslandThemeAurora: 'Aurora Starlight',
+    fishingIslandThemeSystem: 'Follow App Theme',
+    fishingIslandCollapseMode: 'Collapse & Wake Behavior',
+    fishingIslandCollapseAutoDot: 'Auto-shrink to orb after inactivity (hover to expand)',
+    fishingIslandCollapseHoverOnly: 'Keep as orb by default (hover to reveal pill)',
+    fishingIslandCollapseNever: 'Never shrink (always keep pill visible)',
+    fishingIslandAutoCollapseSec: 'Inactivity auto-shrink delay',
+    fishingIslandAutoExpand: 'Auto-expand full view when fishing starts',
+    fishingIslandAutoExpandHint:
+      'Automatically expand the full chart & species drawer when automated fishing begins.',
+    fishingIslandRareToast: 'Rare catch pop-out notification',
+    fishingIslandRareToastHint:
+      'Briefly morph out a 2.8s toast when catching gold, purple, or radiant fish while collapsed to an orb.',
+    fishingIslandOpacity: 'Frosted Glass Opacity',
     autoClearLogsOnLaunch: 'Clear Log Panel on Launch',
     autoClearLogsOnLaunchHint: 'Clear displayed logs on launch; keep log files',
   },
@@ -828,6 +881,11 @@ export default {
     refresh: 'Refresh Devices',
     connect: 'Connect',
     disconnect: 'Disconnect',
+    idleReleased: 'Disconnected from the game window. Starting a task reconnects automatically.',
+    idleStandby: 'Idle',
+    idleStandbyHint:
+      'Not connected while idle. Starting a task connects to the game window automatically. You can turn this off in Settings.',
+    disconnectBusy: 'A task is running or starting, so the window cannot be disconnected yet.',
     selectDevice: 'Select a device',
     selectWindow: 'Select a window',
     noDevices: 'No devices found',
@@ -1032,6 +1090,55 @@ export default {
     tcpCompatMode: 'Communication Compat Mode',
     tcpCompatModeHint:
       'Try enabling this if the app crashes immediately after starting tasks. Only use in this case, as it may reduce performance',
+    debugOverlayTitle: 'Debug HUD Overlay',
+    debugOverlayHint:
+      'Show an independent translucent debug overlay with live logs, fishing fish-shadow/retreat state, patrol stall recovery, timeout progress, and white/red line reel status',
+    debugOverlayShowMode: 'Visibility',
+    debugOverlayShowAlways: 'Always visible',
+    debugOverlayShowWhenRunning: 'Only while running',
+    debugOverlayPosition: 'Anchor Position',
+    debugOverlayResetPos: 'Reset default',
+    debugOverlayCustomPos: 'Custom dragged position (offset {{x}}, {{y}})',
+    debugOverlayPos: {
+      'top-left': 'Top Left',
+      'top-center': 'Top Center',
+      'top-right': 'Top Right',
+      'bottom-left': 'Bottom Left',
+      'bottom-center': 'Bottom Center',
+      'bottom-right': 'Bottom Right',
+    },
+    debugOverlayOpacity: 'Background Opacity',
+    debugOverlayShowDetail: 'Show Detail Debug Logs',
+    debugOverlayShowDetailHint:
+      'Stream internal detail=True diagnostic logs hidden from the main log view',
+    debugOverlayLock: 'Lock Click-Through',
+    debugOverlayLockHint:
+      'Make the entire overlay click-through; hold Alt while hovering to scroll logs or unlock',
+  },
+
+  debugOverlay: {
+    title: 'Debug HUD',
+    idle: 'Idle',
+    waitingTelemetry: 'Waiting for live task telemetry...',
+    headerTooltip: 'Click header to collapse/expand, drag to move',
+    showDetailLogs: 'Show detail logs',
+    hideDetailLogs: 'Hide detail logs',
+    pauseScroll: 'Pause auto-scroll',
+    resumeScroll: 'Resume auto-scroll',
+    copySnapshot: 'Copy diagnostic snapshot',
+    clearLogs: 'Clear logs',
+    lockClickThrough: 'Lock full click-through',
+    unlockClickThrough: 'Unlock click-through',
+    expand: 'Expand',
+    collapse: 'Collapse',
+    cardReel: 'Reel · Red/White Line',
+    cardFishShadow: 'Fish Shadow · Aim/Retreat',
+    cardPatrol: 'Coastal Patrol · Stall',
+    cardBite: 'Bite Wait · Monitor',
+    logStreamTitle: 'Live Logs',
+    noLogsYet: 'No logs yet. Start a task to stream live logs.',
+    footerHint: 'Drag header to move · Click header to fold · Hold Alt to scroll logs',
+    lockedHint: 'Click-through locked (hold Alt)',
   },
 
   webserver: {
@@ -2133,6 +2240,48 @@ export default {
       running: 'Tasks running',
       success: 'Last run completed',
       failed: 'Last run failed',
+    },
+  },
+  stats: {
+    page: {
+      actions: {
+        removeUid: 'Remove UID',
+        removeUidTitle:
+          'Delete local stats files for this UID and reset UID detection so the next run detects the real UID',
+      },
+      removeUidDialog: {
+        title: 'Remove UID stats record',
+        message:
+          'Remove the local fishing and harvest stats files for “{{label}}” and reset its detected UID record? Other accounts and redeem-code history are not affected. This cannot be undone.',
+        confirm: 'Remove UID',
+        cancel: 'Cancel',
+      },
+      toast: {
+        removedUid:
+          'Removed stats record for “{{label}}”. UID will be re-detected on the next run.',
+        removeUidFailed: 'Failed to remove UID: {{error}}',
+      },
+      account: {
+        option: '{{label}} ({{days}} d)',
+        default: 'Default record',
+      },
+    },
+    fishing: {
+      duration: {
+        seconds: '{{n}}s',
+        minutes: '{{n}}m',
+        hours: '{{n}}h',
+        hoursMinutes: '{{h}}h {{m}}m',
+      },
+      panel: {
+        detail: {
+          fishWallTitle:
+            'Daily catches by species (click for handbook details · double-click to filter)',
+          chipHintMapped:
+            'Click to view Creature Handbook details, double-click to filter by this species',
+          chipHintUnmapped: 'Click to filter by this species',
+        },
+      },
     },
   },
 };

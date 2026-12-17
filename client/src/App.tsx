@@ -1,11 +1,14 @@
 import { useAccountStateStore } from '@/stores/accountStateStore';
 import { useFishingOverlaySync } from '@/hooks/useFishingOverlaySync';
+import { useWindowPinSync } from '@/hooks/useWindowPinSync';
 import {
   initializeExploration,
   monitorExploration,
   setExplorationEnabled,
   useExplorationStore,
 } from '@/services/explorationService';
+import { refreshBackendStates } from '@/services/taskRuntimeSync';
+import { monitorIdleRelease } from '@/services/idleReleaseService';
 import { explorationFeatures } from '@/types/exploration';
 import { useState, useEffect, useRef, useCallback, lazy, Suspense } from 'react';
 import {
@@ -106,6 +109,9 @@ const STARTUP_FREE_NOTICE_LOG_ID = 'maapetit-startup-free-notice';
 import { startGlobalCallbackListener } from './components/connection/callbackCache';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { isIsoPreviewRequested } from '@/utils/iso';
+import { resolveRestoredWindowBounds } from '@/utils/windowBounds';
+import { installTabBarWheelScroll } from '@/utils/tabBarWheelScroll';
+import { DebugOverlaySyncBridge } from '@/components/DebugOverlaySyncBridge';
 import { ScrollText } from 'lucide-react';
 import { defaultConfig, defaultWindowSize, isValidMxuConfig } from '@/types/config';
 
@@ -181,8 +187,11 @@ function App() {
     return () => { window.clearInterval(timer); window.removeEventListener("focus", refresh); };
   }, []);
   useEffect(() => monitorExploration(), []);
+  useEffect(() => monitorIdleRelease(), []);
+  useEffect(() => installTabBarWheelScroll(), []);
   const [loadingState, setLoadingState] = useState<LoadingState>('loading');
   useFishingOverlaySync(loadingState === 'success');
+  useWindowPinSync(loadingState === 'success');
   useEffect(() => {
     if (loadingState !== 'success' || !isTauri()) return;
     const runLogMaintenance = async () => {
@@ -670,43 +679,70 @@ function App() {
         });
       }
 
-      // 应用保存的窗口大小和位置
-      if (config.settings.windowSize) {
-        const { width, height } = config.settings.windowSize;
-        if (isValidWindowSize(width, height)) {
-          await setWindowSize(width, height);
-        } else {
-          log.warn('保存的窗口大小无效，已回退默认值:', { width, height });
-          setWindowSizeStore(defaultWindowSize);
-          await setWindowSize(defaultWindowSize.width, defaultWindowSize.height);
-        }
-      }
-      if (config.settings.windowPosition && isTauri()) {
-        const { x, y } = config.settings.windowPosition;
-        // 先检查位置是否在可见显示器范围内
+      // 应用保存的窗口大小和位置（按目标显示器 workArea 钳制尺寸与坐标，避免越界或被任务栏遮挡）
+      if (isTauri()) {
         try {
-          const { getCurrentWindow, availableMonitors } = await import('@tauri-apps/api/window');
-          const monitors = await availableMonitors();
-          // monitor.position/size 与保存的坐标均为物理像素，直接比较
-          // 允许窗口左上角稍微超出屏幕边缘（标题栏仍可见）
-          const isOnScreen = monitors.some((m) => {
-            const mx = m.position.x;
-            const my = m.position.y;
-            const mw = m.size.width;
-            const mh = m.size.height;
-            return x >= mx - 100 && x < mx + mw && y >= my - 50 && y < my + mh;
+          const { getCurrentWindow, availableMonitors, primaryMonitor } = await import(
+            '@tauri-apps/api/window'
+          );
+          const currentWindow = getCurrentWindow();
+          const [monitors, primary, frameInset] = await Promise.all([
+            availableMonitors(),
+            primaryMonitor().catch(() => null),
+            Promise.all([currentWindow.outerSize(), currentWindow.innerSize()])
+              .then(([outer, inner]) => ({
+                width: Math.max(0, outer.width - inner.width),
+                height: Math.max(0, outer.height - inner.height),
+              }))
+              .catch(() => ({ width: 0, height: 0 })),
+          ]);
+          const bounds = resolveRestoredWindowBounds({
+            savedSize: config.settings.windowSize,
+            savedPosition: config.settings.windowPosition,
+            defaultSize: defaultWindowSize,
+            monitors,
+            primaryMonitor: primary,
+            frameInset,
           });
-          if (isOnScreen) {
-            await setWindowPosition(x, y);
+
+          if (
+            config.settings.windowSize &&
+            !isValidWindowSize(config.settings.windowSize.width, config.settings.windowSize.height)
+          ) {
+            log.warn('保存的窗口大小无效，已回退默认值:', config.settings.windowSize);
+          }
+
+          await setWindowSize(bounds.size.width, bounds.size.height, { allowBelowMin: true });
+          if (bounds.sizeAdjusted) {
+            setWindowSizeStore(bounds.size);
+          }
+
+          if (bounds.position) {
+            await setWindowPosition(bounds.position.x, bounds.position.y);
+            if (bounds.centered) {
+              setWindowPositionStore(undefined);
+            } else if (bounds.positionAdjusted) {
+              setWindowPositionStore(bounds.position);
+            }
           } else {
             await getCurrentWindow().center();
             setWindowPositionStore(undefined);
           }
         } catch (err) {
           log.warn('检查窗口位置失败，居中显示:', err);
+          const fallbackSize =
+            config.settings.windowSize &&
+            isValidWindowSize(config.settings.windowSize.width, config.settings.windowSize.height)
+              ? config.settings.windowSize
+              : defaultWindowSize;
+          if (fallbackSize === defaultWindowSize && config.settings.windowSize) {
+            setWindowSizeStore(defaultWindowSize);
+          }
+          await setWindowSize(fallbackSize.width, fallbackSize.height);
           try {
             const { getCurrentWindow } = await import('@tauri-apps/api/window');
             await getCurrentWindow().center();
+            setWindowPositionStore(undefined);
           } catch {
             // 浏览器环境忽略
           }
@@ -1190,24 +1226,6 @@ function App() {
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
   }, []);
 
-  // 从后端拉取运行时状态快照并恢复到 store。
-  // 多个刷新请求可能重叠（state-changed 防抖、config-changed），用递增序号丢弃
-  // 先发后至的旧快照，避免旧响应覆盖新状态；被丢弃的请求若需要同步 isRunning，
-  // 该需求会保留并由最新一次应用的快照一并同步。
-  const backendStatesSeqRef = useRef(0);
-  const pendingRunningSyncRef = useRef(false);
-  const refreshBackendStates = useCallback(async (syncRunning: boolean): Promise<boolean> => {
-    if (syncRunning) pendingRunningSyncRef.current = true;
-    const seq = ++backendStatesSeqRef.current;
-    const backendStates = await maaService.getAllStates();
-    if (seq !== backendStatesSeqRef.current || !backendStates) return false;
-    useAppStore.getState().restoreBackendStates(backendStates, {
-      skipRunningState: !pendingRunningSyncRef.current,
-    });
-    pendingRunningSyncRef.current = false;
-    return true;
-  }, []);
-
   // 监听 config-changed 事件（其他客户端修改配置后重新拉取）
   // Tauri 桌面端通过 Tauri 事件接收，浏览器 WebUI 通过 WebSocket 接收
   useEffect(() => {
@@ -1249,7 +1267,7 @@ function App() {
       () => wsService.onConfigChanged(handleConfigChanged),
       (err) => log.warn('注册 config-changed 监听失败:', err),
     );
-  }, [refreshBackendStates]);
+  }, []);
 
   // 监听 state-changed 事件（后端状态变更后通知刷新，包含任务进度更新）
   // Tauri 桌面端通过 Tauri 事件接收，浏览器 WebUI 通过 WebSocket 接收
@@ -1302,7 +1320,7 @@ function App() {
       if (debounceTimer) clearTimeout(debounceTimer);
       unsubscribe();
     };
-  }, [refreshBackendStates]);
+  }, []);
 
   // 检查 VC++ 运行库缺失（在加载完成后检查）
   const checkVCRedistMissing = useCallback(async () => {
@@ -2165,6 +2183,7 @@ function App() {
         )}
       </div>
       {toaster}
+      <DebugOverlaySyncBridge ready={loadingState === 'success'} />
     </div>
   );
 }

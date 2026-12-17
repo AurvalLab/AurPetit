@@ -388,6 +388,24 @@ export default {
     close: '閉じる',
   },
 
+  // メインウィンドウの最前面固定（Pin）
+  windowPin: {
+    title: 'ウィンドウを最前面に固定',
+    pinned: '最前面に固定中',
+    enable: '常に最前面',
+    hint: 'ウィンドウ表示 / ボーダーレス全画面ならゲームの上に表示されます。排他全画面はシステムが占有するため上に重ねられません。',
+    clickThrough: '固定中のマウス透過',
+    clickThroughHint:
+      'クリックはそのまま下のゲームに届きます（作物の設置や好感度のタップも遮りません）。固定中のみ有効です。',
+    opacity: '不透明度',
+    altTitle: '固定中は既定でマウス透過になります',
+    altHintBefore: '',
+    altHintAfter:
+      'を押している間だけ操作できます（移動・不透明度の調整・固定解除）。離すとすぐにマウス透過へ戻ります。',
+    noPersistHint: '固定状態と不透明度は保存されません。',
+    clickThroughRemembered: 'マウス透過の設定だけが記憶されます。',
+  },
+
   // 設定
   settings: {
     isoPreviewTitle: '外観ライブプレビュー',
@@ -451,6 +469,9 @@ export default {
       'グローバルショートカット {{combo}} の登録に失敗しました：{{error}}',
     minimizeToTray: '閉じる時にトレイに最小化',
     minimizeToTrayHint: '閉じるボタンをクリックすると、終了せずにシステムトレイに隠れます',
+    releaseWindowWhenIdle: 'アイドル時にゲームウィンドウを切断',
+    releaseWindowWhenIdleHint:
+      'タスク実行中だけゲームウィンドウに接続し、タスク終了後に自動で切断します。ツールホイールや惑星建設などの画面でのフレーム落ちを減らします。',
     autoStart: 'スタートアップ時に起動',
     autoStartHint: 'システム起動時にこのアプリケーションを自動的に起動します',
     autoStartInstance: '起動後に自動実行',
@@ -464,6 +485,9 @@ export default {
       '手動でアプリを開く際も、上で選択した設定を自動実行します（無効な場合はシステム起動時のみ実行）',
     confirmBeforeDelete: '削除操作の前に確認する',
     confirmBeforeDeleteHint: '削除/一覧クリア等の危険な操作の前に確認ダイアログを表示します',
+    multiAccountStats: 'マルチアカウント統計を有効にする',
+    multiAccountStatsHint:
+      'オンにすると画面右下の 9 桁 UID ごとに釣り・収穫統計を分けて記録します。単一アカウントで利用する場合はオフにすると「デフォルトの記録」へ統合され、UID 認識をスキップします',
     helpImproveSoftware: 'ソフトウェアの改善に協力',
     helpImproveSoftwareHint:
       'クラッシュ、タスク統計、失敗したタスクの関連ログとエラースクリーンショットを Sentry に送信し、問題の調査に役立てます。ログや画像にはゲームのアカウント情報が含まれる場合があります。いつでも無効にできます。',
@@ -493,10 +517,17 @@ export default {
     hdrBrightness: 'HDR 明るさ補正',
     hdrBrightnessHint: 'Windows の SDR ホワイトレベルを基準にトーンマッピング輝度を微調整します（50%–150%、既定 100%）',
     fishingOverlay: '釣り統計オーバーレイ',
-    fishingOverlayHint: 'ゲーム画面上に半透明のリアルタイム釣りレポートを表示します。キャプチャから除外されるため画像認識や自動クリックに影響しません。',
+    fishingOverlayHint: 'ゲーム画面上に半透明のリアルタイム釣りレポートを表示します。',
+    overlayAntiCapture: 'キャプチャから除外',
+    overlayAntiCaptureHint:
+      '既定ではオンです。オフにすると、スクリーンショット、録画、リモートデスクトップにこのパネルが映り、取得方式によってはゲームの画像認識に影響します。',
     fishingOverlayShowMode: '表示タイミング',
     fishingOverlayShowWhenFishing: '釣り実行中のみ表示',
-    fishingOverlayShowAlways: '常時表示（プレビュー）',
+    fishingOverlayShowAlways: 'ゲーム起動中は常時表示',
+    fishingOverlayGameOnlyHint:
+      'ゲームウィンドウが起動中かつ最小化されていない時のみ自動表示します。未起動時はデスクトッププレビューで外観を調整できます。',
+    fishingOverlayStartPreview: 'デスクトッププレビュー',
+    fishingOverlayStopPreview: 'プレビュー終了',
     fishingOverlayPosition: '表示位置',
     fishingOverlayPosTopLeft: '左上',
     fishingOverlayPosTopCenter: '上中央',
@@ -514,6 +545,28 @@ export default {
     fishingOverlayLockThrough: '完全クリックスルー（Alt+ヘッダーホバーで一時解除）',
     fishingOverlayOpacity: '背景の不透明度',
     fishingOverlayOpacityHint: '背景の不透明度を調整（45%–95%、既定 84%）。ヘッダークリックで展開/折りたたみ、ドラッグで移動できます。',
+    fishingOverlayUiMode: 'オーバーレイ UI スタイル',
+    fishingOverlayUiModeHint:
+      '従来の釣り日報パネルをそのまま残しつつ、ドロップダウンでリキッドガラス風ダイナミックアイランドに切り替えられます。',
+    fishingOverlayUiClassic: '従来のデータパネル（釣り日報）',
+    fishingOverlayUiIsland: 'ダイナミックアイランド（すりガラス）',
+    fishingIslandTheme: 'アイランドテーマ',
+    fishingIslandThemeDark: 'ダークガラス',
+    fishingIslandThemeLight: 'ライトフロスト',
+    fishingIslandThemeAurora: 'オーロラ星海',
+    fishingIslandThemeSystem: 'アプリテーマに従う',
+    fishingIslandCollapseMode: '収納・展開の動作',
+    fishingIslandCollapseAutoDot: '無操作時に自動でドット収納（ホバーで自動展開）',
+    fishingIslandCollapseHoverOnly: '常時ドット収納（ホバー時のみ表示）',
+    fishingIslandCollapseNever: '収納しない（常にカプセル表示）',
+    fishingIslandAutoCollapseSec: '自動収納までの待ち時間',
+    fishingIslandAutoExpand: '自動釣り開始時に詳細を自動展開',
+    fishingIslandAutoExpandHint:
+      '自動釣りタスク開始時にグラフと魚種一覧を自動で展開します。',
+    fishingIslandRareToast: 'レア魚ヒット時のミニ通知',
+    fishingIslandRareToastHint:
+      'ドット収納中に金・紫・輝彩魚を釣ると 2.8 秒間通知を表示します。',
+    fishingIslandOpacity: 'すりガラス不透明度',
     autoClearLogsOnLaunch: '起動時にログ表示をクリア',
     autoClearLogsOnLaunchHint: '起動時にログパネルをクリアし、ログファイルは保持します',
   },
@@ -830,6 +883,11 @@ export default {
     refresh: 'デバイスを更新',
     connect: '接続',
     disconnect: '切断',
+    idleReleased: 'ゲームウィンドウとの接続を切りました。タスク開始時に自動で再接続します。',
+    idleStandby: '待機中',
+    idleStandbyHint:
+      'タスクの実行中だけゲームウィンドウに接続し、タスク開始時に自動で接続します。設定でオフにできます。',
+    disconnectBusy: 'タスクの実行中または開始中のため、まだ切断できません。',
     selectDevice: 'デバイスを選択してください',
     selectWindow: 'ウィンドウを選択してください',
     noDevices: 'デバイスが見つかりません',
@@ -1035,6 +1093,54 @@ export default {
     tcpCompatMode: '通信互換モード',
     tcpCompatModeHint:
       'タスク開始後にアプリがすぐにクラッシュする場合は有効にしてください。この場合のみ使用し、それ以外は性能に影響します',
+    debugOverlayTitle: 'デバッグ情報オーバーレイ',
+    debugOverlayHint:
+      '実行ログ、魚影検知・後退、巡回スタック復帰、タイムアウト進捗、巻き上げ時の赤/白ライン状態をリアルタイム表示する独立半透明パネル',
+    debugOverlayShowMode: '表示タイミング',
+    debugOverlayShowAlways: '常に表示',
+    debugOverlayShowWhenRunning: 'タスク実行中のみ',
+    debugOverlayPosition: '表示位置',
+    debugOverlayResetPos: '既定位置に戻す',
+    debugOverlayCustomPos: 'カスタムドラッグ位置（オフセット {{x}}, {{y}}）',
+    debugOverlayPos: {
+      'top-left': '左上',
+      'top-center': '上中央',
+      'top-right': '右上',
+      'bottom-left': '左下',
+      'bottom-center': '下中央',
+      'bottom-right': '右下',
+    },
+    debugOverlayOpacity: '背景の不透明度',
+    debugOverlayShowDetail: '詳細デバッグログを表示',
+    debugOverlayShowDetailHint: '通常非表示の detail 内部ログもリアルタイム表示します',
+    debugOverlayLock: 'クリック透過をロック',
+    debugOverlayLockHint:
+      'オンにすると全体がクリック透過になります。Alt キーを押しながらホバーすると一時操作・スクロール可能です',
+  },
+
+  debugOverlay: {
+    title: 'デバッグ HUD',
+    idle: '待機中',
+    waitingTelemetry: 'タスクのリアルタイム状態を待機中...',
+    headerTooltip: 'ヘッダーをクリックで開閉、ドラッグで移動',
+    showDetailLogs: 'detail ログを表示',
+    hideDetailLogs: 'detail ログを非表示',
+    pauseScroll: '自動スクロールを一時停止',
+    resumeScroll: '自動スクロールを再開',
+    copySnapshot: '状態とログのスナップショットをコピー',
+    clearLogs: 'ログをクリア',
+    lockClickThrough: '全面クリック透過をロック',
+    unlockClickThrough: 'クリック透過ロックを解除',
+    expand: '展開',
+    collapse: '折りたたみ',
+    cardReel: '巻き上げ・赤白ライン',
+    cardFishShadow: '魚影・照準/後退',
+    cardPatrol: '海岸巡回・スタック',
+    cardBite: 'アタリ待機・監視',
+    logStreamTitle: 'リアルタイムログ',
+    noLogsYet: 'ログはまだありません。タスク開始後に表示されます。',
+    footerHint: 'ヘッダードラッグで移動・クリックで開閉・Alt 長押しでログスクロール',
+    lockedHint: '透過ロック中 (Alt で一時解除)',
   },
 
   webserver: {
@@ -2096,6 +2202,47 @@ export default {
       running: 'タスク実行中',
       success: '直前のタスクが完了しました',
       failed: '直前のタスクが失敗しました',
+    },
+  },
+  stats: {
+    page: {
+      actions: {
+        removeUid: 'UID を削除',
+        removeUidTitle:
+          'この UID のローカル統計ファイルを削除して認識記録をリセットします。次回実行時に正しい UID を再認識します',
+      },
+      removeUidDialog: {
+        title: 'UID 統計記録を削除',
+        message:
+          '「{{label}}」のローカル釣り・収穫統計ファイルを削除し、UID 認識記録をリセットしますか？他のアカウントや引き換えコード履歴には影響しません。この操作は元に戻せません。',
+        confirm: '削除する',
+        cancel: 'キャンセル',
+      },
+      toast: {
+        removedUid:
+          '「{{label}}」の統計記録を削除しました。次回実行時に UID を再認識します',
+        removeUidFailed: 'UID の削除に失敗しました：{{error}}',
+      },
+      account: {
+        option: '{{label}}（{{days}} 日）',
+        default: 'デフォルトの記録',
+      },
+    },
+    fishing: {
+      duration: {
+        seconds: '{{n}} 秒',
+        minutes: '{{n}} 分',
+        hours: '{{n}} 時間',
+        hoursMinutes: '{{h}} 時間 {{m}} 分',
+      },
+      panel: {
+        detail: {
+          fishWallTitle:
+            '当日の釣果魚種まとめ（クリックで図鑑詳細・ダブルクリックで絞り込み）',
+          chipHintMapped: 'クリックで生物図鑑の詳細を表示、ダブルクリックでこの魚種に絞り込み',
+          chipHintUnmapped: 'クリックでこの魚種に絞り込み',
+        },
+      },
     },
   },
 };

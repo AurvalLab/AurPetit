@@ -27,15 +27,20 @@ import type {
   MxuConfig,
   RecentlyClosedInstance,
   SavedTask,
+  WindowPinSettings,
 } from '@/types/config';
 import {
   clampAddTaskPanelHeight,
   DEFAULT_MAX_LOGS_PER_INSTANCE,
+  DEFAULT_PIN_CLICK_THROUGH_OPACITY,
   defaultAddTaskPanelHeight,
+  defaultDebugOverlaySettings,
   defaultExternalNotificationSettings,
   defaultFishingOverlaySettings,
   defaultMirrorChyanSettings,
+  defaultWindowPinSettings,
   normalizeAutoUpdateInterval,
+  normalizeDebugOverlaySettings,
   defaultWindowSize,
   normalizeAddTaskPanelHeight,
 } from '@/types/config';
@@ -123,13 +128,28 @@ const VALID_OVERLAY_POSITIONS: readonly FishingOverlayPosition[] = [
   'custom',
 ];
 
-function normalizeFishingOverlaySettings(raw?: Partial<FishingOverlaySettings> | null): FishingOverlaySettings {
+const VALID_ISLAND_THEMES = ['dark', 'light', 'aurora', 'system'] as const;
+const VALID_ISLAND_COLLAPSE_MODES = ['auto-dot', 'hover-only', 'never'] as const;
+
+export function normalizeFishingOverlaySettings(
+  raw?: Partial<FishingOverlaySettings> | null,
+): FishingOverlaySettings {
   if (!raw || typeof raw !== 'object') {
     return { ...defaultFishingOverlaySettings };
   }
+  const hasLegacyConfig = Object.keys(raw).length > 0;
+  // 新用户（无历史配置）默认体验灵动岛 + 顶部居中；存量老用户配置（缺 uiMode）默认保留原版经典样式，零破坏迁移。
+  const uiMode: FishingOverlaySettings['uiMode'] =
+    raw.uiMode === 'classic' || raw.uiMode === 'dynamic-island'
+      ? raw.uiMode
+      : hasLegacyConfig
+        ? 'classic'
+        : defaultFishingOverlaySettings.uiMode;
+  const defaultPosition: FishingOverlayPosition =
+    uiMode === 'classic' ? 'top-right' : defaultFishingOverlaySettings.position;
   const position = VALID_OVERLAY_POSITIONS.includes(raw.position as FishingOverlayPosition)
     ? (raw.position as FishingOverlayPosition)
-    : defaultFishingOverlaySettings.position;
+    : defaultPosition;
   const showMode = raw.showMode === 'always' ? 'always' : 'fishing';
   const rawOpacity = Number(raw.opacity);
   const opacity = Number.isFinite(rawOpacity)
@@ -139,6 +159,18 @@ function normalizeFishingOverlaySettings(raw?: Partial<FishingOverlaySettings> |
     typeof raw.customX === 'number' && Number.isFinite(raw.customX) ? Math.round(raw.customX) : undefined;
   const customY =
     typeof raw.customY === 'number' && Number.isFinite(raw.customY) ? Math.round(raw.customY) : undefined;
+  const islandTheme = (VALID_ISLAND_THEMES as readonly string[]).includes(raw.islandTheme ?? '')
+    ? (raw.islandTheme as FishingOverlaySettings['islandTheme'])
+    : defaultFishingOverlaySettings.islandTheme;
+  const islandCollapseMode = (VALID_ISLAND_COLLAPSE_MODES as readonly string[]).includes(
+    raw.islandCollapseMode ?? '',
+  )
+    ? (raw.islandCollapseMode as FishingOverlaySettings['islandCollapseMode'])
+    : defaultFishingOverlaySettings.islandCollapseMode;
+  const rawAutoCollapse = Number(raw.islandAutoCollapseSec);
+  const islandAutoCollapseSec = Number.isFinite(rawAutoCollapse)
+    ? Math.max(5, Math.min(120, Math.round(rawAutoCollapse)))
+    : defaultFishingOverlaySettings.islandAutoCollapseSec;
 
   return {
     enabled: Boolean(raw.enabled),
@@ -148,7 +180,34 @@ function normalizeFishingOverlaySettings(raw?: Partial<FishingOverlaySettings> |
     ...(customY !== undefined ? { customY } : {}),
     collapsed: Boolean(raw.collapsed),
     clickThroughLocked: Boolean(raw.clickThroughLocked),
+    antiCapture: raw.antiCapture !== false,
     opacity,
+    uiMode,
+    islandTheme,
+    islandCollapseMode,
+    islandAutoCollapseSec,
+    islandAutoExpandOnFishing: raw.islandAutoExpandOnFishing === true,
+    islandRareCatchToast: raw.islandRareCatchToast !== false,
+  };
+}
+
+export function normalizeWindowPinSettings(raw?: Partial<WindowPinSettings> | null): WindowPinSettings {
+  if (!raw || typeof raw !== 'object') {
+    return { ...defaultWindowPinSettings };
+  }
+  const rawOpacity = Number(raw.opacity);
+  const opacity = Number.isFinite(rawOpacity)
+    ? Math.max(40, Math.min(100, Math.round(rawOpacity)))
+    : defaultWindowPinSettings.opacity;
+
+  return {
+    enabled: Boolean(raw.enabled),
+    opacity,
+    clickThrough:
+      raw.clickThrough === undefined
+        ? defaultWindowPinSettings.clickThrough
+        : Boolean(raw.clickThrough),
+    opacityCustomized: Boolean(raw.opacityCustomized),
   };
 }
 
@@ -1611,6 +1670,7 @@ export const useAppStore = create<AppState>()(
         backgroundImage: effectiveBgImage,
         backgroundOpacity: effectiveBgOpacity,
         confirmBeforeDelete: config.settings.confirmBeforeDelete ?? false,
+        multiAccountStats: config.settings.multiAccountStats ?? true,
         maxLogsPerInstance: config.settings.maxLogsPerInstance ?? DEFAULT_MAX_LOGS_PER_INSTANCE,
         autoClearLogsOnLaunch: config.settings.autoClearLogsOnLaunch ?? true,
         ...resolveLogRetentionPolicy(
@@ -1673,6 +1733,7 @@ export const useAppStore = create<AppState>()(
           localLayout?.connectionPanelExpanded ?? config.settings.connectionPanelExpanded ?? true,
         welcomeShownHash: config.settings.welcomeShownHash ?? '',
         devMode: config.settings.devMode ?? false,
+        debugOverlay: normalizeDebugOverlaySettings(config.settings.debugOverlay),
         tcpCompatMode: config.settings.tcpCompatMode ?? false,
         allowLanAccess: config.settings.allowLanAccess ?? false,
         webServerEnabled: config.settings.webServerEnabled ?? false,
@@ -1681,9 +1742,17 @@ export const useAppStore = create<AppState>()(
         autoRunOnLaunch: config.settings.autoRunOnLaunch ?? false,
         autoStartRemovedInstanceName: config.settings.autoStartRemovedInstanceName,
         minimizeToTray: config.settings.minimizeToTray ?? false,
+        releaseWindowWhenIdle: config.settings.releaseWindowWhenIdle ?? true,
         hdrCaptureMode: normalizeHdrCaptureMode(config.settings.hdrCaptureMode),
         hdrBrightness: clampHdrBrightness(config.settings.hdrBrightness),
         fishingOverlay: normalizeFishingOverlaySettings(config.settings.fishingOverlay),
+        windowPin: preserveLocal
+          ? currentState.windowPin
+          : normalizeWindowPinSettings({
+              // 只有穿透开关会持久化，置顶与透明度每次都从默认值重新开始。
+              clickThrough:
+                config.settings.windowPinClickThrough ?? defaultWindowPinSettings.clickThrough,
+            }),
         onboardingCompleted: config.settings.onboardingCompleted ?? false,
         setupVersion: config.settings.setupVersion ?? 0,
         preflightAcks: config.settings.preflightAcks ?? [],
@@ -1778,9 +1847,13 @@ export const useAppStore = create<AppState>()(
     instanceCurrentTaskId: {},
     instanceTaskStatus: {},
 
-    setInstanceConnectionStatus: (instanceId, status) => {
+    setInstanceConnectionStatus: (instanceId, status, options) => {
       const previousStatus = get().instanceConnectionStatus[instanceId];
-      if (previousStatus === 'Connected' && status === 'Disconnected') {
+      if (
+        previousStatus === 'Connected' &&
+        status === 'Disconnected' &&
+        !options?.keepRuntimeState
+      ) {
         get().clearControllerRuntimeState(instanceId);
       }
 
@@ -1995,7 +2068,7 @@ export const useAppStore = create<AppState>()(
     // 返回 false）。任务相关事件和初始化恢复时不传此选项，以后端为准。
     restoreBackendStates: (states, options) =>
       set((currentState) => {
-        const skipRunning = options?.skipRunningState ?? false;
+        const skipRunning = (id: string) => options?.skipRunningState || options?.skipRunningFor?.has(id);
         const connectionStatus: Record<string, ConnectionStatus> = {};
         const resourceLoaded: Record<string, boolean> = {};
         const taskStatus: Record<string, TaskStatus | null> = {};
@@ -2009,7 +2082,7 @@ export const useAppStore = create<AppState>()(
         const mappedInstances = currentState.instances.map((instance) => {
           const backendState = states.instances[instance.id];
           if (backendState) {
-            const isRunning = skipRunning ? instance.isRunning : backendState.isRunning;
+            const isRunning = skipRunning(instance.id) ? instance.isRunning : backendState.isRunning;
             if (isRunning !== instance.isRunning) {
               instancesChanged = true;
               return { ...instance, isRunning };
@@ -2044,7 +2117,7 @@ export const useAppStore = create<AppState>()(
             instanceCurrentTaskIndex[instanceId] = trs.currentTaskIndex ?? 0;
 
             // 映射 overall_status → instanceTaskStatus
-            if (skipRunning) {
+            if (skipRunning(instanceId)) {
               const existing = currentState.instanceTaskStatus[instanceId];
               if (existing) {
                 taskStatus[instanceId] = existing;
@@ -2056,6 +2129,13 @@ export const useAppStore = create<AppState>()(
             } else if (trs.overallStatus === 'Failed') {
               taskStatus[instanceId] = 'Failed';
             }
+          }
+        }
+
+        // 前端正在连接、后端还没连上（或实例还没创建）时保留「正在连接」，由连接流程收尾
+        for (const [instanceId, status] of Object.entries(currentState.instanceConnectionStatus)) {
+          if (status === 'Connecting' && connectionStatus[instanceId] !== 'Connected') {
+            connectionStatus[instanceId] = 'Connecting';
           }
         }
 
@@ -2239,6 +2319,13 @@ export const useAppStore = create<AppState>()(
     devMode: false,
     setDevMode: (devMode) => set({ devMode }),
 
+    // 独立调试信息悬浮窗
+    debugOverlay: { ...defaultDebugOverlaySettings },
+    setDebugOverlay: (patch) =>
+      set((state) => ({
+        debugOverlay: normalizeDebugOverlaySettings({ ...state.debugOverlay, ...patch }),
+      })),
+
     // 通信兼容模式
     tcpCompatMode: false,
     explorationEnabled: false,
@@ -2297,6 +2384,26 @@ export const useAppStore = create<AppState>()(
       }
     },
 
+    // 没有任务时断开游戏窗口
+    releaseWindowWhenIdle: true,
+    setReleaseWindowWhenIdle: (enabled) => set({ releaseWindowWhenIdle: enabled }),
+
+    // 多账号统计隔离（默认开启；关闭后统一写入默认记录）
+    multiAccountStats: true,
+    setMultiAccountStats: (enabled) => {
+      if (get().multiAccountStats === enabled) return;
+      set({ multiAccountStats: enabled });
+      // 立即落盘并在桌面端广播统计刷新事件，避免 500ms 防抖窗口内切页或独立悬浮窗读到旧磁盘配置。
+      void flushSaveConfigAsync()
+        .then(() => {
+          if (!isTauri()) return;
+          return import('@tauri-apps/api/event').then(({ emit }) =>
+            emit('fishing-stats-changed', { multiAccountStats: enabled }),
+          );
+        })
+        .catch(() => {});
+    },
+
     // Windows HDR 画面兼容设置（亮度与 auto<->force 热更新，无需重连）
     hdrCaptureMode: 'auto',
     hdrBrightness: 100,
@@ -2317,6 +2424,8 @@ export const useAppStore = create<AppState>()(
 
     // 钓鱼数据悬浮窗设置
     fishingOverlay: { ...defaultFishingOverlaySettings },
+    fishingOverlayPreview: false,
+    fishingOverlayPreviewResetNonce: 0,
     setFishingOverlay: (patch) =>
       set((state) => ({
         fishingOverlay: normalizeFishingOverlaySettings({
@@ -2324,15 +2433,45 @@ export const useAppStore = create<AppState>()(
           ...patch,
         }),
       })),
+    setFishingOverlayPreview: (preview) => set({ fishingOverlayPreview: preview }),
+    bumpFishingOverlayPreviewReset: () =>
+      set((state) => ({
+        fishingOverlayPreviewResetNonce: state.fishingOverlayPreviewResetNonce + 1,
+      })),
     resetFishingOverlayPosition: () =>
       set((state) => ({
         fishingOverlay: normalizeFishingOverlaySettings({
           ...state.fishingOverlay,
-          position: 'top-right',
+          position: state.fishingOverlay.uiMode === 'dynamic-island' ? 'top-center' : 'top-right',
           customX: undefined,
           customY: undefined,
         }),
+        fishingOverlayPreviewResetNonce: state.fishingOverlayPreviewResetNonce + 1,
       })),
+
+    // 主窗口置顶（Pin）设置
+    windowPin: { ...defaultWindowPinSettings },
+    setWindowPin: (patch) =>
+      set((state) => {
+        const next = normalizeWindowPinSettings({ ...state.windowPin, ...patch });
+        // 只有用户真正拖动滑块才算「手动设置过透明度」；自动套用默认 80% 时
+        // 调用方会显式带上 opacityCustomized，避免把自己也标成手动设置。
+        if (patch.opacity !== undefined && patch.opacityCustomized === undefined) {
+          next.opacityCustomized = true;
+        }
+        // 穿透生效且没手动调过透明度时，自动带上默认半透明。
+        // 放在状态更新里而不是 effect 里：置顶那一次就带着 80% 一起下发，
+        // 不会先按 100% 同步一次再纠正，避免窗口闪一下。
+        if (
+          next.enabled &&
+          next.clickThrough &&
+          !next.opacityCustomized &&
+          next.opacity !== DEFAULT_PIN_CLICK_THROUGH_OPACITY
+        ) {
+          next.opacity = DEFAULT_PIN_CLICK_THROUGH_OPACITY;
+        }
+        return { windowPin: next };
+      }),
 
     // 新用户引导
     onboardingCompleted: false,
@@ -2799,6 +2938,7 @@ function generateConfig(): MxuConfig {
           proxy: state.proxySettings,
           welcomeShownHash: state.welcomeShownHash,
           devMode: state.devMode,
+          debugOverlay: state.debugOverlay,
           tcpCompatMode: state.tcpCompatMode,
           explorationEnabled: state.explorationEnabled,
           exploration: state.explorationSettings,
@@ -2809,9 +2949,12 @@ function generateConfig(): MxuConfig {
           autoRunOnLaunch: state.autoRunOnLaunch,
           autoStartRemovedInstanceName: state.autoStartRemovedInstanceName,
           minimizeToTray: state.minimizeToTray,
+          releaseWindowWhenIdle: state.releaseWindowWhenIdle,
+          multiAccountStats: state.multiAccountStats,
           hdrCaptureMode: state.hdrCaptureMode,
           hdrBrightness: state.hdrBrightness,
           fishingOverlay: state.fishingOverlay,
+          windowPinClickThrough: state.windowPin.clickThrough,
           onboardingCompleted: state.onboardingCompleted,
           setupVersion: state.setupVersion,
           preflightAcks: state.preflightAcks,
@@ -2966,6 +3109,7 @@ useAppStore.subscribe(
         connectionPanelExpanded: state.connectionPanelExpanded,
       }),
       confirmBeforeDelete: state.confirmBeforeDelete,
+      multiAccountStats: state.multiAccountStats,
       maxLogsPerInstance: state.maxLogsPerInstance,
       autoClearLogsOnLaunch: state.autoClearLogsOnLaunch,
       logRetentionDays: state.logRetentionDays,
@@ -2980,6 +3124,7 @@ useAppStore.subscribe(
       proxySettings: state.proxySettings,
       welcomeShownHash: state.welcomeShownHash,
       devMode: state.devMode,
+      debugOverlay: state.debugOverlay,
       tcpCompatMode: state.tcpCompatMode,
       explorationEnabled: state.explorationEnabled,
       explorationSettings: state.explorationSettings,
@@ -2990,9 +3135,13 @@ useAppStore.subscribe(
       autoRunOnLaunch: state.autoRunOnLaunch,
       autoStartRemovedInstanceName: state.autoStartRemovedInstanceName,
       minimizeToTray: state.minimizeToTray,
+      releaseWindowWhenIdle: state.releaseWindowWhenIdle,
       hdrCaptureMode: state.hdrCaptureMode,
       hdrBrightness: state.hdrBrightness,
       fishingOverlay: state.fishingOverlay,
+      // 置顶与透明度是运行期状态，不参与持久化；只订阅穿透开关这一个布尔值，
+      // 拖动透明度滑块不会触发无谓的防抖保存。
+      windowPinClickThrough: state.windowPin.clickThrough,
       onboardingCompleted: state.onboardingCompleted,
       setupVersion: state.setupVersion,
       preflightAcks: state.preflightAcks,

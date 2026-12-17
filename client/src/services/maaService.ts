@@ -12,6 +12,7 @@ import type {
   TaskConfig,
   ControllerTelemetryInfo,
   InstanceRuntimeInfo,
+  ReleaseControllerOutcome,
 } from '@/types/maa';
 import { loggers } from '@/utils/logger';
 import { redactSecretsInText } from '@/utils/passwordOptionValues';
@@ -321,6 +322,45 @@ export const maaService = {
   },
 
   /**
+   * 只断开游戏窗口，保留实例、已加载的资源、运行日志和任务结果
+   * @param instanceId 实例 ID
+   */
+  async releaseController(instanceId: string): Promise<ReleaseControllerOutcome> {
+    const outcome = isTauri()
+      ? await invoke<ReleaseControllerOutcome>('maa_release_controller', { instanceId })
+      : (
+          await apiPost<{ outcome: ReleaseControllerOutcome }>(
+            `/maa/instances/${instanceId}/disconnect`,
+            {},
+          )
+        ).outcome;
+    if (outcome === 'released') log.info('已断开游戏窗口:', instanceId);
+    return outcome;
+  },
+
+  /**
+   * 开始任务期间占用游戏窗口，避免桌面端在中途空闲断开
+   * @param instanceId 实例 ID
+   * @returns 释放占用的函数（可重复调用）
+   */
+  async holdWindow(instanceId: string): Promise<() => Promise<void>> {
+    const holdId = isTauri()
+      ? await invoke<number>('maa_acquire_window_hold', { instanceId })
+      : (await apiPost<{ holdId: number }>(`/maa/instances/${instanceId}/window-hold`, {}))
+          .holdId;
+    let released = false;
+    return async () => {
+      if (released) return;
+      released = true;
+      if (isTauri()) {
+        await invoke('maa_release_window_hold', { holdId });
+      } else {
+        await apiDelete(`/maa/instances/${instanceId}/window-hold/${holdId}`);
+      }
+    };
+  },
+
+  /**
    * 连接控制器（异步，通过回调通知完成状态）
    * @param instanceId 实例 ID
    * @param config 控制器配置
@@ -437,15 +477,13 @@ export const maaService = {
    * 停止任务
    * @param instanceId 实例 ID
    */
-  async stopTask(instanceId: string): Promise<void> {
-    log.info('停止任务, 实例:', instanceId);
-    if (!isTauri()) {
-      await apiPost(`/maa/instances/${instanceId}/tasks/stop`);
-      log.info('停止任务请求已发送 (HTTP)');
-      return;
-    }
-    await invoke('maa_stop_task', { instanceId });
-    log.info('停止任务请求已发送');
+  async stopTask(instanceId: string, stopToken?: string): Promise<string | null> {
+    if (isTauri()) return invoke<string | null>('maa_stop_task', { instanceId, stopToken });
+    const query = stopToken ? '?stop_token=' + encodeURIComponent(stopToken) : '';
+    const result = await apiPost<{ ok: boolean; stopToken?: string }>(
+      '/maa/instances/' + instanceId + '/tasks/stop' + query,
+    );
+    return result.ok ? result.stopToken ?? null : null;
   },
 
   /**
@@ -590,6 +628,8 @@ export const maaService = {
         entries: tasks.map(task => task.entry),
       }),
     };
+    const powerOption = useAppStore.getState().globalOptionValues?.TaskKeepAwake;
+    const keepAwake = powerOption?.type === 'select' ? powerOption.caseName : 'System';
     log.info('启动任务, 实例:', instanceId, ', 任务数:', tasks.length, ', cwd:', cwd || '.');
     tasks.forEach((task, i) => {
       const override =
@@ -618,6 +658,7 @@ export const maaService = {
           tcp_compat_mode: tcpCompatMode || false,
           pi_envs: agentConfigs && agentConfigs.length > 0 && piEnvs ? piEnvs : null,
           controller_info: controllerInfo ?? null,
+          keep_awake: keepAwake,
         },
       );
       log.info('任务已提交 (HTTP), taskIds:', result.taskIds);
@@ -632,6 +673,7 @@ export const maaService = {
       tcpCompatMode: tcpCompatMode || false,
       piEnvs: hasAgent && piEnvs ? piEnvs : null,
       controllerInfo: controllerInfo ?? null,
+      keepAwake,
     });
     log.info('任务已提交, taskIds:', taskIds);
     return taskIds;
@@ -642,15 +684,14 @@ export const maaService = {
    * 停止 Agent 并断开连接
    * @param instanceId 实例 ID
    */
-  async stopAgent(instanceId: string): Promise<void> {
-    log.info('停止 Agent, 实例:', instanceId);
-    if (!isTauri()) {
-      await apiPost(`/maa/instances/${instanceId}/agent/stop`, {});
-      log.info('停止 Agent 成功 (HTTP)');
-      return;
-    }
-    await invoke('maa_stop_agent', { instanceId });
-    log.info('停止 Agent 成功');
+  async stopAgent(instanceId: string, stopToken?: string): Promise<boolean> {
+    if (isTauri()) return invoke<boolean>('maa_stop_agent', { instanceId, stopToken });
+    const query = stopToken ? '?stop_token=' + encodeURIComponent(stopToken) : '';
+    const result = await apiPost<{ ok: boolean }>(
+      '/maa/instances/' + instanceId + '/agent/stop' + query,
+      {},
+    );
+    return result.ok;
   },
 
   /**

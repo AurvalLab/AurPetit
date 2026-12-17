@@ -388,6 +388,24 @@ export default {
     close: '닫기',
   },
 
+  // 메인 창 항상 위(Pin)
+  windowPin: {
+    title: '창 항상 위',
+    pinned: '항상 위 고정됨',
+    enable: '항상 위에 표시',
+    hint: '창 모드 / 테두리 없는 전체 화면에서는 게임 위에 표시됩니다. 독점 전체 화면은 시스템이 점유하므로 덮을 수 없습니다.',
+    clickThrough: '고정 중 마우스 통과',
+    clickThroughHint:
+      '클릭이 그대로 아래 게임으로 전달됩니다(작물 배치, 호감도 터치도 가로막지 않음). 고정 중에만 적용됩니다.',
+    opacity: '불투명도',
+    altTitle: '고정하면 기본적으로 마우스가 통과됩니다',
+    altHintBefore: '',
+    altHintAfter:
+      '를 누르고 있는 동안만 창을 조작할 수 있습니다(이동, 불투명도 조절, 고정 해제). 놓으면 즉시 마우스 통과로 돌아갑니다.',
+    noPersistHint: '고정 상태와 불투명도는 저장되지 않습니다.',
+    clickThroughRemembered: '마우스 통과 설정만 기억됩니다.',
+  },
+
   // 설정
   settings: {
     isoPreviewTitle: '외관 실시간 미리보기',
@@ -449,6 +467,9 @@ export default {
     hotkeysGlobalRegisterFailed: '전역 단축키 {{combo}} 등록 실패: {{error}}',
     minimizeToTray: '닫을 때 트레이로 최소화',
     minimizeToTrayHint: '닫기 버튼을 클릭하면 종료하지 않고 시스템 트레이에 숨깁니다',
+    releaseWindowWhenIdle: '유휴 시 게임 창 연결 해제',
+    releaseWindowWhenIdleHint:
+      '작업 실행 중에만 게임 창에 연결하고 작업이 끝나면 자동으로 끊어, 도구 휠·행성 건설 등 화면의 프레임 저하를 줄입니다.',
     autoStart: '시작 시 자동 실행',
     autoStartHint: '시스템 부팅 시 이 애플리케이션을 자동으로 시작합니다',
     autoStartInstance: '시작 후 자동 실행',
@@ -462,6 +483,9 @@ export default {
       '앱을 수동으로 열 때도 위에서 선택한 구성을 자동 실행합니다 (비활성화 시 시스템 시작 시에만 실행)',
     confirmBeforeDelete: '삭제 작업 확인',
     confirmBeforeDeleteHint: '삭제/목록 비우기 등 위험한 작업 전에 확인 대화 상자를 표시합니다',
+    multiAccountStats: '다중 계정 통계 사용',
+    multiAccountStatsHint:
+      '켜면 게임 우측 하단의 9자리 UID별로 낚시 및 채집 통계를 분리 기록합니다. 단일 계정으로 플레이할 때 끄면 "기본 기록"에 통합 저장되며 UID 인식을 건너뜁니다',
     helpImproveSoftware: '소프트웨어 개선에 참여',
     helpImproveSoftwareHint:
       '충돌, 작업 통계, 실패한 작업의 관련 로그와 오류 스크린샷을 Sentry로 전송하여 문제를 조사합니다. 로그와 스크린샷에는 게임 계정 정보가 포함될 수 있습니다. 언제든지 끌 수 있습니다.',
@@ -491,10 +515,17 @@ export default {
     hdrBrightness: 'HDR 밝기 보정',
     hdrBrightnessHint: 'Windows SDR 화이트 레벨을 기준으로 톤 매핑 밝기를 미세 조정합니다 (50%–150%, 기본값 100%)',
     fishingOverlay: '낚시 통계 오버레이',
-    fishingOverlayHint: '게임 화면 위에 반투명 실시간 낚시 리포트를 표시합니다. 화면 캡처에서 제외되어 인식 및 자동 클릭에 영향을 주지 않습니다.',
+    fishingOverlayHint: '게임 화면 위에 반투명 실시간 낚시 리포트를 표시합니다.',
+    overlayAntiCapture: '화면 캡처에서 제외',
+    overlayAntiCaptureHint:
+      '기본값은 켜짐입니다. 끄면 스크린샷, 녹화 및 원격 데스크톱에 이 창이 표시될 수 있으며 캡처 방식에 따라 게임 인식에 영향을 줄 수 있습니다.',
     fishingOverlayShowMode: '표시 시점',
     fishingOverlayShowWhenFishing: '낚시 실행 중만 표시',
-    fishingOverlayShowAlways: '항상 표시 (미리보기)',
+    fishingOverlayShowAlways: '게임 실행 중 항상 표시',
+    fishingOverlayGameOnlyHint:
+      '게임 창이 실행 중이고 최소화되지 않았을 때만 자동으로 표시됩니다. 게임 실행 전에는 데스크톱 미리보기로 스타일을 조정할 수 있습니다.',
+    fishingOverlayStartPreview: '데스크톱 미리보기',
+    fishingOverlayStopPreview: '미리보기 종료',
     fishingOverlayPosition: '오버레이 위치',
     fishingOverlayPosTopLeft: '좌측 상단',
     fishingOverlayPosTopCenter: '상단 중앙',
@@ -512,6 +543,27 @@ export default {
     fishingOverlayLockThrough: '전체 클릭 통과 잠금 (헤더 위 Alt 키로 임시 해제)',
     fishingOverlayOpacity: '배경 불투명도',
     fishingOverlayOpacityHint: '오버레이 불투명도를 조절합니다 (45%–95%, 기본 84%). 헤더 클릭으로 접기/펼치기, 드래그로 이동할 수 있습니다.',
+    fishingOverlayUiMode: '오버레이 UI 스타일',
+    fishingOverlayUiModeHint:
+      '기존 낚시 리포트 패널을 유지하면서 드롭다운으로 리퀴드 글래스 다이나믹 아일랜드로 전환할 수 있습니다.',
+    fishingOverlayUiClassic: '기본 데이터 오버레이',
+    fishingOverlayUiIsland: '다이나믹 아일랜드 (리퀴드 글래스)',
+    fishingIslandTheme: '아일랜드 테마',
+    fishingIslandThemeDark: '다크 리퀴드 글래스',
+    fishingIslandThemeLight: '라이트 프로스트 글래스',
+    fishingIslandThemeAurora: '오로라 스타라이트',
+    fishingIslandThemeSystem: '앱 테마 따르기',
+    fishingIslandCollapseMode: '축소 및 표시 방식',
+    fishingIslandCollapseAutoDot: '미조작 시 자동으로 점으로 축소 (마우스 호버 시 표시)',
+    fishingIslandCollapseHoverOnly: '기본 점 상태 유지 (마우스 호버 시 캡슐 표시)',
+    fishingIslandCollapseNever: '축소 안 함 (항상 캡슐 유지)',
+    fishingIslandAutoCollapseSec: '자동 축소 대기 시간',
+    fishingIslandAutoExpand: '자동 낚시 시작 시 전체 펼치기',
+    fishingIslandAutoExpandHint: '자동 낚시 작업이 시작되면 차트와 어종 목록을 자동으로 펼칩니다.',
+    fishingIslandRareToast: '희귀 어종 포획 알림 팝업',
+    fishingIslandRareToastHint:
+      '점으로 축소된 상태에서 금/보라/광채 어종 포획 시 2.8초간 알림을 표시합니다.',
+    fishingIslandOpacity: '프로스트 글래스 불투명도',
     autoClearLogsOnLaunch: '시작 시 로그 표시 지우기',
     autoClearLogsOnLaunchHint: '시작할 때 표시된 로그만 지우고 로그 파일은 보관합니다',
   },
@@ -824,6 +876,11 @@ export default {
     refresh: '기기 새로고침',
     connect: '연결',
     disconnect: '연결 해제',
+    idleReleased: '게임 창 연결을 끊었습니다. 작업을 시작하면 자동으로 다시 연결합니다.',
+    idleStandby: '대기',
+    idleStandbyHint:
+      '작업을 실행할 때만 게임 창에 연결하며, 작업을 시작하면 자동으로 연결합니다. 설정에서 끌 수 있습니다.',
+    disconnectBusy: '작업이 실행 중이거나 시작하는 중이라 아직 연결을 해제할 수 없습니다.',
     selectDevice: '기기를 선택하세요',
     selectWindow: '윈도우를 선택하세요',
     noDevices: '기기를 찾을 수 없습니다',
@@ -1027,6 +1084,54 @@ export default {
     tcpCompatMode: '통신 호환 모드',
     tcpCompatModeHint:
       '작업 시작 후 앱이 즉시 충돌하면 활성화해 보세요. 이 경우에만 사용하세요, 성능에 영향을 줄 수 있습니다',
+    debugOverlayTitle: '디버그 정보 오버레이',
+    debugOverlayHint:
+      '실시간 로그, 어영 탐색/후퇴, 순찰 끼임 복구, 타임아웃 진행률, 릴링 적/백선 감지 상태를 표시하는 독립 반투명 디버그 창',
+    debugOverlayShowMode: '표시 시점',
+    debugOverlayShowAlways: '항상 표시',
+    debugOverlayShowWhenRunning: '작업 실행 중만',
+    debugOverlayPosition: '표시 위치',
+    debugOverlayResetPos: '기본 위치로 재설정',
+    debugOverlayCustomPos: '사용자 드래그 위치 (오프셋 {{x}}, {{y}})',
+    debugOverlayPos: {
+      'top-left': '좌상단',
+      'top-center': '상단 중앙',
+      'top-right': '우상단',
+      'bottom-left': '좌하단',
+      'bottom-center': '하단 중앙',
+      'bottom-right': '우하단',
+    },
+    debugOverlayOpacity: '배경 불투명도',
+    debugOverlayShowDetail: '상세 디버그 로그 표시',
+    debugOverlayShowDetailHint: '메인 로그에서 숨겨진 detail 내부 진단 로그를 실시간으로 표시합니다',
+    debugOverlayLock: '클릭 통과 잠금',
+    debugOverlayLockHint:
+      '활성화하면 전체 창이 클릭 통과됩니다. Alt 키를 누른 채 올리면 스크롤하거나 잠금을 해제할 수 있습니다',
+  },
+
+  debugOverlay: {
+    title: '디버그 HUD',
+    idle: '대기',
+    waitingTelemetry: '실시간 작업 상태 대기 중...',
+    headerTooltip: '헤더 클릭으로 접기/펼치기, 드래그로 이동',
+    showDetailLogs: 'detail 로그 표시',
+    hideDetailLogs: 'detail 로그 숨기기',
+    pauseScroll: '자동 스크롤 일시정지',
+    resumeScroll: '자동 스크롤 재개',
+    copySnapshot: '상태 및 로그 스냅샷 복사',
+    clearLogs: '로그 지우기',
+    lockClickThrough: '전체 클릭 통과 잠금',
+    unlockClickThrough: '클릭 통과 잠금 해제',
+    expand: '펼치기',
+    collapse: '접기',
+    cardReel: '릴링 · 적/백선 감지',
+    cardFishShadow: '어영 · 조준/후퇴',
+    cardPatrol: '해안 순찰 · 끼임',
+    cardBite: '입질 대기 · 모니터',
+    logStreamTitle: '실시간 로그',
+    noLogsYet: '아직 로그가 없습니다. 작업을 시작하면 표시됩니다.',
+    footerHint: '헤더 드래그 이동 · 클릭 접기 · Alt 누른 채 로그 스크롤',
+    lockedHint: '클릭 통과 잠금됨 (Alt 유지)',
   },
 
   webserver: {
@@ -2082,6 +2187,45 @@ export default {
       running: '작업 실행 중',
       success: '최근 작업 완료',
       failed: '최근 작업 실패',
+    },
+  },
+  stats: {
+    page: {
+      actions: {
+        removeUid: 'UID 제거',
+        removeUidTitle:
+          '이 UID의 로컬 통계 파일을 삭제하고 인식 기록을 초기화하여 다음 실행 시 올바른 UID를 다시 인식합니다',
+      },
+      removeUidDialog: {
+        title: 'UID 통계 기록 제거',
+        message:
+          '「{{label}}」의 로컬 낚시 및 채집 통계 파일을 삭제하고 UID 인식 기록을 초기화하시겠습니까? 다른 계정이나 리딤 코드 기록에는 영향을 주지 않으며 되돌릴 수 없습니다.',
+        confirm: '제거',
+        cancel: '취소',
+      },
+      toast: {
+        removedUid: '「{{label}}」의 통계 기록을 제거했습니다. 다음 실행 시 UID를 다시 인식합니다',
+        removeUidFailed: 'UID 제거 실패: {{error}}',
+      },
+      account: {
+        option: '{{label}} ({{days}}일)',
+        default: '기본 기록',
+      },
+    },
+    fishing: {
+      duration: {
+        seconds: '{{n}}초',
+        minutes: '{{n}}분',
+        hours: '{{n}}시간',
+        hoursMinutes: '{{h}}시간 {{m}}분',
+      },
+      panel: {
+        detail: {
+          fishWallTitle: '당일 어획 어종 요약 (클릭해 도감 상세 · 더블클릭 필터)',
+          chipHintMapped: '클릭하여 생물 도감 상세 보기, 더블클릭하여 이 어종으로 필터링',
+          chipHintUnmapped: '클릭하여 이 어종으로 필터링',
+        },
+      },
     },
   },
 };

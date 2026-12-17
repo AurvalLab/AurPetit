@@ -15,9 +15,11 @@ import {
   CheckCircle,
   Settings2,
   History,
+  Unplug,
 } from 'lucide-react';
 import clsx from 'clsx';
 import { maaService } from '@/services/maaService';
+import { queueWindowWork } from '@/services/explorationService';
 import { useAppStore } from '@/stores/appStore';
 import { isControllerAllowed } from '@/stores/helpers';
 import { useShallow } from 'zustand/react/shallow';
@@ -83,6 +85,7 @@ export function ConnectionPanel() {
     registerResIdName,
     registerResBatch,
     addLog,
+    releaseWindowWhenIdle,
   } = useAppStore(
     useShallow((state) => ({
       projectInterface: state.projectInterface,
@@ -114,6 +117,7 @@ export function ConnectionPanel() {
       registerResIdName: state.registerResIdName,
       registerResBatch: state.registerResBatch,
       addLog: state.addLog,
+      releaseWindowWhenIdle: state.releaseWindowWhenIdle,
     })),
   );
 
@@ -129,6 +133,7 @@ export function ConnectionPanel() {
   // 设备相关状态
   const [isSearching, setIsSearching] = useState(false);
   const [isConnecting, setIsConnecting] = useState(false);
+  const [isDisconnecting, setIsDisconnecting] = useState(false);
   const [isConnected, setIsConnected] = useState(false);
   const [deviceError, setDeviceError] = useState<string | null>(null);
   const [selectedAdbDevice, setSelectedAdbDevice] = useState<AdbDevice | null>(null);
@@ -714,6 +719,63 @@ export function ConnectionPanel() {
     setInstanceResourceLoaded(id, false);
   };
 
+  // 只断开游戏窗口，日志、任务结果和已加载的资源都保留。
+  // 和空闲断开、开始任务排同一个队列；有任务在运行或正在开始时后端会拒绝。返回是否已断开。
+  const releaseWindow = async (): Promise<boolean> => {
+    const outcome = await queueWindowWork(() => maaService.releaseController(instanceId));
+    if (outcome === 'busy') {
+      if (isActiveInstance(instanceId)) setDeviceError(t('controller.disconnectBusy'));
+      return false;
+    }
+    setInstanceConnectionStatus(instanceId, 'Disconnected', { keepRuntimeState: true });
+    if (isActiveInstance(instanceId)) setIsConnected(false);
+    return true;
+  };
+
+  // 手动断开：仅桌面端 Win32 控制器且任务没在跑时显示
+  const handleDisconnect = async () => {
+    setIsDisconnecting(true);
+    setDeviceError(null);
+    try {
+      await releaseWindow();
+    } catch (err) {
+      if (isActiveInstance(instanceId)) {
+        setDeviceError(err instanceof Error ? err.message : String(err));
+      }
+    } finally {
+      setIsDisconnecting(false);
+    }
+  };
+
+  // 开了「空闲时断开游戏窗口」时，Win32 只在开始任务时连接：扫描和点选窗口都只记住窗口。
+  const connectOnTaskStartOnly = controllerType === 'Win32' && releaseWindowWhenIdle;
+
+  const rememberWindow = async (win: Win32Window) => {
+    setShowDeviceDropdown(false);
+    setDeviceError(null);
+    // 已连接其他窗口时先断开，避免任务使用旧窗口
+    if (isConnected && selectedWindow?.handle !== win.handle) {
+      try {
+        if (!(await releaseWindow())) return;
+      } catch (err) {
+        if (isActiveInstance(instanceId)) {
+          setDeviceError(err instanceof Error ? err.message : String(err));
+        }
+        return;
+      }
+    }
+    if (isActiveInstance(instanceId)) {
+      setSelectedWindow(win);
+    }
+    const prevSaved = useAppStore.getState().instances.find((i) => i.id === instanceId)
+      ?.savedDevice;
+    updateSavedDevice(instanceId, {
+      windowName: win.window_name,
+      ...(prevSaved?.windowName !== win.window_name && { connectedProgramPath: undefined }),
+    });
+    void fetchAndStoreProcessPath(win.handle);
+  };
+
   // 连接设备
   const handleConnect = async () => {
     if (!currentController) return;
@@ -1041,6 +1103,10 @@ export function ConnectionPanel() {
 
   // 选择 Win32 窗口并自动连接（如已连接会先断开旧连接）
   const handleSelectWindow = async (win: Win32Window) => {
+    if (connectOnTaskStartOnly) {
+      await rememberWindow(win);
+      return;
+    }
     setSelectedWindow(win);
     setShowDeviceDropdown(false);
 
@@ -1884,7 +1950,34 @@ export function ConnectionPanel() {
                     <RefreshCw className="w-3.5 h-3.5 text-text-secondary" />
                   )}
                 </button>
+
+                {/* Win32 窗口手动断开按钮 */}
+                {controllerType === 'Win32' && isConnected && !isRunning && (
+                  <button
+                    type="button"
+                    onClick={() => void handleDisconnect()}
+                    disabled={isConnecting || isDisconnecting}
+                    className={clsx(
+                      'flex items-center justify-center px-2.5 py-1.5 rounded-lg border transition-colors',
+                      'bg-bg-tertiary border-border text-text-secondary',
+                      isConnecting || isDisconnecting
+                        ? 'opacity-50 cursor-not-allowed'
+                        : 'hover:bg-bg-hover hover:border-accent hover:text-text-primary',
+                    )}
+                    title={t('controller.disconnect')}
+                    aria-label={t('controller.disconnect')}
+                  >
+                    <Unplug className="w-3.5 h-3.5" />
+                  </button>
+                )}
               </div>
+            )}
+
+            {/* 开启空闲断开且尚未连接时的提示 */}
+            {needsDeviceSearch && !isConnected && !isConnecting && connectOnTaskStartOnly && (
+              <p className="text-[11px] leading-4 text-text-muted">
+                {t('controller.idleStandbyHint')}
+              </p>
             )}
 
             {/* 设备错误提示 */}
