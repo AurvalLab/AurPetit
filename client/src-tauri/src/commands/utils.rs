@@ -50,6 +50,12 @@ pub fn emit_state_changed(app: &AppHandle, instance_id: &str, kind: &str) {
     }
 }
 
+fn emit_task_data_changed(app: &AppHandle) {
+    let _ = app.emit("fishing-stats-changed", ());
+    let _ = app.emit("harvest-stats-changed", ());
+    let _ = app.emit("redeem-codes-changed", ());
+}
+
 /// 处理 MaaFramework 任务回调，在 Rust 侧更新 TaskRunState（单一真相来源）
 ///
 /// 应在 tasker sink 中调用，在 `emit_callback_event` 之前处理任务状态变更。
@@ -79,7 +85,7 @@ pub fn handle_task_callback(
         None => return,
     };
 
-    let all_done = {
+    let completed_agents = {
         let mut instances = match maa_state.instances.lock() {
             Ok(g) => g,
             Err(_) => return,
@@ -87,6 +93,15 @@ pub fn handle_task_callback(
         let instance = match instances.get_mut(instance_id) {
             Some(i) => i,
             None => return,
+        };
+        let Some(pos) = instance.task_ids.iter().position(|&id| id == task_id) else {
+            // 手动停止会先清空 task_ids，任务退出时仍可能写入最终数据。
+            // 迟到或重复的终态只通知刷新，不参与当前队列和遥测结算。
+            drop(instances);
+            if !is_started {
+                emit_task_data_changed(app);
+            }
+            return;
         };
         let state = &mut instance.task_run_state;
 
@@ -98,41 +113,55 @@ pub fn handle_task_callback(
             if let Some(selected_id) = state.mappings.get(&task_id).cloned() {
                 state.statuses.insert(selected_id, "running".to_string());
             }
-            false // 未完成
+            None // 未完成
         } else {
+            // 不等待常驻辅助结束；失败、成功回调均结算普通任务的电源请求。
+            #[cfg(windows)]
+            if let Some(power) = instance.task_power.as_mut() {
+                power.on_finished(task_id);
+            }
             // 任务成功或失败
             let status_str = if is_succeeded { "succeeded" } else { "failed" };
             if let Some(selected_id) = state.mappings.get(&task_id).cloned() {
                 state.statuses.insert(selected_id, status_str.to_string());
             }
 
-            // 检查所有已入队任务是否均已完成
-            let all_completed = state.pending_task_ids.iter().all(|id| {
-                state
-                    .mappings
-                    .get(id)
-                    .and_then(|sel_id| state.statuses.get(sel_id))
-                    .map(|s| s == "succeeded" || s == "failed")
-                    .unwrap_or(false)
-            });
-
-            if all_completed {
-                let has_failed = state.statuses.values().any(|s| s == "failed");
-                state.overall_status =
-                    Some(if has_failed { "Failed" } else { "Succeeded" }.to_string());
-                instance.task_ids.clear();
+            // pending_task_ids 是完整历史，不能用可选的 selected_task_id 判定结束。
+            instance.task_ids.swap_remove(pos);
+            instance.task_failed |= is_failed;
+            if instance.task_ids.is_empty() {
+                let result = if instance.task_failed {
+                    "Failed"
+                } else {
+                    "Succeeded"
+                };
+                state.overall_status = Some(result.to_string());
+                #[cfg(windows)]
+                {
+                    instance.task_power = None;
+                }
+                // 与完成状态一同移出本轮 Agent。自然结束不能递增启动代数，
+                // 否则会取消正在启动的新一轮；断开和等待进程必须在锁外进行。
+                Some((
+                    std::mem::take(&mut instance.agent_clients),
+                    std::mem::take(&mut instance.agent_children),
+                ))
+            } else {
+                None
             }
-
-            all_completed
         }
     }; // 锁在此处释放
+    let all_done = completed_agents.is_some();
+    if let Some((clients, children)) = completed_agents {
+        super::maa_agent::shutdown_agents(clients, children);
+    }
 
     // 遥测埋点（锁外调用，仅操作 telemetry 内部的 RUNS 锁）
     if is_started {
         super::telemetry::on_task_start(instance_id, task_id);
     } else {
         super::telemetry::on_task_finished(instance_id, task_id, is_succeeded);
-        let _ = app.emit("fishing-stats-changed", ());
+        emit_task_data_changed(app);
     }
     if all_done {
         super::telemetry::on_run_finished(instance_id);
@@ -142,14 +171,6 @@ pub fn handle_task_callback(
     emit_state_changed(app, instance_id, "task-progress");
     if all_done {
         emit_state_changed(app, instance_id, "tasks-completed");
-
-        // 实例内全部任务结束后清理旧 agent，避免 agent 进程跨轮累积
-        if let Err(e) = super::maa_agent::stop_agent_impl(maa_state, instance_id) {
-            log::warn!(
-                "[handle_task_callback] Failed to stop agents after tasks completed: {}",
-                e
-            );
-        }
     }
 }
 

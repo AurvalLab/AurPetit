@@ -85,13 +85,16 @@ fn collect_stats_keys(root: &Path) -> Vec<String> {
     list
 }
 
-fn resolve_key(root: &Path, account_key: Option<String>) -> String {
+fn resolve_key(root: &Path, account_key: Option<String>, multi_account_enabled: bool) -> String {
     let requested = account_key
         .as_deref()
         .map(str::trim)
         .filter(|k| !k.is_empty() && (*k == "default" || valid_account_key(k)))
         .map(str::to_string);
     requested.unwrap_or_else(|| {
+        if !multi_account_enabled {
+            return "default".to_string();
+        }
         let keys = collect_stats_keys(root);
         keys.into_iter()
             .next()
@@ -99,14 +102,21 @@ fn resolve_key(root: &Path, account_key: Option<String>) -> String {
     })
 }
 
-pub fn build_fishing_stats_response(account_key: Option<String>) -> Result<Value, String> {
-    let root = get_app_data_dir()?;
-    let keys = collect_stats_keys(&root);
-    let selected_key = resolve_key(&root, account_key);
+pub(crate) fn build_fishing_stats_response_in_root(
+    root: &Path,
+    account_key: Option<String>,
+) -> Result<Value, String> {
+    let multi_account_enabled = super::account_state::multi_account_stats_enabled_in(root);
+    let mut keys = collect_stats_keys(root);
+    let selected_key = resolve_key(root, account_key, multi_account_enabled);
+    if (!multi_account_enabled || selected_key == "default") && !keys.iter().any(|k| k == "default")
+    {
+        keys.push("default".to_string());
+    }
 
     let mut accounts = Vec::new();
     for key in &keys {
-        let path = stats_file_path(&root, key)?;
+        let path = stats_file_path(root, key)?;
         let doc = read_stats_file(&path, key)?;
         let days_count = doc["days"].as_object().map(|d| d.len()).unwrap_or(0);
         let label = key
@@ -122,19 +132,26 @@ pub fn build_fishing_stats_response(account_key: Option<String>) -> Result<Value
         }));
     }
 
-    let selected_path = stats_file_path(&root, &selected_key)?;
+    let selected_path = stats_file_path(root, &selected_key)?;
     let selected_stats = read_stats_file(&selected_path, &selected_key)?;
 
     Ok(json!({
         "selected_key": selected_key,
+        "multi_account_enabled": multi_account_enabled,
         "accounts": accounts,
         "stats": selected_stats,
     }))
 }
 
+pub fn build_fishing_stats_response(account_key: Option<String>) -> Result<Value, String> {
+    let root = get_app_data_dir()?;
+    build_fishing_stats_response_in_root(&root, account_key)
+}
+
 pub fn clear_fishing_stats_file(account_key: Option<String>) -> Result<Value, String> {
     let root = get_app_data_dir()?;
-    let selected_key = resolve_key(&root, account_key);
+    let multi_account_enabled = super::account_state::multi_account_stats_enabled_in(&root);
+    let selected_key = resolve_key(&root, account_key, multi_account_enabled);
     let dir = root.join("config/fishing_stats");
     std::fs::create_dir_all(&dir).map_err(|_| "无法创建钓鱼统计目录。")?;
     let lock = std::fs::OpenOptions::new()

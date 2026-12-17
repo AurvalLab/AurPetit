@@ -26,16 +26,18 @@ use tower_http::cors::{AllowOrigin, CorsLayer};
 use crate::commands::{
     aggregator::{AggregatorError, AggregatorFetchRequest, AggregatorMutateRequest, AggregatorState},
     app_config::AppConfigState,
-    maa_agent::{start_tasks_impl, stop_agent_impl},
+    maa_agent::{start_tasks_impl, stop_agent_if_current},
     maa_core::{
         connect_controller_impl, destroy_instance_impl, diagnose_win32_windows_impl,
         find_adb_devices_impl, find_gamescope_instances_impl, find_win32_windows_impl,
         find_wlroots_sockets_impl,
         get_cached_image_impl, load_resource_impl, override_pipeline_impl, post_click_impl,
-        post_screencap_impl, run_task_impl, stop_task_impl,
+        post_screencap_impl, release_controller_impl, run_task_impl, stop_task_impl,
+        ReleaseControllerOutcome,
     },
     types::{AgentConfig, ControllerConfig, ControllerInfo, MaaState, TaskConfig},
     utils::{emit_callback_event, emit_config_changed, emit_state_changed, normalize_path},
+    window_hold::{acquire_window_hold, release_window_hold},
 };
 use crate::ws_broadcast::WsBroadcast;
 
@@ -703,6 +705,7 @@ pub async fn start_web_server(
         .route("/account-state", get(handle_get_account_state))
         .route("/fishing-stats", get(handle_get_fishing_stats))
         .route("/fishing-stats/clear", post(handle_clear_fishing_stats))
+        .route("/stats-accounts/delete", post(handle_delete_stats_account))
         .route(
             "/config",
             get(handle_get_config)
@@ -732,6 +735,18 @@ pub async fn start_web_server(
         .route(
             "/maa/instances/:id/connect",
             axum::routing::post(handle_connect_controller),
+        )
+        .route(
+            "/maa/instances/:id/disconnect",
+            axum::routing::post(handle_release_controller),
+        )
+        .route(
+            "/maa/instances/:id/window-hold",
+            axum::routing::post(handle_acquire_window_hold),
+        )
+        .route(
+            "/maa/instances/:id/window-hold/:hold_id",
+            axum::routing::delete(handle_release_window_hold),
         )
         .route(
             "/maa/instances/:id/resource/load",
@@ -1150,6 +1165,62 @@ async fn handle_destroy_instance(
     axum::extract::Path(instance_id): axum::extract::Path<String>,
 ) -> impl IntoResponse {
     match destroy_instance_impl(&state.maa_state, &instance_id) {
+        Ok(()) => {
+            emit_state_changed(&state.app_handle, &instance_id, "destroyed");
+            Json(serde_json::json!({ "ok": true })).into_response()
+        }
+        Err(e) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(serde_json::json!({ "error": e })),
+        )
+            .into_response(),
+    }
+}
+
+/// POST /api/maa/instances/:id/disconnect
+/// 只断开游戏窗口，保留实例、资源、日志和任务结果，与 Tauri invoke `maa_release_controller` 使用同一套实现
+async fn handle_release_controller(
+    State(state): State<WebState>,
+    axum::extract::Path(instance_id): axum::extract::Path<String>,
+) -> impl IntoResponse {
+    match release_controller_impl(&state.maa_state, &instance_id) {
+        Ok(outcome) => {
+            if outcome == ReleaseControllerOutcome::Released {
+                emit_state_changed(&state.app_handle, &instance_id, "disconnected");
+            }
+            Json(serde_json::json!({ "outcome": outcome })).into_response()
+        }
+        Err(e) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(serde_json::json!({ "error": e })),
+        )
+            .into_response(),
+    }
+}
+
+/// POST /api/maa/instances/:id/window-hold
+/// 开始任务期间占用游戏窗口，避免桌面端空闲断开；返回占用 ID
+async fn handle_acquire_window_hold(
+    State(state): State<WebState>,
+    axum::extract::Path(instance_id): axum::extract::Path<String>,
+) -> impl IntoResponse {
+    match acquire_window_hold(&state.maa_state, &instance_id) {
+        Ok(hold_id) => Json(serde_json::json!({ "holdId": hold_id })).into_response(),
+        Err(e) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(serde_json::json!({ "error": e })),
+        )
+            .into_response(),
+    }
+}
+
+/// DELETE /api/maa/instances/:id/window-hold/:hold_id
+/// 释放开始任务期间的窗口占用
+async fn handle_release_window_hold(
+    State(state): State<WebState>,
+    axum::extract::Path((_instance_id, hold_id)): axum::extract::Path<(String, u64)>,
+) -> impl IntoResponse {
+    match release_window_hold(&state.maa_state, hold_id) {
         Ok(()) => Json(serde_json::json!({ "ok": true })).into_response(),
         Err(e) => (
             StatusCode::INTERNAL_SERVER_ERROR,
@@ -1338,6 +1409,8 @@ struct StartTasksRequest {
     pi_envs: Option<std::collections::HashMap<String, String>>,
     #[serde(default)]
     reset_state: Option<bool>,
+    #[serde(default)]
+    keep_awake: Option<String>,
     /// 当前 controller 描述，仅用于遥测埋点
     #[serde(default)]
     controller_info: Option<ControllerInfo>,
@@ -1407,6 +1480,7 @@ async fn handle_start_tasks(
         body.tcp_compat_mode.unwrap_or(false),
         body.pi_envs,
         body.reset_state.unwrap_or(true),
+        body.keep_awake,
         body.controller_info,
     )
     .await
@@ -1420,17 +1494,24 @@ async fn handle_start_tasks(
     }
 }
 
+#[derive(serde::Deserialize)]
+struct StopQuery {
+    stop_token: Option<String>,
+}
+
 /// POST /api/maa/instances/:id/tasks/stop
 /// 停止当前实例的任务
 async fn handle_stop_task(
     State(state): State<WebState>,
     axum::extract::Path(instance_id): axum::extract::Path<String>,
+    Query(query): Query<StopQuery>,
 ) -> impl IntoResponse {
-    match stop_task_impl(&state.maa_state, &instance_id) {
-        Ok(()) => {
+    match stop_task_impl(&state.maa_state, &instance_id, query.stop_token.as_deref()) {
+        Ok(Some(token)) => {
             emit_state_changed(&state.app_handle, &instance_id, "task-stopped");
-            Json(serde_json::json!({ "ok": true })).into_response()
+            Json(serde_json::json!({ "ok": true, "stopToken": token })).into_response()
         }
+        Ok(None) => Json(serde_json::json!({ "ok": false })).into_response(),
         Err(e) => (
             StatusCode::INTERNAL_SERVER_ERROR,
             Json(serde_json::json!({ "error": e })),
@@ -1473,9 +1554,10 @@ async fn handle_override_pipeline(
 async fn handle_stop_agent(
     State(state): State<WebState>,
     axum::extract::Path(instance_id): axum::extract::Path<String>,
+    Query(query): Query<StopQuery>,
 ) -> impl IntoResponse {
-    match stop_agent_impl(&state.maa_state, &instance_id) {
-        Ok(()) => Json(serde_json::json!({ "ok": true })).into_response(),
+    match stop_agent_if_current(&state.maa_state, &instance_id, query.stop_token.as_deref()) {
+        Ok(ok) => Json(serde_json::json!({ "ok": ok })).into_response(),
         Err(e) => (
             StatusCode::INTERNAL_SERVER_ERROR,
             Json(serde_json::json!({ "error": e })),
@@ -1796,6 +1878,22 @@ async fn handle_clear_fishing_stats(
         .await
         .map(Json)
         .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e))
+}
+
+#[derive(serde::Deserialize)]
+struct DeleteStatsAccountPayload {
+    #[serde(rename = "accountKey")]
+    account_key: String,
+}
+
+async fn handle_delete_stats_account(
+    State(state): State<WebState>,
+    Json(payload): Json<DeleteStatsAccountPayload>,
+) -> Result<Json<serde_json::Value>, (StatusCode, String)> {
+    crate::commands::account_state::delete_stats_account(state.app_handle, payload.account_key)
+        .await
+        .map(Json)
+        .map_err(|e| (StatusCode::BAD_REQUEST, e))
 }
 
 fn aggregator_http_error(error: AggregatorError) -> axum::response::Response {

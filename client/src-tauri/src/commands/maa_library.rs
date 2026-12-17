@@ -95,6 +95,12 @@ pub fn failure_notice(state: &MaaState) -> Result<Option<FailureNotice>, String>
     Ok(library.failure_notice.clone())
 }
 
+pub fn configure_logging(dir: &Path) -> Result<(), String> {
+    std::panic::catch_unwind(|| maa_framework::configure_logging(&dir.to_string_lossy()))
+        .map_err(|_| "MaaGlobalSetOption(LogDir) panic".to_string())?
+        .map_err(|error| error.to_string())
+}
+
 /// 状态查询只读缓存，不调用尚未加载的动态库。
 pub fn initialized_version(state: &MaaState) -> Result<Option<String>, String> {
     let library = state.library.lock().map_err(|e| e.to_string())?;

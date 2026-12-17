@@ -392,6 +392,7 @@ fn update_instance_controller(
         let instance = instances.get_mut(instance_id).ok_or("Instance not found")?;
 
         // 递增代数以取消在途异步 `start_single_agent`，防止旧控制器下的 Agent 在切控后落库。
+        instance.stop_token = None;
         instance.start_generation = instance.start_generation.wrapping_add(1);
         // 移出旧 tasker 与旧 controller 到锁外析构，避免与 `handle_task_callback` 产生锁序死锁。
         // 既有 `BoundTasker` / `BoundAgentClient` 各自持有 `ManagedController` 守卫，保证零 UAF。
@@ -1341,11 +1342,109 @@ pub fn destroy_instance_impl(state: &Arc<MaaState>, instance_id: &str) -> Result
 /// 销毁实例
 #[tauri::command]
 pub fn maa_destroy_instance(
+    app: tauri::AppHandle,
     state: State<Arc<MaaState>>,
     instance_id: String,
 ) -> Result<(), String> {
     info!("maa_destroy_instance called, instance_id: {}", instance_id);
-    destroy_instance_impl(&state, &instance_id)
+    destroy_instance_impl(&state, &instance_id)?;
+    // 让 WebUI 等其他客户端同步连接状态
+    super::utils::emit_state_changed(&app, &instance_id, "destroyed");
+    Ok(())
+}
+
+/// 断开游戏窗口的结果
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ReleaseControllerOutcome {
+    Released,
+    NotConnected,
+    /// 有任务在运行，或正在开始任务（见 `window_hold`）
+    Busy,
+}
+
+/// 只断开游戏窗口（可从 Tauri 命令和 HTTP 处理器共享调用）
+///
+/// 释放控制器以及持有它的 Tasker 和 Agent；连接池中没有其他实例在用的控制器也一并释放，
+/// 截图会话才会真正关闭。实例、已加载的资源、运行日志和任务结果都保留，下次开始任务时重新连接即可。
+pub fn release_controller_impl(
+    state: &Arc<MaaState>,
+    instance_id: &str,
+) -> Result<ReleaseControllerOutcome, String> {
+    let is_busy = |instance: &super::types::InstanceRuntime| -> Result<bool, String> {
+        Ok(instance.tasker.as_ref().is_some_and(|t| t.running())
+            || super::window_hold::is_window_held(state, instance_id)?)
+    };
+
+    {
+        let instances = state.instances.lock().map_err(|e| e.to_string())?;
+        match instances.get(instance_id) {
+            Some(instance) if instance.controller.is_some() => {
+                if is_busy(instance)? {
+                    return Ok(ReleaseControllerOutcome::Busy);
+                }
+            }
+            _ => return Ok(ReleaseControllerOutcome::NotConnected),
+        }
+    }
+
+    // Agent 持有控制器守卫，先停掉（同时递增启动代数，作废在途的 Agent 启动）。
+    super::maa_agent::stop_agent_impl(state, instance_id)?;
+
+    let (old_tasker, old_ctrl, cleanup_config) = {
+        let mut instances = state.instances.lock().map_err(|e| e.to_string())?;
+        // 停 Agent 期间可能刚好开始了任务，再确认一次。
+        match instances.get(instance_id) {
+            Some(instance) if instance.controller.is_some() => {
+                if is_busy(instance)? {
+                    return Ok(ReleaseControllerOutcome::Busy);
+                }
+            }
+            _ => return Ok(ReleaseControllerOutcome::NotConnected),
+        }
+        let Some(instance) = instances.get_mut(instance_id) else {
+            return Ok(ReleaseControllerOutcome::NotConnected);
+        };
+        // 移到锁外析构，避免与 `handle_task_callback` 产生锁序死锁。
+        let old_tasker = instance.tasker.take();
+        let old_ctrl = instance.controller.take();
+        let cleanup_config = instance.controller_config.take().filter(|cfg| {
+            !instances
+                .values()
+                .any(|inst| inst.controller_config.as_ref() == Some(cfg))
+        });
+        (old_tasker, old_ctrl, cleanup_config)
+    };
+
+    drop(old_tasker);
+    drop(old_ctrl);
+
+    let removed_pool_ctrl = cleanup_config.and_then(|cfg| {
+        state
+            .controller_pool
+            .lock()
+            .ok()
+            .and_then(|mut pool| pool.remove(&cfg))
+    });
+    drop(removed_pool_ctrl);
+
+    info!("release_controller_impl: released instance {}", instance_id);
+    Ok(ReleaseControllerOutcome::Released)
+}
+
+/// 只断开游戏窗口，保留实例、资源、日志和任务结果
+#[tauri::command]
+pub fn maa_release_controller(
+    app: tauri::AppHandle,
+    state: State<Arc<MaaState>>,
+    instance_id: String,
+) -> Result<ReleaseControllerOutcome, String> {
+    debug!("maa_release_controller called, instance_id: {}", instance_id);
+    let outcome = release_controller_impl(&state, &instance_id)?;
+    if outcome == ReleaseControllerOutcome::Released {
+        super::utils::emit_state_changed(&app, &instance_id, "disconnected");
+    }
+    Ok(outcome)
 }
 
 // ============================================================================
@@ -2120,24 +2219,27 @@ pub fn run_task_impl(
             .post_task(entry, pipeline_override)
             .map_err(|e| e.to_string())?;
         let task_id = job.id;
+        if task_id == 0 {
+            return Err("MaaTaskerPostTask returned an invalid task ID".to_string());
+        }
 
+        instance.stop_token = None;
+        instance.stop_in_progress = false;
+        instance.stop_started_at = None;
+        if instance.task_ids.is_empty() {
+            instance.task_failed = false;
+            instance.task_run_state = Default::default();
+        }
+        let run = &mut instance.task_run_state;
         if !instance.task_ids.contains(&task_id) {
             instance.task_ids.push(task_id);
+            run.pending_task_ids.push(task_id);
         }
-
-        if let Some(selected_task_id) = selected_task_id {
-            let task_run_state = &mut instance.task_run_state;
-            if !task_run_state.pending_task_ids.contains(&task_id) {
-                task_run_state.pending_task_ids.push(task_id);
-            }
-            task_run_state
-                .mappings
-                .insert(task_id, selected_task_id.to_string());
-            task_run_state
-                .statuses
-                .insert(selected_task_id.to_string(), "pending".to_string());
-            task_run_state.overall_status = Some("Running".to_string());
+        if let Some(selected_id) = selected_task_id {
+            run.mappings.insert(task_id, selected_id.to_string());
+            run.statuses.insert(selected_id.to_string(), "pending".to_string());
         }
+        run.overall_status = Some("Running".to_string());
 
         task_id
     };
@@ -2238,28 +2340,47 @@ pub fn maa_take_stop_request(instance_id: String) -> bool {
 
 /// 停止任务
 /// 停止任务的内部实现（可从 Tauri 命令和 HTTP 处理器共享调用）
-pub fn stop_task_impl(state: &MaaState, instance_id: &str) -> Result<(), String> {
+/// 返回本次停止令牌；过期的重试返回 None，不触碰新一轮状态。
+pub fn stop_task_impl(
+    state: &MaaState,
+    instance_id: &str,
+    expected: Option<&str>,
+) -> Result<Option<String>, String> {
     let mut instances = state.instances.lock().map_err(|e| e.to_string())?;
     let instance = instances.get_mut(instance_id).ok_or("Instance not found")?;
-    instance.start_generation = instance.start_generation.wrapping_add(1);
+    let token = if let Some(token) = expected {
+        if instance.stop_token.as_deref() != Some(token) {
+            return Ok(None);
+        }
+        token.to_owned()
+    } else {
+        let token = sentry::types::random_uuid().to_string();
+        instance.start_generation = instance.start_generation.wrapping_add(1);
+        instance.stop_token = Some(token.clone());
+        token
+    };
+    #[cfg(windows)]
+    {
+        instance.task_power = None;
+    }
     let Some(tasker) = instance.tasker.as_ref() else {
         instance.stop_in_progress = true;
         instance.stop_started_at = Some(Instant::now());
-        return Ok(());
+        return Ok(Some(token));
     };
 
     if instance.stop_in_progress {
         if !tasker.running() {
             instance.stop_in_progress = false;
             instance.stop_started_at = None;
-            return Ok(());
+            return Ok(Some(token));
         }
         let elapsed = instance
             .stop_started_at
             .map(|t| t.elapsed())
             .unwrap_or(Duration::from_secs(0));
         if elapsed < Duration::from_millis(500) {
-            return Ok(());
+            return Ok(Some(token));
         }
     }
 
@@ -2285,7 +2406,7 @@ pub fn stop_task_impl(state: &MaaState, instance_id: &str) -> Result<(), String>
     record_stop_request(instance_id);
 
     tasker.post_stop().map_err(|e| e.to_string())?;
-    Ok(())
+    Ok(Some(token))
 }
 
 #[tauri::command]
@@ -2293,9 +2414,10 @@ pub fn maa_stop_task(
     app: tauri::AppHandle,
     state: State<Arc<MaaState>>,
     instance_id: String,
-) -> Result<(), String> {
-    let result = stop_task_impl(&state, &instance_id);
-    if result.is_ok() {
+    stop_token: Option<String>,
+) -> Result<Option<String>, String> {
+    let result = stop_task_impl(&state, &instance_id, stop_token.as_deref());
+    if matches!(&result, Ok(Some(_))) {
         super::utils::emit_state_changed(&app, &instance_id, "task-stopped");
     }
     result

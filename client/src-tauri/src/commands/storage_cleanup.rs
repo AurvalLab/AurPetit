@@ -11,6 +11,9 @@ use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+use std::sync::{Arc, Mutex, OnceLock};
+
+use super::types::MaaState;
 use super::utils::get_app_data_dir;
 
 pub const DEBUG_DIR: &str = "debug";
@@ -20,14 +23,35 @@ pub const CACHE_DIR: &str = "cache";
 
 /// `debug/vision/`（调试图像）容量软上限：300 MB
 pub const VISION_MAX_BYTES: u64 = 300 * 1024 * 1024;
+/// `debug/vision/` 近期保护窗口：60 秒（识别绘图不参与失败诊断采集，缩短保护期以防 `saveDraw` 挂机期间暴涨）
+pub const VISION_RECENT_GRACE_SECS: u64 = 60;
 /// `debug/on_error/`（失败现场截图与记录）容量软上限：150 MB
 pub const ON_ERROR_MAX_BYTES: u64 = 150 * 1024 * 1024;
 /// `debug/on_error/` 裁剪时至少保留的最新失败现场组数
 pub const ON_ERROR_MIN_KEEP_GROUPS: usize = 20;
 /// `debug/`（不含 vision/on_error）与 `logs/` 合计容量软上限：100 MB
 pub const OTHER_LOGS_MAX_BYTES: u64 = 100 * 1024 * 1024;
+/// `debug_exports/`（历史导出压缩包）容量软上限：150 MB
+pub const DEBUG_EXPORTS_MAX_BYTES: u64 = 150 * 1024 * 1024;
+/// `debug_exports/` 裁剪时至少保留的最新导出次数
+pub const DEBUG_EXPORTS_MIN_KEEP_ENTRIES: usize = 2;
+/// 活跃 `debug/maafw.log` 触发安全轮转的单文件阈值：48 MB（低于 `OTHER_LOGS_MAX_BYTES` 一半，便于保留最新一份备份）
+pub const ACTIVE_MAAFW_LOG_ROTATE_BYTES: u64 = 48 * 1024 * 1024;
 /// 自动清理的近期保护窗口：最近 10 分钟内修改的文件跳过，避免影响正在进行的排查或诊断上报
 pub const RECENT_FILE_GRACE_SECS: u64 = 10 * 60;
+
+pub const ROTATE_STAGING_DIR_NAME: &str = ".rotate_staging";
+static ACTIVE_LOG_ROTATE_LOCK: OnceLock<Mutex<()>> = OnceLock::new();
+static LOG_CLEANUP_LOCK: OnceLock<Mutex<()>> = OnceLock::new();
+
+/// 串行化日志清理入口（启动异步预算裁剪、定时清理、容量裁剪与手动清空），
+/// 防止多线程同时扫描同一批旧文件时因 `NotFound` 漏扣减而突破最小保留下限。
+pub fn lock_log_cleanup() -> std::sync::MutexGuard<'static, ()> {
+    LOG_CLEANUP_LOCK
+        .get_or_init(|| Mutex::new(()))
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+}
 
 /// WebView2 纯缓存自动清理触发阈值：150 MB
 pub const WEBVIEW_AUTO_PRUNE_THRESHOLD_BYTES: u64 = 150 * 1024 * 1024;
@@ -175,7 +199,7 @@ fn collect_files_recursive(dir: &Path, skip_subdir_names: &[&str], out: &mut Vec
         let path = entry.path();
         if ft.is_dir() {
             if let Some(name) = path.file_name().and_then(|n| n.to_str()) {
-                if skip_subdir_names.contains(&name) {
+                if name == ROTATE_STAGING_DIR_NAME || skip_subdir_names.contains(&name) {
                     continue;
                 }
             }
@@ -263,6 +287,13 @@ pub fn remove_empty_subdirs(dir: &Path) {
             continue;
         }
         let path = entry.path();
+        if path
+            .file_name()
+            .and_then(|n| n.to_str())
+            .is_some_and(|name| name == ROTATE_STAGING_DIR_NAME)
+        {
+            continue;
+        }
         remove_empty_subdirs(&path);
         let _ = std::fs::remove_dir(&path);
     }
@@ -282,6 +313,190 @@ fn matches_excluded_name(path: &Path, exclude_file_name: Option<&str>) -> bool {
     path.file_name()
         .and_then(|n| n.to_str())
         .is_some_and(|name| name == excluded)
+}
+
+/// 判断是否为已轮转完成的 MaaFramework 历史备份日志（如 `maafw.bak.2026.12.11-22.57.38.335.log`）。
+/// 这类文件已不再被任何进程写入，在总容量超标时可优先回收。
+pub fn is_rotated_maafw_backup(path: &Path) -> bool {
+    path.file_name()
+        .and_then(|n| n.to_str())
+        .is_some_and(|name| {
+            let lower = name.to_ascii_lowercase();
+            lower.starts_with("maafw.bak.") && lower.ends_with(".log")
+        })
+}
+
+fn is_maafw_log_filename(name: &str) -> bool {
+    let lower = name.to_ascii_lowercase();
+    lower.starts_with("maafw") && lower.ends_with(".log")
+}
+
+/// 将 `staging_dir` 中非 `maafw*.log` 的意外文件/子目录迁回 `debug_dir`，避免极短切换窗口内丢失现场。
+fn rescue_non_maafw_entries(staging_dir: &Path, debug_dir: &Path) {
+    let Ok(entries) = std::fs::read_dir(staging_dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let src = entry.path();
+        let Some(name) = src.file_name() else {
+            continue;
+        };
+        if let Some(name_str) = name.to_str() {
+            if src.is_file() && is_maafw_log_filename(name_str) {
+                continue;
+            }
+        }
+        let dst = debug_dir.join(name);
+        if src.is_dir() && dst.is_dir() {
+            rescue_non_maafw_entries(&src, &dst);
+            let _ = std::fs::remove_dir(&src);
+        } else if !dst.exists() {
+            let _ = std::fs::rename(&src, &dst);
+        }
+    }
+}
+
+fn next_rotated_backup_path(debug_dir: &Path) -> PathBuf {
+    let stamp = chrono::Local::now().format("%Y.%m.%d-%H.%M.%S%.3f");
+    let primary = debug_dir.join(format!("maafw.bak.{stamp}.log"));
+    if !primary.exists() {
+        return primary;
+    }
+    for seq in 1..=99_u32 {
+        let candidate = debug_dir.join(format!("maafw.bak.{stamp}.{seq}.log"));
+        if !candidate.exists() {
+            return candidate;
+        }
+    }
+    primary
+}
+
+/// 计算轮转临时目录路径：放在 `debug_dir` 同级的父目录下（`<data_dir>/.rotate_staging`），
+/// 而不是 `debug_dir` 内部。
+fn rotate_staging_dir_for(debug_dir: &Path) -> PathBuf {
+    debug_dir
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
+        .unwrap_or(debug_dir)
+        .join(ROTATE_STAGING_DIR_NAME)
+}
+
+/// 通过短暂切换到同级临时目录释放文件锁并轮转活跃 `maafw.log`（Windows 路径，全平台可测）。
+#[cfg_attr(unix, allow(dead_code))]
+fn rotate_maafw_log_via_staging<F>(
+    debug_dir: &Path,
+    min_bytes: u64,
+    mut set_log_dir: F,
+) -> Result<bool, String>
+where
+    F: FnMut(&Path) -> Result<(), String>,
+{
+    let active_log = debug_dir.join("maafw.log");
+    let Ok(meta) = std::fs::metadata(&active_log) else {
+        return Ok(false);
+    };
+    if !meta.is_file() || meta.len() < min_bytes {
+        return Ok(false);
+    }
+
+    let staging_dir = rotate_staging_dir_for(debug_dir);
+    std::fs::create_dir_all(&staging_dir)
+        .map_err(|e| format!("创建日志轮转临时目录失败 [{}]: {}", staging_dir.display(), e))?;
+
+    if let Err(err) = set_log_dir(&staging_dir) {
+        let _ = std::fs::remove_dir_all(&staging_dir);
+        return Err(err);
+    }
+
+    let backup_path = next_rotated_backup_path(debug_dir);
+    let rename_result = std::fs::rename(&active_log, &backup_path);
+    let restore_result = set_log_dir(debug_dir);
+
+    restore_result?;
+    rescue_non_maafw_entries(&staging_dir, debug_dir);
+    let mut ignored = CleanupStats::default();
+    remove_dir_tree_counted(&staging_dir, &mut ignored);
+
+    match rename_result {
+        Ok(()) => Ok(true),
+        Err(err) => {
+            log::debug!(
+                "轮转活跃 maafw.log 重命名失败 [{} -> {}]: {}",
+                active_log.display(),
+                backup_path.display(),
+                err
+            );
+            Ok(false)
+        }
+    }
+}
+
+/// 在不重启进程的前提下轮转活跃 `debug_dir/maafw.log`。
+pub fn rotate_maafw_log_in_dir<F>(
+    debug_dir: &Path,
+    min_bytes: u64,
+    #[cfg_attr(not(unix), allow(unused_mut))] mut set_log_dir: F,
+) -> Result<bool, String>
+where
+    F: FnMut(&Path) -> Result<(), String>,
+{
+    #[cfg(unix)]
+    {
+        let active_log = debug_dir.join("maafw.log");
+        let Ok(meta) = std::fs::metadata(&active_log) else {
+            return Ok(false);
+        };
+        if !meta.is_file() || meta.len() < min_bytes {
+            return Ok(false);
+        }
+
+        let backup_path = next_rotated_backup_path(debug_dir);
+        if let Err(err) = std::fs::rename(&active_log, &backup_path) {
+            log::debug!(
+                "轮转活跃 maafw.log 重命名失败 [{} -> {}]: {}",
+                active_log.display(),
+                backup_path.display(),
+                err
+            );
+            return Ok(false);
+        }
+
+        set_log_dir(debug_dir)?;
+        Ok(true)
+    }
+
+    #[cfg(not(unix))]
+    {
+        rotate_maafw_log_via_staging(debug_dir, min_bytes, set_log_dir)
+    }
+}
+
+/// 当 MaaFramework 动态库已加载且主进程 `debug/maafw.log` 达到 `min_bytes` 时安全轮转之。
+pub fn rotate_active_maafw_log_if_oversized(
+    state: &MaaState,
+    debug_dir: &Path,
+    min_bytes: u64,
+) -> bool {
+    if super::maa_library::ensure_loaded(state).is_err() {
+        return false;
+    }
+    let lock = ACTIVE_LOG_ROTATE_LOCK.get_or_init(|| Mutex::new(()));
+    let Ok(_guard) = lock.lock() else {
+        return false;
+    };
+
+    match rotate_maafw_log_in_dir(debug_dir, min_bytes, super::maa_library::configure_logging) {
+        Ok(rotated) => {
+            if rotated {
+                log::info!("已自动轮转超大的活跃 MaaFramework 日志 [{}]", debug_dir.display());
+            }
+            rotated
+        }
+        Err(err) => {
+            log::warn!("轮转活跃 MaaFramework 日志失败: {}", err);
+            false
+        }
+    }
 }
 
 fn read_unix_timestamp(path: &Path) -> Option<u64> {
@@ -460,6 +675,8 @@ fn trim_files_to_budget(
     mut files: Vec<FileEntry>,
     max_bytes: u64,
     exclude_file_name: Option<&str>,
+    grace_secs: u64,
+    allow_rotated_backup_override: bool,
     now: SystemTime,
     stats: &mut CleanupStats,
 ) {
@@ -468,6 +685,7 @@ fn trim_files_to_budget(
         return;
     }
     files.sort_by_key(|f| f.modified);
+    let mut deferred_rotated_backups = Vec::new();
     for file in files {
         if total_bytes <= max_bytes {
             break;
@@ -475,13 +693,99 @@ fn trim_files_to_budget(
         if matches_excluded_name(&file.path, exclude_file_name) {
             continue;
         }
-        if is_within_grace(file.modified, now, RECENT_FILE_GRACE_SECS) {
+        if is_within_grace(file.modified, now, grace_secs) {
+            if allow_rotated_backup_override && is_rotated_maafw_backup(&file.path) {
+                deferred_rotated_backups.push(file);
+            }
             continue;
         }
         let before = stats.deleted_files;
         remove_file_counted(&file.path, file.size, stats);
         if stats.deleted_files > before {
             total_bytes = total_bytes.saturating_sub(file.size);
+        }
+    }
+
+    if allow_rotated_backup_override && total_bytes > max_bytes {
+        for file in deferred_rotated_backups {
+            if total_bytes <= max_bytes {
+                break;
+            }
+            let before = stats.deleted_files;
+            remove_file_counted(&file.path, file.size, stats);
+            if stats.deleted_files > before {
+                total_bytes = total_bytes.saturating_sub(file.size);
+            }
+        }
+    }
+}
+
+/// 按导出项（顶层子目录或文件）从旧到新裁剪 `debug_exports/`，至少保留最新 `min_keep_entries` 份导出。
+fn trim_debug_exports_to_budget(
+    exports_dir: &Path,
+    max_bytes: u64,
+    min_keep_entries: usize,
+    now: SystemTime,
+    stats: &mut CleanupStats,
+) {
+    if !exports_dir.is_dir() || is_symlink(exports_dir) {
+        return;
+    }
+    let Ok(entries) = std::fs::read_dir(exports_dir) else {
+        return;
+    };
+
+    let mut bundles: Vec<(SystemTime, u64, PathBuf)> = Vec::new();
+    for entry in entries.flatten() {
+        let Ok(ft) = entry.file_type() else {
+            continue;
+        };
+        if ft.is_symlink() {
+            continue;
+        }
+        let path = entry.path();
+        if ft.is_dir() {
+            let mut inner = Vec::new();
+            collect_files_recursive(&path, &[], &mut inner);
+            let size: u64 = inner.iter().map(|f| f.size).sum();
+            let newest = inner
+                .iter()
+                .map(|f| f.modified)
+                .max()
+                .or_else(|| entry.metadata().and_then(|m| m.modified()).ok())
+                .unwrap_or(UNIX_EPOCH);
+            bundles.push((newest, size, path));
+        } else if ft.is_file() {
+            let Ok(meta) = entry.metadata() else {
+                continue;
+            };
+            let newest = meta.modified().unwrap_or(UNIX_EPOCH);
+            bundles.push((newest, meta.len(), path));
+        }
+    }
+
+    let mut total_bytes: u64 = bundles.iter().map(|(_, size, _)| *size).sum();
+    if total_bytes <= max_bytes {
+        return;
+    }
+
+    bundles.sort_by_key(|(newest, _, _)| *newest);
+    let mut remaining = bundles.len();
+    for (newest, size, path) in bundles {
+        if total_bytes <= max_bytes || remaining <= min_keep_entries {
+            break;
+        }
+        if is_within_grace(newest, now, RECENT_FILE_GRACE_SECS) {
+            continue;
+        }
+        let before_bytes = stats.freed_bytes;
+        remove_dir_tree_counted(&path, stats);
+        let freed = stats.freed_bytes.saturating_sub(before_bytes);
+        if !path.exists() {
+            total_bytes = total_bytes.saturating_sub(size.max(freed));
+            remaining = remaining.saturating_sub(1);
+        } else {
+            total_bytes = total_bytes.saturating_sub(freed);
         }
     }
 }
@@ -559,6 +863,30 @@ pub fn enforce_log_size_budgets_at(
     exclude_file_name: Option<&str>,
     now: SystemTime,
 ) -> CleanupStats {
+    enforce_log_size_budgets_with_options(data_dir, exclude_file_name, now, true)
+}
+
+pub(crate) fn enforce_log_size_budgets_with_options(
+    data_dir: &Path,
+    exclude_file_name: Option<&str>,
+    now: SystemTime,
+    prune_debug_empty_subdirs: bool,
+) -> CleanupStats {
+    let _guard = lock_log_cleanup();
+    enforce_log_size_budgets_unlocked(
+        data_dir,
+        exclude_file_name,
+        now,
+        prune_debug_empty_subdirs,
+    )
+}
+
+fn enforce_log_size_budgets_unlocked(
+    data_dir: &Path,
+    exclude_file_name: Option<&str>,
+    now: SystemTime,
+    prune_debug_empty_subdirs: bool,
+) -> CleanupStats {
     let mut stats = CleanupStats::default();
     let debug_dir = data_dir.join(DEBUG_DIR);
     let logs_dir = data_dir.join(LOGS_DIR);
@@ -571,6 +899,8 @@ pub fn enforce_log_size_budgets_at(
         vision_files,
         VISION_MAX_BYTES,
         exclude_file_name,
+        VISION_RECENT_GRACE_SECS,
+        false,
         now,
         &mut stats,
     );
@@ -591,11 +921,24 @@ pub fn enforce_log_size_budgets_at(
         other_log_files,
         OTHER_LOGS_MAX_BYTES,
         exclude_file_name,
+        RECENT_FILE_GRACE_SECS,
+        true,
         now,
         &mut stats,
     );
 
-    for root in [&debug_dir, &logs_dir, &exports_dir] {
+    trim_debug_exports_to_budget(
+        &exports_dir,
+        DEBUG_EXPORTS_MAX_BYTES,
+        DEBUG_EXPORTS_MIN_KEEP_ENTRIES,
+        now,
+        &mut stats,
+    );
+
+    if prune_debug_empty_subdirs {
+        remove_empty_subdirs(&debug_dir);
+    }
+    for root in [&logs_dir, &exports_dir] {
         remove_empty_subdirs(root);
     }
 
@@ -603,15 +946,23 @@ pub fn enforce_log_size_budgets_at(
 }
 
 /// 按时间保留策略 + 分区容量上限清理日志与调试产物。
-///
-/// - `retention_days == 0`：跳过按天删除，仅执行分区容量上限兜底；
-/// - `retention_days` 为 `7 | 14 | 30 | 90`：先删超期文件，再执行分区容量上限兜底。
 pub fn cleanup_logs_with_policy_at(
     data_dir: &Path,
     retention_days: u32,
     exclude_file_name: Option<&str>,
     now: SystemTime,
 ) -> CleanupStats {
+    cleanup_logs_with_policy_with_options(data_dir, retention_days, exclude_file_name, now, true)
+}
+
+pub(crate) fn cleanup_logs_with_policy_with_options(
+    data_dir: &Path,
+    retention_days: u32,
+    exclude_file_name: Option<&str>,
+    now: SystemTime,
+    prune_debug_empty_subdirs: bool,
+) -> CleanupStats {
+    let _guard = lock_log_cleanup();
     let mut stats = CleanupStats::default();
     let debug_dir = data_dir.join(DEBUG_DIR);
     let logs_dir = data_dir.join(LOGS_DIR);
@@ -640,7 +991,12 @@ pub fn cleanup_logs_with_policy_at(
     }
 
     // 2. 分区容量上限兜底 + 回收空子目录（始终执行）
-    let budget_stats = enforce_log_size_budgets_at(data_dir, exclude_file_name, now);
+    let budget_stats = enforce_log_size_budgets_unlocked(
+        data_dir,
+        exclude_file_name,
+        now,
+        prune_debug_empty_subdirs,
+    );
     stats.deleted_files = stats
         .deleted_files
         .saturating_add(budget_stats.deleted_files);
@@ -967,10 +1323,25 @@ pub fn compute_storage_usage(
 
 /// 仅按分区容量上限裁剪超标日志与调试产物（不受按天保留策略影响）。
 #[tauri::command]
-pub async fn trim_log_budgets(exclude_file_name: Option<String>) -> Result<CleanupStats, String> {
+pub async fn trim_log_budgets(
+    state: tauri::State<'_, Arc<MaaState>>,
+    exclude_file_name: Option<String>,
+) -> Result<CleanupStats, String> {
     let data_dir = get_app_data_dir()?;
+    let maa_state = Arc::clone(state.inner());
     tauri::async_runtime::spawn_blocking(move || {
-        enforce_log_size_budgets_at(&data_dir, exclude_file_name.as_deref(), SystemTime::now())
+        let debug_dir = data_dir.join(DEBUG_DIR);
+        let rotated = rotate_active_maafw_log_if_oversized(
+            &maa_state,
+            &debug_dir,
+            ACTIVE_MAAFW_LOG_ROTATE_BYTES,
+        );
+        enforce_log_size_budgets_with_options(
+            &data_dir,
+            exclude_file_name.as_deref(),
+            SystemTime::now(),
+            !rotated,
+        )
     })
     .await
     .map_err(|e| e.to_string())
@@ -1297,7 +1668,15 @@ mod tests {
         vision_files[1].modified = fs::metadata(&vision_files[1].path).unwrap().modified().unwrap();
 
         let mut trim_stats = CleanupStats::default();
-        trim_files_to_budget(vision_files, 700, None, now, &mut trim_stats);
+        trim_files_to_budget(
+            vision_files,
+            700,
+            None,
+            VISION_RECENT_GRACE_SECS,
+            false,
+            now,
+            &mut trim_stats,
+        );
         assert_eq!(trim_stats.deleted_files, 1);
         assert!(!root.join("debug/vision/a.png").exists());
         assert!(root.join("debug/vision/b.png").exists());
@@ -1331,13 +1710,120 @@ mod tests {
         let mut stats = CleanupStats::default();
         // 总计 1928 字节；预算 1400 时删掉最旧的 agent_old_bak（600 字节）后剩余 1328 <= 1400，
         // 从而保留当前日志 old_small、较新的 root_old_bak 与 10 分钟保护期内的 recent_bak。
-        trim_files_to_budget(other_log_files, 1400, Some("2026-01-01-1.log"), now, &mut stats);
+        trim_files_to_budget(
+            other_log_files,
+            1400,
+            Some("2026-01-01-1.log"),
+            RECENT_FILE_GRACE_SECS,
+            true,
+            now,
+            &mut stats,
+        );
 
         assert_eq!(stats.deleted_files, 1);
         assert!(old_small.exists());
         assert!(!agent_old_bak.exists());
         assert!(root_old_bak.exists());
         assert!(recent_bak.exists());
+
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn recent_rotated_maafw_backups_are_pruned_when_still_over_budget() {
+        let root = temp_root("recent_rotated_bak");
+        let now = SystemTime::now();
+
+        let active_log = root.join("debug/maafw.log");
+        let recent_normal = root.join("debug/2026-12-12-1.log");
+        let recent_bak_1 = root.join("debug/maafw.bak.2026.12.12-00.01.00.000.log");
+        let recent_bak_2 = root.join("debug/agent/maafw.bak.2026.12.12-00.05.00.000.log");
+
+        write_sized_file(&active_log, 300, 30, now);
+        write_sized_file(&recent_normal, 200, 30, now);
+        write_sized_file(&recent_bak_1, 600, 240, now);
+        write_sized_file(&recent_bak_2, 400, 60, now);
+
+        let mut files = Vec::new();
+        collect_files_recursive(&root.join(DEBUG_DIR), &["vision", "on_error"], &mut files);
+        let mut stats = CleanupStats::default();
+        trim_files_to_budget(
+            files,
+            1000,
+            Some("2026-12-12-1.log"),
+            RECENT_FILE_GRACE_SECS,
+            true,
+            now,
+            &mut stats,
+        );
+
+        assert_eq!(stats.deleted_files, 1);
+        assert!(!recent_bak_1.exists());
+        assert!(recent_bak_2.exists());
+        assert!(active_log.exists());
+        assert!(recent_normal.exists());
+
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn rotate_maafw_log_via_staging_places_staging_outside_debug_dir_and_rescues_artifacts() {
+        let root = temp_root("rotate_maafw_staging");
+        let debug_dir = root.join(DEBUG_DIR);
+        let active_log = debug_dir.join("maafw.log");
+        write_sized_file(&active_log, 2048, 0, SystemTime::now());
+
+        let mut calls: Vec<PathBuf> = Vec::new();
+        let rotated = rotate_maafw_log_via_staging(&debug_dir, 1024, |dir| {
+            calls.push(dir.to_path_buf());
+            fs::create_dir_all(dir).unwrap();
+            fs::write(dir.join("maafw.log"), b"new-log").unwrap();
+            if dir.ends_with(ROTATE_STAGING_DIR_NAME) {
+                let err_dir = dir.join("on_error");
+                fs::create_dir_all(&err_dir).unwrap();
+                fs::write(err_dir.join("sample.jpg"), b"img").unwrap();
+            }
+            Ok(())
+        })
+        .unwrap();
+
+        assert!(rotated);
+        assert_eq!(calls.len(), 2);
+        assert!(calls[0].ends_with(ROTATE_STAGING_DIR_NAME));
+        assert!(!calls[0].starts_with(&debug_dir));
+        assert_eq!(calls[1], debug_dir);
+        assert!(!calls[0].exists());
+        assert!(!debug_dir.join(ROTATE_STAGING_DIR_NAME).exists());
+        assert!(debug_dir.join("on_error/sample.jpg").is_file());
+        assert_eq!(fs::read(&active_log).unwrap(), b"new-log");
+
+        let backups: Vec<_> = fs::read_dir(&debug_dir)
+            .unwrap()
+            .flatten()
+            .map(|e| e.path())
+            .filter(|p| is_rotated_maafw_backup(p))
+            .collect();
+        assert_eq!(backups.len(), 1);
+        assert_eq!(fs::metadata(&backups[0]).unwrap().len(), 2048);
+
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn enforce_log_size_budgets_defers_debug_empty_subdir_pruning_when_requested() {
+        let root = temp_root("defer_debug_empty_subdirs");
+        let now = SystemTime::now();
+        let empty_debug_subdir = root.join(DEBUG_DIR).join("on_error").join("empty_slot");
+        let empty_logs_subdir = root.join(LOGS_DIR).join("empty_logs_slot");
+        fs::create_dir_all(&empty_debug_subdir).unwrap();
+        fs::create_dir_all(&empty_logs_subdir).unwrap();
+
+        let _ = enforce_log_size_budgets_with_options(&root, None, now, false);
+        assert!(empty_debug_subdir.is_dir());
+        assert!(!empty_logs_subdir.exists());
+
+        let _ = enforce_log_size_budgets_with_options(&root, None, now, true);
+        assert!(!empty_debug_subdir.exists());
 
         let _ = fs::remove_dir_all(&root);
     }

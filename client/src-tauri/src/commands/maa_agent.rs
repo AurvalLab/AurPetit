@@ -19,7 +19,7 @@ use maa_framework::agent_client::AgentClient;
 use maa_framework::resource::Resource;
 use maa_framework::tasker::Tasker;
 
-use super::types::{AgentConfig, ControllerInfo, MaaState, TaskConfig};
+use super::types::{AgentConfig, ControllerInfo, InstanceRuntime, MaaState, TaskConfig};
 use super::utils::{emit_callback_event, get_logs_dir, handle_task_callback, normalize_path};
 use regex::Regex;
 use std::sync::LazyLock;
@@ -938,7 +938,102 @@ async fn start_single_agent(
     }).await.map_err(|e| e.to_string())?
 }
 
+/// 在任务成功入队之前，新启动的 Agent 仅属于本次启动。取消或失败时在实例锁外回收，
+/// 不调用 stop_agent_impl，以免误停已经接管实例的新一轮 Agent。
+#[derive(Default)]
+struct PendingAgents {
+    clients: Vec<BoundAgentClient>,
+    children: Vec<std::process::Child>,
+}
+
+impl Drop for PendingAgents {
+    fn drop(&mut self) {
+        for client in &self.clients {
+            let _ = client.disconnect();
+        }
+        self.clients.clear();
+        for mut child in self.children.drain(..) {
+            let _ = child.kill();
+            let _ = child.wait();
+        }
+    }
+}
+
+/// 从启动代数校验到任务登记始终持有实例锁，防止 stop 在校验后、投递前插入。
+fn post_queue_tasks<'a>(
+    instance: &mut InstanceRuntime,
+    generation: u64,
+    instance_id: &str,
+    tasks: &'a [TaskConfig],
+    reset_state: bool,
+    controller_info: Option<&ControllerInfo>,
+    mut post: impl FnMut(&TaskConfig) -> Result<i64, String>,
+) -> Result<Vec<(i64, &'a str)>, String> {
+    if instance.start_generation != generation || instance.stop_in_progress {
+        return Err("MXU_PRE_ACTION_CANCELLED".to_string());
+    }
+
+    if reset_state {
+        instance.task_ids.clear();
+        instance.task_failed = false;
+        instance.task_run_state = Default::default();
+        #[cfg(windows)]
+        {
+            instance.task_power = None;
+        }
+        let task_names: Vec<String> = tasks
+            .iter()
+            .map(|task| task.task_name.clone().unwrap_or_else(|| task.entry.clone()))
+            .collect();
+        super::telemetry::on_run_start(instance_id, &task_names, controller_info);
+    }
+
+    // 锁顺序 instances -> RUNS，回调不会先于元数据登记。
+    let mut posting = super::telemetry::begin_posting(instance_id);
+    let mut submitted = Vec::with_capacity(tasks.len());
+    let state = &mut instance.task_run_state;
+    for task in tasks {
+        // maa-framework 1.22 会把底层 MaaInvalidId (0) 也包装成 Ok(job)。
+        let id = match post(task) {
+            Ok(id) if id != 0 => id,
+            _ => {
+                warn!("[start_tasks] Failed to post task: {}", task.entry);
+                continue;
+            }
+        };
+        info!("[start_tasks] Submitted entry={}, task_id={}", task.entry, id);
+        submitted.push((id, task.entry.as_str()));
+        instance.task_ids.push(id);
+        state.pending_task_ids.push(id);
+        if let Some(sel_id) = &task.selected_task_id {
+            state.mappings.insert(id, sel_id.clone());
+            state.statuses.insert(sel_id.clone(), "pending".to_string());
+        }
+        if let Some(posting) = posting.as_mut() {
+            posting.register(
+                id,
+                super::telemetry::TaskMeta {
+                    name: task.task_name.clone().unwrap_or_else(|| task.entry.clone()),
+                    options: task.options.clone().unwrap_or_default(),
+                },
+            );
+        }
+    }
+    drop(posting);
+    if submitted.is_empty() {
+        // 追加失败不能结束已有队列或覆盖它的状态。
+        if reset_state {
+            state.overall_status = Some("Failed".to_string());
+            super::telemetry::on_run_start_failed(instance_id);
+        }
+        return Err("No tasks were successfully submitted".to_string());
+    }
+    state.overall_status = Some("Running".to_string());
+    Ok(submitted)
+}
+
 /// 启动任务的核心实现（Tauri invoke 和 HTTP handler 共享）
+#[allow(clippy::too_many_arguments)]
 pub async fn start_tasks_impl(
     app: tauri::AppHandle,
     maa_state: &Arc<MaaState>,
@@ -949,8 +1044,11 @@ pub async fn start_tasks_impl(
     tcp_compat_mode: bool,
     pi_envs: Option<HashMap<String, String>>,
     reset_state: bool,
+    keep_awake: Option<String>,
     controller_info: Option<ControllerInfo>,
 ) -> Result<Vec<i64>, String> {
+    #[cfg(not(windows))]
+    let _ = keep_awake;
     info!("start_tasks_impl called");
 
     info!("instance_id: {}", instance_id);
@@ -986,6 +1084,7 @@ pub async fn start_tasks_impl(
             .clone();
         debug!("[start_tasks] Controller acquired");
 
+        instance.stop_token = None;
         instance.stop_in_progress = false;
         instance.stop_started_at = None;
         instance.start_generation = instance.start_generation.wrapping_add(1);
@@ -1082,16 +1181,13 @@ pub async fn start_tasks_impl(
 
     // 启动所有 Agent（如果配置了）
     debug!("[start_tasks] Checking agent configs...");
+    let mut pending = PendingAgents::default();
     let pi_envs = Arc::new(pi_envs.unwrap_or_default());
     if let Some(configs) = agent_configs {
         if configs.is_empty() {
             debug!("[start_tasks] Agent configs list is empty, skipping agent setup");
         } else {
             info!("[start_tasks] Starting {} agent(s)...", configs.len());
-
-            // 用于收集所有成功启动的 agent，失败时需要回滚清理
-            let mut new_clients: Vec<BoundAgentClient> = Vec::new();
-            let mut new_children: Vec<std::process::Child> = Vec::new();
 
             for (idx, config) in configs.iter().enumerate() {
                 let cancelled = {
@@ -1108,14 +1204,6 @@ pub async fn start_tasks_impl(
                         "[start_tasks] Start cancelled before agent #{} for instance {}, cleaning up...",
                         idx, instance_id
                     );
-                    for client in &new_clients {
-                        let _ = client.disconnect();
-                    }
-                    drop(new_clients);
-                    for mut child in new_children {
-                        let _ = child.kill();
-                        let _ = child.wait();
-                    }
                     return Err("MXU_PRE_ACTION_CANCELLED".to_string());
                 }
 
@@ -1142,180 +1230,65 @@ pub async fn start_tasks_impl(
                 .await
                 {
                     Ok((client, child)) => {
-                        new_clients.push(client);
-                        new_children.push(child);
+                        pending.clients.push(client);
+                        pending.children.push(child);
                     }
                     Err(e) => {
                         error!(
                             "[start_tasks] Agent #{} failed to start: {}, cleaning up previously started agents...",
                             idx, e
                         );
-
-                        // 回滚：清理已启动的 agent
-                        for client in &new_clients {
-                            let _ = client.disconnect();
-                        }
-                        drop(new_clients);
-                        for mut child in new_children {
-                            let _ = child.kill();
-                            let _ = child.wait();
-                        }
                         return Err(format!("Agent start failed: {}", e));
                     }
                 }
-            }
-
-            // 保存所有 agent 状态到 instance（若启动期间收到 stop/新启动请求则回滚）
-            let cancelled = {
-                let mut instances = maa_state.instances.lock().map_err(|e| e.to_string())?;
-                match instances.get_mut(&instance_id) {
-                    Some(instance)
-                        if instance.start_generation == start_generation
-                            && !instance.stop_in_progress =>
-                    {
-                        instance
-                            .agent_clients
-                            .extend(std::mem::take(&mut new_clients));
-                        instance
-                            .agent_children
-                            .extend(std::mem::take(&mut new_children));
-                        false
-                    }
-                    _ => true,
-                }
-            };
-            if cancelled {
-                info!(
-                    "[start_tasks] Start cancelled during agent startup for instance {}, cleaning up new agent(s)...",
-                    instance_id
-                );
-                for client in &new_clients {
-                    let _ = client.disconnect();
-                }
-                drop(new_clients);
-                for mut child in new_children {
-                    let _ = child.kill();
-                    let _ = child.wait();
-                }
-                return Err("MXU_PRE_ACTION_CANCELLED".to_string());
             }
 
             info!(
                 "[start_tasks] All {} agent(s) started successfully",
                 configs.len()
             );
-
-            info!("[start_tasks] Tasks started with agent(s)");
         }
     } else {
         debug!("[start_tasks] No agent configs, skipping agent setup");
     };
 
-    // 提交前再次确认未被取消，避免向已停止的实例创建遥测事务或提交任务
-    {
-        let instances = maa_state.instances.lock().map_err(|e| e.to_string())?;
-        let valid = matches!(
-            instances.get(&instance_id),
-            Some(instance)
-                if instance.start_generation == start_generation && !instance.stop_in_progress
-        );
-        if !valid {
-            drop(instances);
-            let _ = stop_agent_impl(maa_state, &instance_id);
-            return Err("MXU_PRE_ACTION_CANCELLED".to_string());
-        }
-    }
-
-    // 遥测：整批运行开始（仅首批；追加批次沿用已有 Transaction）
-    // 必须在 post_task 之前，否则首个任务的开始回调会早于 Transaction 创建、丢掉它的 Span
-    if reset_state {
-        let task_names: Vec<String> = tasks
-            .iter()
-            .map(|task| task.task_name.clone().unwrap_or_else(|| task.entry.clone()))
-            .collect();
-        super::telemetry::on_run_start(&instance_id, &task_names, controller_info.as_ref());
-    }
-
-    debug!("[start_tasks] Submitting {} tasks...", tasks.len());
-    // (maa_task_id, selected_task_id) 配对列表，用于后续初始化 TaskRunState
-    let mut task_id_pairs: Vec<(i64, Option<String>)> = Vec::new();
-    let task_ids_ret;
-    {
-        // 初始化/追加后端 TaskRunState（单一真相来源）并缓存 task_ids
-        debug!(
-            "[start_tasks] Updating TaskRunState (reset_state={})...",
-            reset_state
-        );
+    let task_ids_ret: Vec<i64> = {
         let mut instances = maa_state.instances.lock().map_err(|e| e.to_string())?;
+        // 同名实例被销毁重建时，代数可能碰巧相同；还需确认 Tasker 身份。
         let instance = instances
             .get_mut(&instance_id)
-            .ok_or("Instance not found")?;
-        // 持锁提交，确保任务开始回调不会早于遥测元数据登记，且遵循 instances -> RUNS 锁顺序
-        let mut telemetry_posting = super::telemetry::begin_posting(&instance_id);
-        if reset_state {
-            // 首批：重置任务运行状态
-            instance.task_ids.clear();
-            let state = &mut instance.task_run_state;
-            state.statuses.clear();
-            state.mappings.clear();
-            state.pending_task_ids.clear();
-            state.current_task_index = 0;
-        }
-        for (idx, task) in tasks.iter().enumerate() {
-            debug!("[start_tasks] Preparing task {}: entry={}", idx, task.entry);
-
-            info!(
-                "[start_tasks] Calling post_task: entry={}, override_len={}",
-                task.entry,
-                task.pipeline_override.len()
-            );
-            match tasker.post_task(&task.entry, &task.pipeline_override) {
-                Ok(job) => {
-                    info!("[start_tasks] post_task returned task_id: {}", job.id);
-                    task_id_pairs.push((job.id, task.selected_task_id.clone()));
-                    // 立即登记，保证回调不会先于状态
-                    let state = &mut instance.task_run_state;
-                    state.pending_task_ids.push(job.id);
-                    if let Some(sel_id) = &task.selected_task_id {
-                        state.mappings.insert(job.id, sel_id.clone());
-                        state.statuses.insert(sel_id.clone(), "pending".to_string());
-                    }
-                    if let Some(posting) = telemetry_posting.as_mut() {
-                        posting.register(
-                            job.id,
-                            super::telemetry::TaskMeta {
-                                // 缺少 interface 任务名时退回 entry，保证 Span 有可读的名字
-                                name: task.task_name.clone().unwrap_or_else(|| task.entry.clone()),
-                                options: task.options.clone().unwrap_or_default(),
-                            },
-                        );
-                    }
-                    debug!(
-                        "[start_tasks] Task {} submitted successfully, task_id: {}",
-                        idx, job.id
-                    );
-                }
-                Err(_e) => {
-                    warn!("[start_tasks] Failed to post task: {}", task.entry);
-                }
-            }
-        }
-        let task_ids: Vec<i64> = task_id_pairs.iter().map(|(id, _)| *id).collect();
-        task_ids_ret = task_ids.clone();
-        debug!(
-            "[start_tasks] All tasks submitted, total: {} task_ids",
-            task_ids.len()
+            .filter(|instance| {
+                instance
+                    .tasker
+                    .as_ref()
+                    .is_some_and(|t| std::ptr::eq(t.inner(), tasker.inner()) || t.raw() == tasker.raw())
+            })
+            .ok_or("MXU_PRE_ACTION_CANCELLED")?;
+        let submitted = post_queue_tasks(
+            instance,
+            start_generation,
+            &instance_id,
+            &tasks,
+            reset_state,
+            controller_info.as_ref(),
+            |task| {
+                tasker
+                    .post_task(&task.entry, &task.pipeline_override)
+                    .map(|job| job.id)
+                    .map_err(|e| e.to_string())
+            },
+        )?;
+        instance.agent_clients.append(&mut pending.clients);
+        instance.agent_children.append(&mut pending.children);
+        #[cfg(windows)]
+        super::task_power::QueuePower::on_submitted(
+            &mut instance.task_power,
+            keep_awake.as_deref(),
+            &submitted,
+            |display| super::task_power::TaskPower::start(maa_state, &instance_id, display),
         );
-        let state = &mut instance.task_run_state;
-        state.overall_status = Some("Running".to_string());
-        if reset_state {
-            instance.task_ids = task_ids;
-        } else {
-            instance.task_ids.extend(task_ids);
-        }
-        debug!("[start_tasks] TaskRunState updated");
-        drop(telemetry_posting);
-    }
+        submitted.into_iter().map(|(id, _)| id).collect()
+    };
 
     // 通知所有客户端：任务已启动，需刷新运行时状态
     super::utils::emit_state_changed(&app, &instance_id, "task-started");
@@ -1340,6 +1313,7 @@ pub async fn maa_start_tasks(
     tcp_compat_mode: bool,
     pi_envs: Option<HashMap<String, String>>,
     reset_state: Option<bool>,
+    keep_awake: Option<String>,
     controller_info: Option<ControllerInfo>,
 ) -> Result<Vec<i64>, String> {
     start_tasks_impl(
@@ -1352,6 +1326,7 @@ pub async fn maa_start_tasks(
         tcp_compat_mode,
         pi_envs,
         reset_state.unwrap_or(true),
+        keep_awake,
         controller_info,
     )
     .await
@@ -1359,12 +1334,26 @@ pub async fn maa_start_tasks(
 
 /// 停止所有 Agent 的核心实现（Tauri invoke 和 HTTP handler 共享）
 pub fn stop_agent_impl(maa_state: &Arc<MaaState>, instance_id: &str) -> Result<(), String> {
-    info!("stop_agent_impl called for instance: {}", instance_id);
+    stop_agent_if_current(maa_state, instance_id, None).map(|_| ())
+}
 
+/// 检查停止令牌和取出 Agent 必须在同一个实例锁内完成。
+pub fn stop_agent_if_current(
+    maa_state: &Arc<MaaState>,
+    instance_id: &str,
+    stop_token: Option<&str>,
+) -> Result<bool, String> {
     let (clients, children) = {
         let mut instances = maa_state.instances.lock().map_err(|e| e.to_string())?;
         let instance = instances.get_mut(instance_id).ok_or("Instance not found")?;
-        instance.start_generation = instance.start_generation.wrapping_add(1);
+        if let Some(token) = stop_token {
+            if instance.stop_token.as_deref() != Some(token) {
+                return Ok(false);
+            }
+        } else {
+            instance.stop_token = None;
+            instance.start_generation = instance.start_generation.wrapping_add(1);
+        }
 
         (
             std::mem::take(&mut instance.agent_clients),
@@ -1372,9 +1361,14 @@ pub fn stop_agent_impl(maa_state: &Arc<MaaState>, instance_id: &str) -> Result<(
         )
     };
 
+    shutdown_agents(clients, children);
+    Ok(true)
+}
+
+/// 只清理调用者在锁内取出的句柄，不能再次按实例 ID 查找当前一轮。
+pub(super) fn shutdown_agents(clients: Vec<BoundAgentClient>, children: Vec<std::process::Child>) {
     if clients.is_empty() && children.is_empty() {
-        debug!("[stop_agent] No agents to stop");
-        return Ok(());
+        return;
     }
 
     info!(
@@ -1424,14 +1418,16 @@ pub fn stop_agent_impl(maa_state: &Arc<MaaState>, instance_id: &str) -> Result<(
             }
         }
     });
-
-    Ok(())
 }
 
-/// 停止所有 Agent 并断开连接 — Tauri invoke 入口，委托给 stop_agent_impl
+/// 停止所有 Agent 并断开连接 — Tauri invoke 入口
 #[tauri::command]
-pub fn maa_stop_agent(state: State<'_, Arc<MaaState>>, instance_id: String) -> Result<(), String> {
-    stop_agent_impl(&state, &instance_id)
+pub fn maa_stop_agent(
+    state: State<'_, Arc<MaaState>>,
+    instance_id: String,
+    stop_token: Option<String>,
+) -> Result<bool, String> {
+    stop_agent_if_current(&state, &instance_id, stop_token.as_deref())
 }
 
 #[cfg(all(test, windows))]

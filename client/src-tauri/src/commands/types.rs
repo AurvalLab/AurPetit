@@ -221,10 +221,17 @@ pub struct InstanceRuntime {
     /// 当前控制器的配置（用于 ControllerPool 引用管理）
     pub controller_config: Option<ControllerConfig>,
     pub tasker: Option<BoundTasker>,
+    /// 每轮队列固定电源策略，即使关闭或尚未申请到句柄也保留。
+    #[cfg(windows)]
+    pub(super) task_power: Option<super::task_power::QueuePower>,
     pub agent_clients: Vec<BoundAgentClient>,
     pub agent_children: Vec<Child>,
     /// 当前运行的任务 ID 列表（用于刷新后恢复状态）
     pub task_ids: Vec<i64>,
+    /// 独立于可选的前端任务映射，记录本轮是否有原生任务失败。
+    pub(super) task_failed: bool,
+    /// 首次停止时签发；重启、重连或同名实例重建后旧停止请求失效。
+    pub(super) stop_token: Option<String>,
     /// 启动批次代数（用于识别 Agent 启动期间穿插的 stop/重启请求）
     pub start_generation: u64,
     /// 是否正在停止任务（用于防重复 stop）
@@ -346,6 +353,8 @@ pub struct MaaState {
     pub log_buffer: Mutex<LogBuffer>,
     /// 后端统一截图服务（确保每实例只有一份 post_screencap 在运行）
     pub screenshot_service: crate::screenshot_service::ScreenshotService,
+    /// 开始任务期间对游戏窗口的占用（桌面端与 WebUI 共用），空闲断开时跳过被占用的实例
+    pub window_holds: Mutex<super::window_hold::WindowHolds>,
 }
 
 impl MaaState {

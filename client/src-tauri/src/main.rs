@@ -10,7 +10,21 @@ fn main() {
         std::process::exit(code);
     }
 
-    let _cli = mxu_lib::commands::system::init_cli();
+    let cli = mxu_lib::commands::system::init_cli();
+
+    // 若本次启动由应用内重启（restart_app / restart_as_admin）拉起，先等待旧进程退出再探测单实例锁。
+    let replace_pid = mxu_lib::commands::system::get_replace_pid();
+    if std::env::var_os(mxu_lib::single_instance::REPLACE_PID_ENV).is_some() {
+        std::env::remove_var(mxu_lib::single_instance::REPLACE_PID_ENV);
+    }
+    mxu_lib::single_instance::wait_for_replaced_process(replace_pid);
+
+    // 提权与 WebView2 检测前快速探测：若同目录已有实例在运行，直接跨权限唤醒并退出，避免重复弹 UAC。
+    if let Ok(data_dir) = mxu_lib::commands::utils::get_app_data_dir() {
+        if mxu_lib::single_instance::try_notify_existing(&data_dir, cli.autostart) {
+            std::process::exit(0);
+        }
+    }
 
     #[cfg(target_os = "windows")]
     {
@@ -61,8 +75,10 @@ fn main() {
             use winsafe::co::{SEE_MASK, SW};
             use winsafe::{ShellExecuteEx, SHELLEXECUTEINFO};
 
+            let params = if cli.autostart { Some("--autostart") } else { None };
             let result = ShellExecuteEx(&SHELLEXECUTEINFO {
                 file: &exe_path.to_string_lossy(),
+                parameters: params,
                 verb: Option::from("runas"),
                 show: SW::SHOWNORMAL,
                 mask: SEE_MASK::NOASYNC | SEE_MASK::FLAG_NO_UI,

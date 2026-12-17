@@ -3,6 +3,7 @@ pub mod hdr;
 pub mod mouse_guard;
 mod mxu_actions;
 pub mod screenshot_service;
+pub mod single_instance;
 mod tray;
 mod web_server;
 pub mod ws_broadcast;
@@ -15,6 +16,18 @@ use ws_broadcast::WsBroadcast;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // 在初始化日志、清理 WebView2 缓存及构建 Tauri 前正式抢占同目录单实例锁，
+    // 兜底处理冷启动瞬间并发双击导致的竞态。
+    let instance_guard = match commands::utils::get_app_data_dir() {
+        Ok(data_dir) => {
+            match single_instance::acquire(&data_dir, commands::system::is_autostart()) {
+                single_instance::AcquireOutcome::Acquired(guard) => Some(guard),
+                single_instance::AcquireOutcome::HandedOff => std::process::exit(0),
+            }
+        }
+        Err(_) => None,
+    };
+
     // 日志目录：exe 目录/debug/logs（与前端日志同目录）
     let logs_dir = commands::utils::get_logs_dir();
 
@@ -57,7 +70,11 @@ pub fn run() {
                 .level(log::LevelFilter::Debug)
                 .build(),
         )
-        .setup(|app| {
+        .setup(move |app| {
+            if let Some(guard) = instance_guard {
+                guard.flush_startup_warnings();
+                app.manage(guard);
+            }
             // 创建 MaaState 并注册为 Tauri 管理状态
             let maa_state = Arc::new(MaaState::default());
 
@@ -204,6 +221,23 @@ pub fn run() {
                         stats.freed_bytes
                     );
                 }
+
+                // 异步执行一次日志分区容量兜底裁剪，不阻塞主窗口创建
+                let startup_cleanup_dir = data_dir.clone();
+                std::thread::spawn(move || {
+                    let log_stats = commands::storage_cleanup::enforce_log_size_budgets_at(
+                        &startup_cleanup_dir,
+                        None,
+                        std::time::SystemTime::now(),
+                    );
+                    if log_stats.deleted_files > 0 {
+                        log::info!(
+                            "Startup log budget cleanup: {} files deleted, {} bytes freed",
+                            log_stats.deleted_files,
+                            log_stats.freed_bytes
+                        );
+                    }
+                });
             }
 
             // 显式创建主窗口并指定便携数据目录，避免 Tauri 在 Windows 下回退创建
@@ -238,6 +272,24 @@ pub fn run() {
                 builder.build()?;
             }
 
+            // 绑定同目录单实例唤醒回调：与托盘单击共用 tray::show_main_window，保证窗口状态一致
+            if let Some(guard) = app.try_state::<single_instance::InstanceGuard>() {
+                let handle = app.handle().clone();
+                guard.set_wake_handler(move |action| match action {
+                    single_instance::WakeAction::ShowMainWindow => {
+                        let h = handle.clone();
+                        let _ = handle.run_on_main_thread(move || {
+                            tray::show_main_window(&h);
+                        });
+                    }
+                    single_instance::WakeAction::IgnoreAutostart => {
+                        log::info!(
+                            "Single instance: ignored --autostart wake from secondary launch"
+                        );
+                    }
+                });
+            }
+
             // 初始化系统托盘
             if let Err(e) = tray::init_tray(app.handle()) {
                 log::error!("Failed to initialize system tray: {}", e);
@@ -252,14 +304,25 @@ pub fn run() {
             commands::aggregator::aggregator_cache_status,
             commands::aggregator::aggregator_clear_cache,
             commands::account_state::get_account_state,
+            commands::account_state::delete_stats_account,
             commands::fishing_stats::get_fishing_stats,
             commands::fishing_stats::clear_fishing_stats,
-            commands::fishing_overlay::sync_fishing_overlay,
-            commands::fishing_overlay::get_fishing_overlay_config,
-            commands::fishing_overlay::fishing_overlay_set_size,
-            commands::fishing_overlay::fishing_overlay_begin_drag,
-            commands::fishing_overlay::fishing_overlay_finish_drag,
-            commands::fishing_overlay::fishing_overlay_focus_game,
+            commands::overlay::fishing::window::sync_fishing_overlay,
+            commands::overlay::fishing::window::get_fishing_overlay_config,
+            commands::overlay::fishing::window::fishing_overlay_set_size,
+            commands::overlay::fishing::window::fishing_overlay_begin_drag,
+            commands::overlay::fishing::window::fishing_overlay_finish_drag,
+            commands::overlay::fishing::window::fishing_overlay_focus_game,
+            commands::overlay::fishing::window::begin_fishing_overlay_sync_session,
+            commands::overlay::debug::sync_debug_overlay,
+            commands::overlay::debug::set_debug_overlay_size,
+            commands::overlay::debug::debug_overlay_drag_start,
+            commands::overlay::debug::debug_overlay_drag_end,
+            commands::overlay::debug::get_debug_overlay_options,
+            commands::overlay::debug::get_debug_overlay_snapshot,
+            commands::overlay::debug::push_debug_overlay_ui_log,
+            commands::overlay::debug::clear_debug_overlay_logs,
+            commands::window_pin::sync_window_pin,
             commands::user_routes::list_routes,
             commands::user_routes::save_user_route,
             commands::user_routes::delete_user_route,
@@ -275,6 +338,9 @@ pub fn run() {
             commands::maa_core::maa_find_gamescope_instances,
             commands::maa_core::maa_create_instance,
             commands::maa_core::maa_destroy_instance,
+            commands::maa_core::maa_release_controller,
+            commands::window_hold::maa_acquire_window_hold,
+            commands::window_hold::maa_release_window_hold,
             commands::maa_core::maa_connect_controller,
             commands::maa_core::maa_get_connection_status,
             commands::maa_core::maa_load_resource,
@@ -397,7 +463,8 @@ pub fn run() {
                 }
                 // 窗口销毁时清理所有 agent 子进程与悬浮窗
                 tauri::WindowEvent::Destroyed => {
-                    commands::fishing_overlay::destroy_overlay(window.app_handle());
+                    commands::window_pin::reset(window.app_handle());
+                    commands::overlay::close(window.app_handle());
                     if let Some(state) = window.try_state::<Arc<MaaState>>() {
                         state.cleanup_all_agent_children();
                     }
