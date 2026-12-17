@@ -1,5 +1,10 @@
 """Regression tests for English fishing OCR and the existing catch ledger."""
 from __future__ import annotations
+from pathlib import Path
+import sys
+_AGENT_DIR = str(Path(__file__).resolve().parents[1] / "agent")
+if _AGENT_DIR not in sys.path:
+    sys.path.insert(0, _AGENT_DIR)
 
 from collections import Counter
 import json
@@ -7,19 +12,15 @@ from pathlib import Path
 import tempfile
 from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
-try:
-    from tests._support import ensure_runtime_stubs
-except ImportError:
-    from _support import ensure_runtime_stubs
+import numpy as np
 
-ensure_runtime_stubs()
-from action import bazaar_bridge_fishing as bazaar  # noqa: E402
-from daily.runtime import OCRHit, Runtime  # noqa: E402
-import fish_rarity as catalog  # noqa: E402
-import fishing_stats as stats  # noqa: E402
-import fishing_vision as vision  # noqa: E402
+from action import bazaar_bridge_fishing as bazaar
+from daily.runtime import OCRHit, Runtime
+import fish_rarity as catalog
+import fishing_stats as stats
+import fishing_vision as vision
 
 
 class EnglishCatchTests(unittest.TestCase):
@@ -51,7 +52,8 @@ class EnglishCatchTests(unittest.TestCase):
                     return hits
 
                 rt = SimpleNamespace(ocr=ocr)
-                info = vision.recognize_catch_info(rt, toast_frames=(object(),), live_fallback=False)
+                dummy_frame = np.zeros((720, 1280, 3), dtype=np.uint8)
+                info = vision.recognize_catch_info(rt, toast_frames=(dummy_frame,), live_fallback=False)
                 self.assertEqual(info, vision.CatchOcrResult(name="皇帝星斑"))
 
     def test_dialogue_matches_caught_species_and_radiant_flag(self) -> None:
@@ -74,7 +76,8 @@ class EnglishCatchTests(unittest.TestCase):
             OCRHit("What a catch! It’s a rare Golden", (436, 568, 392, 25), 0.90),
         ]
         rt = SimpleNamespace(ocr=lambda **_kw: hits, capture_vertical_scale=1.0)
-        info = vision.recognize_catch_info(rt, dialogue_frame=object(), live_fallback=False)
+        dummy_frame = np.zeros((720, 1280, 3), dtype=np.uint8)
+        info = vision.recognize_catch_info(rt, dialogue_frame=dummy_frame, live_fallback=False)
         self.assertEqual(info, vision.CatchOcrResult(name="金鳟"))
 
     def test_unrelated_hud_or_dialogue_is_not_a_catch(self) -> None:
@@ -138,8 +141,6 @@ class EnglishFishingStatusTests(unittest.TestCase):
                 self.assertIs(result, hit if expected else None)
 
     def test_bazaar_does_not_run_escape_ocr_after_reeling(self) -> None:
-        from unittest.mock import Mock
-
         frame = object()
         rt = SimpleNamespace(
             stopped=False, capture=lambda: frame, log=lambda *_a, **_kw: None,
@@ -147,17 +148,22 @@ class EnglishFishingStatusTests(unittest.TestCase):
         )
         fishing_vision = SimpleNamespace(
             tool_tab_ready=True,
+            rod_action_ready=False,
             is_tool_visible=lambda _frame: False,
             detect_bite=lambda _frame: SimpleNamespace(scale=1.0),
         )
+        network_guard = SimpleNamespace(
+            check_and_recover=lambda *_a, **_kw: bazaar.NetworkOk(frame=frame),
+        )
         reel = vision.ReelResult("caught", 0, False)
-        with patch.object(bazaar, "run_reel_loop", return_value=reel):
-            outcome, _ = bazaar.BazaarBridgeFishingAction()._finish_cast_and_reel(
+        with patch.object(vision, "run_reel_loop", return_value=reel):
+            outcome = bazaar.BazaarBridgeFishingAction()._finish_cast_and_reel(
                 rt, SimpleNamespace(), fishing_vision, SimpleNamespace(detect=lambda _f: None),
                 SimpleNamespace(), active_side="left", bite_timeout=5.0, reel_timeout=5.0,
-                record_harvest=False, harvest_counts=Counter(), cast_idx=1,
+                record_harvest=False, cast_idx=1,
+                network_guard=network_guard,
             )
-        self.assertEqual(outcome, "caught")
+        self.assertIsInstance(outcome, bazaar.CastCaught)
         self.assertEqual([call.args for call in rt.find_text.call_args_list], [(vision.NO_STAMINA_KEYWORDS,)])
 
     def test_reward_overlay_requires_a_title_and_an_explicit_prompt(self) -> None:

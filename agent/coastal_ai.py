@@ -1,9 +1,9 @@
 """Registration-free ONNX AI vision detectors for 《星布谷地》(Petit Planet) fishing.
 
 Runs pure-CPU ONNX inference with zero extra Python dependencies by reusing
-MaaFramework's bundled `maafw/onnxruntime_maa.dll` via `ctypes` (with automatic
+MaaFramework's bundled ONNX Runtime shared library via `ctypes` (with automatic
 fallback to OpenCV's `cv2.dnn` CPU backend), loading ONNX weights from memory
-buffers so Windows install paths containing non-ASCII characters work reliably:
+buffers so install paths containing non-ASCII characters work reliably:
 
 1. `FishDetectorAI` (`resource/model/fish/fish_det.onnx`, YOLOv8n 640x384):
    Detects ordinary fish shadows / schools (`class 0`) and gold-rimmed high-quality
@@ -25,8 +25,11 @@ import threading
 import cv2
 import numpy as np
 
+from img_types import Frame
 from daily.runtime import RESOURCE
-from ort_ctypes import OrtCtypesSession, create_ort_session
+from ort_ctypes import OrtCtypesSession, _dml_enabled, create_ort_session
+from model_metrics import ColdOnce, run_with_metrics
+from time_budget import timed_fn
 
 
 FISH_MODEL_PATH = RESOURCE / "model" / "fish" / "fish_det.onnx"
@@ -58,10 +61,9 @@ class FishDetection:
 
 @dataclass(frozen=True)
 class CoastalSegResult:
-    ocean_mask: np.ndarray
-    pier_mask: np.ndarray
+    ocean_mask: Frame
+    pier_mask: Frame
     ocean_px: int
-    pier_px: int
 
 
 @dataclass(frozen=True)
@@ -72,52 +74,101 @@ class ReticleClassification:
 
 
 @dataclass(frozen=True)
-class PierObstacleState:
-    detected: bool
+class PierAbsent:
+    """No meaningful wooden-pier silhouette is present in the frame (`total_px < 4000`)."""
+
+    total_px: int = 0
+
+
+@dataclass(frozen=True)
+class PierDetected:
+    """Wooden-pier geometry measured from a non-trivial pier mask (`total_px >= 4000`)."""
+
     ahead_px: int
     near_feet_px: int
     total_px: int
-    pier_cx: float | None
-    pier_bottom_y: float | None
+    pier_left_x: float
+    pier_right_x: float
+    pier_top_y: float
+    pier_bottom_y: float
+    side_front_px: int
     blocking_center: bool
-    pier_left_x: float | None = None
-    pier_right_x: float | None = None
-    pier_top_y: float | None = None
-    side_front_px: int | None = None
+    triggers_bypass: bool
 
 
-def _load_onnx_net(model_path: Path, *, prefer_ort: bool = True):
+PierObstacle = PierDetected | PierAbsent
+
+
+class _Cv2ModelNet:
+    """Small adapter that keeps a cv2 net runnable and adds model timing."""
+
+    def __init__(self, model_id: str, net: cv2.dnn.Net) -> None:
+        self.model_id = model_id
+        self._raw_net = net
+        self._cold = ColdOnce()
+        self._lock = threading.Lock()
+
+    def run(self, blob: Frame) -> Frame:
+        cold = self._cold.consume()
+        with self._lock:
+            return run_with_metrics(self.model_id, "cv2", lambda: self._forward(blob), cold=cold)
+
+    def _forward(self, blob: Frame) -> Frame:
+        self._raw_net.setInput(blob)
+        return self._raw_net.forward()
+
+
+def _model_id_from_path(model_path: Path) -> str:
+    path = Path(model_path)
+    try:
+        relative = path.resolve().relative_to((RESOURCE / "model").resolve())
+        value = relative.with_suffix("").as_posix()
+        return value or "unattributed"
+    except (OSError, ValueError):
+        return path.stem or "unattributed"
+
+
+_OnnxNet = OrtCtypesSession | _Cv2ModelNet | cv2.dnn.Net
+
+
+def _load_onnx_net(
+    model_path: Path, *, prefer_ort: bool = True, warmup_shape: tuple[int, ...],
+) -> _OnnxNet | None:
     """Load an ONNX network from bytes so non-ASCII Windows paths never fail.
 
-    Prefers MaaFramework's bundled `onnxruntime_maa.dll` via `ctypes` for ~2x faster
+    Prefers MaaFramework's bundled ONNX Runtime library via `ctypes` for ~2x faster
     and ~7-11x lower-CPU pure-CPU inference, falling back transparently to `cv2.dnn`
-    whenever the DLL is unavailable or initialization fails.
+    whenever the shared library is unavailable or initialization fails.
     """
     if not model_path.is_file():
         return None
     raw = model_path.read_bytes()
     if not raw:
         return None
+    model_id = _model_id_from_path(model_path)
     if prefer_ort:
-        ort_sess = create_ort_session(raw)
+        ort_sess = create_ort_session(raw, warmup_shape=warmup_shape, model_id=model_id)
         if ort_sess is not None:
             return ort_sess
-    if not hasattr(cv2, "dnn") or not hasattr(cv2.dnn, "readNetFromONNX"):
-        return None
-    net = cv2.dnn.readNetFromONNX(raw)
+    net = cv2.dnn.readNetFromONNX(np.frombuffer(raw, dtype=np.uint8))
     net.setPreferableBackend(cv2.dnn.DNN_BACKEND_OPENCV)
     net.setPreferableTarget(cv2.dnn.DNN_TARGET_CPU)
-    return net
+    return _Cv2ModelNet(model_id, net)
 
 
-def _infer_net(net, blob: np.ndarray) -> np.ndarray:
-    if hasattr(net, "run"):
+def _infer_net(net: _OnnxNet, blob: Frame) -> Frame:
+    if isinstance(net, (OrtCtypesSession, _Cv2ModelNet)):
         return net.run(blob)
-    net.setInput(blob)
-    return net.forward()
+    model_id = str(getattr(net, "model_id", "unattributed") or "unattributed")
+
+    def _raw_forward() -> Frame:
+        net.setInput(blob)
+        return net.forward()
+
+    return run_with_metrics(model_id, "cv2", _raw_forward)
 
 
-def _net_backend_name(net) -> str:
+def _net_backend_name(net: _OnnxNet | None) -> str:
     if net is None:
         return "none"
     if isinstance(net, OrtCtypesSession):
@@ -140,7 +191,9 @@ class FishDetectorAI:
         self.input_w = int(input_w)
         self.input_h = int(input_h)
         self._lock = threading.Lock()
-        self._net = _load_onnx_net(self.model_path, prefer_ort=prefer_ort)
+        self._net = _load_onnx_net(
+            self.model_path, prefer_ort=prefer_ort, warmup_shape=(1, 3, self.input_h, self.input_w),
+        )
 
     @property
     def ready(self) -> bool:
@@ -157,7 +210,7 @@ class FishDetectorAI:
         if isinstance(net, OrtCtypesSession):
             net.close()
 
-    def _letterbox(self, bgr: np.ndarray) -> tuple[np.ndarray, float, int, int]:
+    def _letterbox(self, bgr: Frame) -> tuple[Frame, float, int, int]:
         h, w = bgr.shape[:2]
         scale = min(self.input_w / max(1, w), self.input_h / max(1, h))
         nw = max(1, int(round(w * scale)))
@@ -171,21 +224,21 @@ class FishDetectorAI:
 
     def detect(
         self,
-        bgr: np.ndarray,
+        bgr: Frame,
         *,
         conf_fish: float = 0.28,
         conf_gold: float = 0.35,
         iou_nms: float = 0.45,
         min_y: int = 65,
         max_y: int = 595,
-        hud_mask: np.ndarray | None = None,
+        hud_mask: Frame | None = None,
         exclude_xy: tuple[float, float] | None = None,
-        water_mask: np.ndarray | None = None,
+        water_mask: Frame | None = None,
         max_water_dist_px: float | None = None,
-        pier_mask: np.ndarray | None = None,
+        pier_mask: Frame | None = None,
         player_xy: tuple[float, float] = _DEFAULT_PLAYER_XY,
     ) -> list[FishDetection]:
-        if self._net is None or bgr is None or bgr.size == 0:
+        if self._net is None or bgr.size == 0:
             return []
 
         h, w = bgr.shape[:2]
@@ -236,7 +289,7 @@ class FishDetectorAI:
             return []
 
         # Optional water-proximity guardrail (rejects inland traps while allowing nearshore fish).
-        water_dist: np.ndarray | None = None
+        water_dist: Frame | None = None
         if water_mask is not None and max_water_dist_px is not None:
             if int(np.count_nonzero(water_mask)) > 0:
                 water_dist = cv2.distanceTransform(
@@ -271,8 +324,8 @@ class FishDetectorAI:
                 continue
 
             if exclude_xy is not None:
-                ex_dx = (fcx - float(exclude_xy[0])) / 26.0
-                ex_dy = (fcy - float(exclude_xy[1])) / 20.0
+                ex_dx = (fcx - float(exclude_xy[0])) / 78.0
+                ex_dy = (fcy - float(exclude_xy[1])) / 54.0
                 if (ex_dx * ex_dx + ex_dy * ex_dy) <= 1.0:
                     continue
 
@@ -319,7 +372,9 @@ class CoastalSegmenterAI:
         self.input_w = int(input_w)
         self.input_h = int(input_h)
         self._lock = threading.Lock()
-        self._net = _load_onnx_net(self.model_path, prefer_ort=prefer_ort)
+        self._net = _load_onnx_net(
+            self.model_path, prefer_ort=prefer_ort, warmup_shape=(1, 3, self.input_h, self.input_w),
+        )
 
     @property
     def ready(self) -> bool:
@@ -338,12 +393,12 @@ class CoastalSegmenterAI:
 
     def segment(
         self,
-        bgr: np.ndarray,
+        bgr: Frame,
         *,
         ocean_thr: float = 0.50,
         pier_thr: float = 0.50,
     ) -> CoastalSegResult | None:
-        if self._net is None or bgr is None or bgr.size == 0:
+        if self._net is None or bgr.size == 0:
             return None
 
         h, w = bgr.shape[:2]
@@ -376,23 +431,23 @@ class CoastalSegmenterAI:
             ocean_mask=oc_full,
             pier_mask=pr_full,
             ocean_px=int(np.count_nonzero(oc_full)),
-            pier_px=int(np.count_nonzero(pr_full)),
         )
 
 
+@timed_fn("recognition")
 def analyze_pier_obstacle(
-    pier_mask: np.ndarray | None,
+    pier_mask: Frame | None,
     *,
     ahead_min_px: int = 16000,
-) -> PierObstacleState:
+) -> PierObstacle:
     """Inspect a 1280x720 wooden-pier mask for proactive bypass ahead of the player."""
     if pier_mask is None or pier_mask.size == 0:
-        return PierObstacleState(False, 0, 0, 0, None, None, False)
+        return PierAbsent()
 
     h, w = pier_mask.shape[:2]
     total_px = int(np.count_nonzero(pier_mask))
     if total_px < 4000:
-        return PierObstacleState(False, 0, 0, total_px, None, None, False)
+        return PierAbsent(total_px=total_px)
 
     # Forward approach corridor ahead of player (upper-middle viewport)
     y0, y1 = int(h * 0.10), int(h * 0.61)
@@ -418,27 +473,23 @@ def analyze_pier_obstacle(
     pier_top_y = float(np.percentile(all_ys, 2))
     pier_bottom_y = float(np.percentile(all_ys, 98))
 
-    ys, xs = np.nonzero(ahead_roi)
-    pier_cx = (float(x0) + float(np.mean(xs))) if xs.size > 0 else float(np.mean(all_xs))
-
     # Pier pixels still ahead of / level with player feet (`y < 460` at 720p) so tiny far-seaward
     # dock slivers in the top corner cannot falsely hold `pier_in_side_front` after clearing the pier.
     side_front_px = int(np.count_nonzero(pier_mask[: int(h * 0.64), :]))
 
     blocking_center = center_px >= 6000 or near_feet_px >= 2500
-    detected = ahead_px >= ahead_min_px and (blocking_center or ahead_px >= 32000)
-    return PierObstacleState(
-        detected=detected,
+    triggers_bypass = ahead_px >= ahead_min_px and (blocking_center or ahead_px >= 32000)
+    return PierDetected(
         ahead_px=ahead_px,
         near_feet_px=near_feet_px,
         total_px=total_px,
-        pier_cx=pier_cx,
-        pier_bottom_y=pier_bottom_y,
-        blocking_center=blocking_center,
         pier_left_x=pier_left_x,
         pier_right_x=pier_right_x,
         pier_top_y=pier_top_y,
+        pier_bottom_y=pier_bottom_y,
         side_front_px=side_front_px,
+        blocking_center=blocking_center,
+        triggers_bypass=triggers_bypass,
     )
 
 
@@ -447,7 +498,9 @@ class ReticleClassifierAI:
 
     def __init__(self, model_path: Path = RETICLE_CLS_MODEL_PATH, *, prefer_ort: bool = True) -> None:
         self._model_path = Path(model_path)
-        self._net = _load_onnx_net(self._model_path, prefer_ort=prefer_ort)
+        self._net = _load_onnx_net(
+            self._model_path, prefer_ort=prefer_ort, warmup_shape=(1, 3, _RETICLE_INPUT_SIZE, _RETICLE_INPUT_SIZE),
+        )
         self._lock = threading.Lock()
 
     @property
@@ -467,13 +520,13 @@ class ReticleClassifierAI:
 
     def classify(
         self,
-        bgr: np.ndarray,
+        bgr: Frame,
         cx: int,
         cy: int,
         *,
         vertical_scale: float = 1.0,
     ) -> ReticleClassification | None:
-        if self._net is None or bgr is None or bgr.ndim != 3:
+        if self._net is None or bgr.ndim != 3:
             return None
         h, w = bgr.shape[:2]
         if h < 32 or w < 32:
@@ -518,67 +571,43 @@ class ReticleClassifierAI:
 
 
 _SINGLETON_LOCK = threading.Lock()
-_FISH_DETECTOR: FishDetectorAI | None = None
-_FISH_DETECTOR_INIT = False
-_COASTAL_SEG: CoastalSegmenterAI | None = None
-_COASTAL_SEG_INIT = False
-_RETICLE_CLS: ReticleClassifierAI | None = None
-_RETICLE_CLS_INIT = False
+# Separate caches so changing the setting cannot reuse the other backend or
+# close a model that another task is still using.
+_FISH_DETECTORS: dict[bool, FishDetectorAI | None] = {}
+_COASTAL_SEGMENTERS: dict[bool, CoastalSegmenterAI | None] = {}
+_RETICLE_CLASSIFIERS: dict[bool, ReticleClassifierAI | None] = {}
+
+
+def _get_model[T: (FishDetectorAI, CoastalSegmenterAI, ReticleClassifierAI)](
+    cache: dict[bool, T | None], factory: type[T],
+) -> T | None:
+    use_dml = _dml_enabled()
+    with _SINGLETON_LOCK:
+        if use_dml not in cache:
+            model = factory()
+            cache[use_dml] = model if model.ready else None
+        return cache[use_dml]
 
 
 def get_fish_detector() -> FishDetectorAI | None:
-    global _FISH_DETECTOR, _FISH_DETECTOR_INIT
-    if _FISH_DETECTOR_INIT:
-        return _FISH_DETECTOR
-    with _SINGLETON_LOCK:
-        if not _FISH_DETECTOR_INIT:
-            det = FishDetectorAI()
-            _FISH_DETECTOR = det if det.ready else None
-            _FISH_DETECTOR_INIT = True
-    return _FISH_DETECTOR
+    return _get_model(_FISH_DETECTORS, FishDetectorAI)
 
 
 def get_coastal_segmenter() -> CoastalSegmenterAI | None:
-    global _COASTAL_SEG, _COASTAL_SEG_INIT
-    if _COASTAL_SEG_INIT:
-        return _COASTAL_SEG
-    with _SINGLETON_LOCK:
-        if not _COASTAL_SEG_INIT:
-            seg = CoastalSegmenterAI()
-            _COASTAL_SEG = seg if seg.ready else None
-            _COASTAL_SEG_INIT = True
-    return _COASTAL_SEG
+    return _get_model(_COASTAL_SEGMENTERS, CoastalSegmenterAI)
 
 
 def get_reticle_classifier() -> ReticleClassifierAI | None:
-    global _RETICLE_CLS, _RETICLE_CLS_INIT
-    if _RETICLE_CLS_INIT:
-        return _RETICLE_CLS
-    with _SINGLETON_LOCK:
-        if not _RETICLE_CLS_INIT:
-            clf = ReticleClassifierAI()
-            _RETICLE_CLS = clf if clf.ready else None
-            _RETICLE_CLS_INIT = True
-    return _RETICLE_CLS
+    return _get_model(_RETICLE_CLASSIFIERS, ReticleClassifierAI)
 
 
 def reset_ai_models() -> None:
     """Reset lazy singletons (useful in offline unit tests)."""
-    global _FISH_DETECTOR, _FISH_DETECTOR_INIT, _COASTAL_SEG, _COASTAL_SEG_INIT
-    global _RETICLE_CLS, _RETICLE_CLS_INIT
     with _SINGLETON_LOCK:
-        old_det = _FISH_DETECTOR
-        old_seg = _COASTAL_SEG
-        old_ret = _RETICLE_CLS
-        _FISH_DETECTOR = None
-        _FISH_DETECTOR_INIT = False
-        _COASTAL_SEG = None
-        _COASTAL_SEG_INIT = False
-        _RETICLE_CLS = None
-        _RETICLE_CLS_INIT = False
-    if old_det is not None:
-        old_det.close()
-    if old_seg is not None:
-        old_seg.close()
-    if old_ret is not None:
-        old_ret.close()
+        old = [*_FISH_DETECTORS.values(), *_COASTAL_SEGMENTERS.values(), *_RETICLE_CLASSIFIERS.values()]
+        _FISH_DETECTORS.clear()
+        _COASTAL_SEGMENTERS.clear()
+        _RETICLE_CLASSIFIERS.clear()
+    for model in old:
+        if model is not None:
+            model.close()

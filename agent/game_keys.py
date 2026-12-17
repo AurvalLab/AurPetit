@@ -4,7 +4,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 from functools import lru_cache
 import json
-from pathlib import Path
 import re
 
 from client_config import node_action_params
@@ -19,6 +18,7 @@ DEFAULTS: dict[str, tuple[str, str]] = {
     "tool_ring": ("Tab", "工具环"),
     "backpack": ("E", "背包"),
     "footprints": ("L", "络米足迹"),
+    "construction": ("K", "星球建设"),
     "star_bay": ("X", "星湾"),
     "camera": ("C", "相机"),
     "map": ("M", "地图"),
@@ -37,6 +37,7 @@ DEFAULTS: dict[str, tuple[str, str]] = {
     "cursor": ("Alt", "显示鼠标"),
     "stow_tool": ("R", "快速收起工具"),
     "slow_walk": ("LCtrl", "慢走"),
+    "toggle_run": ("LShift", "切换跑步"),
     "sprint": ("MouseRight", "冲刺／取消冲刺"),
     # Movement
     "forward": ("W", "移动（上）"),
@@ -65,11 +66,9 @@ NODE_ALIASES: dict[str, str] = {
     "jump": "MaaPetit_Key_Jump",
 }
 
-MOVEMENT = {"forward", "left", "backward", "right"}
-MACRO_KEYS = MOVEMENT | {"jump", "sprint", "primary_action"}
-_GAME_KEYS_PIPELINE = (
-    Path(__file__).resolve().parents[1] / "resource" / "pipeline" / "game_keys.json"
-)
+from runtime_paths import app_root
+
+_GAME_KEYS_PIPELINE = app_root() / "resource" / "pipeline" / "game_keys.json"
 
 
 @lru_cache(maxsize=1)
@@ -154,9 +153,3 @@ class GameKeys:
             except ValueError as error:
                 raise ValueError(f"游戏键位“{DEFAULTS[name][1]}”：{error}") from error
         return self.cache[name]
-
-    def movement(self) -> set[int]:
-        keys = [self.get(name) for name in ("forward", "left", "backward", "right")]
-        if any(key.kind != "key" for key in keys) or len(set(keys)) != 4:
-            raise ValueError("四个移动方向必须设置为不同的键盘按键。")
-        return {key.code for key in keys}

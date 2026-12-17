@@ -1,7 +1,13 @@
 """Offline regression coverage for the resident auto-sprint toggle."""
 from __future__ import annotations
+from pathlib import Path
+import sys
+_AGENT_DIR = str(Path(__file__).resolve().parents[1] / "agent")
+if _AGENT_DIR not in sys.path:
+    sys.path.insert(0, _AGENT_DIR)
 
 import json
+from pathlib import Path
 from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
@@ -9,17 +15,12 @@ from unittest.mock import Mock, patch
 import cv2
 import numpy as np
 
-try:
-    from tests._support import ROOT, ensure_paths
-except ImportError:
-    from _support import ROOT, ensure_paths
-
-ensure_paths()
-
 from daily import exploration as exp_mod
 from game_keys import GameKeys
 from game_view import GameViewport
 from navigation.beacon_nav import VK_LSHIFT, sprint_button_state
+
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def sprint_frame(*, running: bool) -> np.ndarray:

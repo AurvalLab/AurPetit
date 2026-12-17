@@ -235,10 +235,13 @@
     "custom_action_param": {
       "max_catches": 0,
       "patrol_profile": "contour_2d",
+      "pier_bypass_mode": "contour_2d",
+      "always_sprint": false,
       "bite_timeout": 18.0,
       "reel_timeout": 45.0,
       "auto_eat": true,
       "target_quality": "all",
+      "cast_strategy": "center_recheck",
       "record_harvest": true,
       "coast_offset_px": 45
     },
@@ -291,7 +294,8 @@
     "custom_action": "maapetit.auto_cook",
     "custom_action_param": {
       "max_rounds": 0,
-      "max_quality": "blue"
+      "max_quality": "blue",
+      "auto_max_batch": true
     },
     "timeout": 3600000
   },
@@ -314,5 +318,32 @@
       "tag": "screen"
     },
     "timeout": 30000
+  },
+  "MaaPetit_CastAimCalibrationCoastal": {
+    "recognition": "DirectHit",
+    "action": "Custom",
+    "custom_action": "maapetit.cast_aim_mapping_diagnostic",
+    "custom_action_param": {
+      "calibration_mode": "coastal",
+      "step_px": 80
+    },
+    "timeout": 180000
+  },
+  "MaaPetit_CastAimCalibrationPond": {
+    "recognition": "DirectHit",
+    "action": "Custom",
+    "custom_action": "maapetit.cast_aim_mapping_diagnostic",
+    "custom_action_param": {
+      "calibration_mode": "pond",
+      "cancel_direction": "down",
+      "step_px": 80
+    },
+    "timeout": 180000
+  },
+  "MaaPetit_ClearCastAimCache": {
+    "recognition": "DirectHit",
+    "action": "Custom",
+    "custom_action": "maapetit.clear_cast_aim_cache",
+    "timeout": 60000
   }
 }

@@ -1,5 +1,10 @@
 """Regression tests for the friendship confirmation that interrupts fishing."""
 from __future__ import annotations
+from pathlib import Path
+import sys
+_AGENT_DIR = str(Path(__file__).resolve().parents[1] / "agent")
+if _AGENT_DIR not in sys.path:
+    sys.path.insert(0, _AGENT_DIR)
 
 from types import SimpleNamespace
 import unittest
@@ -7,15 +12,13 @@ import unittest
 import cv2
 import numpy as np
 
-from _support import ensure_paths
-
-ensure_paths()
 from fishing_vision import (
     BLOCKING_DISMISS_POINT,
     FRIENDSHIP_PROMPT_ROI,
     FRIENDSHIP_TITLE_ROI,
     _has_friendship_completion_cue,
     dismiss_fishing_blocking_popup,
+    has_fishing_social_popup,
 )
 
 
@@ -45,7 +48,7 @@ class _Replay:
             return []
         texts = {FRIENDSHIP_TITLE_ROI: self.title, FRIENDSHIP_PROMPT_ROI: self.footer}
         text = texts.get(roi, "")
-        return [SimpleNamespace(text=text)] if text else []
+        return [SimpleNamespace(text=text, box=(0, 0, 0, 0))] if text else []
 
     def click(self, x, y, *, post_delay=0.0, hold_alt=False):
         self.clicks.append((x, y, hold_alt))
@@ -85,11 +88,20 @@ class FriendshipPopupTests(unittest.TestCase):
         self.assertEqual(runtime.clicks, [(*BLOCKING_DISMISS_POINT, False),
                                           (*BLOCKING_DISMISS_POINT, True)])
 
-    def test_bright_beach_yellow_clutter_does_not_trigger_friendship_cue(self):
-        dark_stars = _overlay()
-        self.assertTrue(_has_friendship_completion_cue(dark_stars))
+    def test_sunlit_grass_does_not_trigger_friendship_cue(self):
+        self.assertTrue(_has_friendship_completion_cue(_overlay()))
+        self.assertTrue(has_fishing_social_popup(_overlay()))
 
-        bright_scene = np.full((720, 1280, 3), (185, 205, 215), dtype=np.uint8)
+        # Morning sunlit yellow-green grass (HSV ~ 42, 132, 202) in the top-center star band
+        # must not trigger the friendship completion pre-check (Issue #164).
+        grass_bgr = cv2.cvtColor(np.array([[[42, 132, 202]]], dtype=np.uint8), cv2.COLOR_HSV2BGR)[0, 0]
+        grass = np.full((720, 1280, 3), (120, 145, 70), dtype=np.uint8)
+        grass[135:245, 580:700] = grass_bgr
+        self.assertFalse(_has_friendship_completion_cue(grass))
+        self.assertFalse(has_fishing_social_popup(grass))
+
+        # Bright sunlit backdrop around a gold patch is not a dimmed modal overlay.
+        bright_bg = np.full((720, 1280, 3), (185, 205, 175), dtype=np.uint8)
         for x in (610, 670):
-            cv2.ellipse(bright_scene, (x, 192), (36, 38), 0, 0, 360, (40, 214, 247), -1)
-        self.assertFalse(_has_friendship_completion_cue(bright_scene))
+            cv2.ellipse(bright_bg, (x, 192), (36, 38), 0, 0, 360, (40, 214, 247), -1)
+        self.assertFalse(_has_friendship_completion_cue(bright_bg))

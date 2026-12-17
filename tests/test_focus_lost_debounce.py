@@ -1,16 +1,20 @@
 from __future__ import annotations
-import sys, pathlib as _pl
-_ROOT = _pl.Path(__file__).resolve().parent.parent
-for _p in (str(_ROOT), str(_ROOT / "agent"), str(_ROOT / "tests")):
-    if _p not in sys.path:
-        sys.path.insert(0, _p)
+from pathlib import Path
+import sys
+_AGENT_DIR = str(Path(__file__).resolve().parents[1] / "agent")
+if _AGENT_DIR not in sys.path:
+    sys.path.insert(0, _AGENT_DIR)
 
 from contextlib import contextmanager
 import unittest
 from unittest.mock import patch
 
 import task_control as tc_mod
-from navigation.controller import ForegroundInput
+from navigation.controller import (
+    ForegroundInput,
+    LinuxForegroundInput,
+    Win32ForegroundInput,
+)
 
 
 class _FakeClock:
@@ -121,7 +125,7 @@ class FocusLostDebounceTests(unittest.TestCase):
     def _make_session(self, *, focus_lost_mode: str = "pause") -> tuple[_FakeContext, tc_mod.ForegroundSession]:
         context = _FakeContext(focus_lost_mode=focus_lost_mode)
         session = tc_mod.ForegroundSession(context)
-        session.started = True
+        session.mark_started()
         return context, session
 
     def test_transient_focus_glitch_is_ignored_without_pause_or_release(self) -> None:
@@ -308,7 +312,7 @@ class FocusLostDebounceTests(unittest.TestCase):
 
 class ForegroundWindowInfoTests(unittest.TestCase):
     def _make_win32_adapter(self, user32, kernel32, *, hwnd: int = 0xB0B64) -> ForegroundInput:
-        adapter = ForegroundInput.__new__(ForegroundInput)
+        adapter = Win32ForegroundInput.__new__(Win32ForegroundInput)
         adapter.platform_mode = "win32"
         adapter.hwnd = hwnd
         adapter.user32 = user32
@@ -379,7 +383,11 @@ class ForegroundWindowInfoTests(unittest.TestCase):
             def GetClassNameW(self, *_args) -> int:
                 raise AssertionError("GetClassNameW must not be called for null hwnd")
 
-        adapter_null = self._make_win32_adapter(_NullFgUser32(), None)
+        class _UnusedKernel32:
+            def OpenProcess(self, *_args) -> int:
+                raise AssertionError("OpenProcess must not be called for null hwnd")
+
+        adapter_null = self._make_win32_adapter(_NullFgUser32(), _UnusedKernel32())
         self.assertEqual(
             adapter_null.foreground_window_info(),
             {
@@ -428,7 +436,7 @@ class ForegroundWindowInfoTests(unittest.TestCase):
         )
 
     def test_linux_adapter_returns_platform_metadata_without_win32_calls(self) -> None:
-        adapter = ForegroundInput.__new__(ForegroundInput)
+        adapter = LinuxForegroundInput.__new__(LinuxForegroundInput)
         adapter.platform_mode = "linux"
         adapter.controller = type("_Ctrl", (), {"connected": True})()
         adapter.user32 = None

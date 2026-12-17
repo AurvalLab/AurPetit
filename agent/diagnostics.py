@@ -1,6 +1,8 @@
 """Bounded in-memory observations; publish evidence only at failure boundaries."""
 from __future__ import annotations
 
+from runtime_paths import data_directory
+
 from collections import deque
 from datetime import datetime
 from functools import lru_cache
@@ -15,9 +17,10 @@ import numpy as np
 
 from file_io import write_json
 from message_log import write_message
+from runtime_paths import app_root
 
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = app_root()
 
 
 @lru_cache(maxsize=1)
@@ -56,9 +59,9 @@ def diagnostic_image(frame, *, roi=None, full_frame=True):
     return image, masked
 
 
-def save_image(path, frame, *, roi=None, full_frame=True):
+def save_image(path, frame, *, full_frame=True):
     path = Path(path)
-    image, _ = diagnostic_image(frame, roi=roi, full_frame=full_frame)
+    image, _ = diagnostic_image(frame, full_frame=full_frame)
     png = path.suffix.lower() == ".png"
     ok, encoded = cv2.imencode(".png" if png else ".jpg", image,
         [cv2.IMWRITE_PNG_COMPRESSION, 1] if png else [cv2.IMWRITE_JPEG_QUALITY, 90])
@@ -129,7 +132,7 @@ class FailureEvidence:
             now = datetime.now().astimezone()
             label = re.sub(r"[^a-zA-Z0-9_-]", "_", stage)[:72]
             stem = now.strftime("%Y%m%d-%H%M%S-%f")+"-"+label+"-"+uuid4().hex[:8]
-            folder = ROOT / "debug/on_error"
+            folder = data_directory(ROOT) / "debug/on_error"
             folder.mkdir(parents=True, exist_ok=True)
             record = {"time": now.isoformat(timespec="milliseconds"), "stage": stage,
                       "reason": str(reason)[:1200], "details": brief(details or {}),
@@ -161,14 +164,14 @@ class FailureEvidence:
 
     def republish(self, references):
         """Carry an earlier stage's evidence into the failing task's attachment window."""
-        folder = (ROOT / "debug/on_error").resolve()
+        folder = (data_directory(ROOT) / "debug/on_error").resolve()
         for reference in references:
             try:
-                path = (ROOT / "debug" / reference["record"]).resolve()
+                path = (data_directory(ROOT) / "debug" / reference["record"]).resolve()
                 if path.parent != folder or path.suffix != ".json":
                     continue
                 original = json.loads(path.read_text(encoding="utf-8"))
-                image = (ROOT / "debug" / original["image"]).resolve()
+                image = (data_directory(ROOT) / "debug" / original["image"]).resolve()
                 if image.parent != folder or image.suffix != ".jpg":
                     continue
                 frame = cv2.imdecode(np.frombuffer(image.read_bytes(), dtype=np.uint8),

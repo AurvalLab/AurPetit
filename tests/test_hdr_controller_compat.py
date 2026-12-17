@@ -1,17 +1,15 @@
 """Unit tests for Issue #50 HDR CustomController compatibility in Python agent."""
 from __future__ import annotations
+from pathlib import Path
+import sys
+_AGENT_DIR = str(Path(__file__).resolve().parents[1] / "agent")
+if _AGENT_DIR not in sys.path:
+    sys.path.insert(0, _AGENT_DIR)
 
 import ctypes
 from types import SimpleNamespace
 import unittest
 from unittest import mock
-
-try:
-    from tests._support import ensure_runtime_stubs
-except ImportError:
-    from _support import ensure_runtime_stubs
-
-ensure_runtime_stubs()
 
 from action import close_game as cg_mod
 from action import start_game as sg_mod

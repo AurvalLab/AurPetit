@@ -1,6 +1,8 @@
 """Bounded operation timings, written once per custom action (no screenshots)."""
 from __future__ import annotations
 
+from runtime_paths import data_directory
+
 from contextlib import contextmanager
 from contextvars import ContextVar
 from datetime import datetime
@@ -10,7 +12,7 @@ import time
 from uuid import uuid4
 
 
-_ACTIVE = ContextVar("maapetit_performance", default=None)
+_ACTIVE: ContextVar[Performance | None] = ContextVar("maapetit_performance", default=None)
 _LIMITS = (1, 2, 5, 10, 20, 50, 100, 200, 300, 500, 1000, 2000, 5000, 10000)
 
 
@@ -88,18 +90,14 @@ def measure(name):
         profile.record(name, time.perf_counter()-started)
 
 
-def checkpoint():
-    profile = _ACTIVE.get()
-    if profile is not None and time.perf_counter()-profile.last_saved >= 60:
-        profile.save()
-
-
 @contextmanager
 def action_profile(action):
     if _ACTIVE.get() is not None:
         yield None
         return
-    profile = Performance(action, Path(__file__).resolve().parents[1] / "logs/performance")
+    from runtime_paths import app_root
+
+    profile = Performance(action, data_directory(app_root()) / "logs/performance")
     token = _ACTIVE.set(profile)
     try:
         yield profile

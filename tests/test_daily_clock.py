@@ -1,15 +1,14 @@
 """Offline checks for the server clock shared by daily records and the client."""
 from __future__ import annotations
+from pathlib import Path
+import sys
+_AGENT_DIR = str(Path(__file__).resolve().parents[1] / "agent")
+if _AGENT_DIR not in sys.path:
+    sys.path.insert(0, _AGENT_DIR)
 
 from datetime import datetime, timedelta, timezone
 import unittest
 
-try:
-    from tests._support import ensure_paths
-except ImportError:
-    from _support import ensure_paths
-
-ensure_paths()
 from daily.clock import next_daily_reset, server_day_key, server_week_key
 
 

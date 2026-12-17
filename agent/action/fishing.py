@@ -47,8 +47,14 @@ from coastal_vision import (
 from daily.exploration import DialogueDetector
 from daily.runtime import Runtime
 from game_view import DisplayProfile
-from fishing_stats import FishingSessionTracker, try_bind_tracker_account
-from network_recovery import NetworkReconnectGuard
+from fishing_stats import FishingSessionTracker
+from network_recovery import (
+    NetworkFatal,
+    NetworkOk,
+    NetworkReconnectGuard,
+    NetworkRecovered,
+    NetworkStopped,
+)
 from fishing_stop import (
     FishingStopController,
     format_stop_reason_tag,
@@ -66,7 +72,6 @@ from fishing_vision import (
     dismiss_fishing_blocking_popup,
     has_fishing_blocking_popup_cue,
     ensure_fishing_rod_equipped,
-    extract_catch_name,
     format_harvest_summary,
     inspect_catch_toast_rarity,
     is_cast_line_active,
@@ -75,7 +80,6 @@ from fishing_vision import (
     make_pre_eat_ready_fn,
     finish_catch_dialogue,
     recognize_catch_info,
-    recognize_catch_name,
     retract_cast_and_wait,
     retract_if_line_still_active,
     run_reel_loop,
@@ -277,7 +281,7 @@ class FishingAction(CustomAction):
             meta={"auto_aim": aim_enabled, "target_quality": target_quality},
             clock=active_clock(),
         )
-        try_bind_tracker_account(stats_tracker, runtime)
+        stats_tracker.try_detect_account(runtime)
         max_loop_guards = max_casts * 2 + 8
         loop_steps = 0
         post_eat_hunger_grace_until = -1e9
@@ -319,14 +323,14 @@ class FishingAction(CustomAction):
                     require_visual_hint=True,
                     dismiss_overlay_fn=lambda img: bool(dismiss_fishing_blocking_popup(runtime, img)[0]),
                 )
-                if pre_net.fatal:
+                if isinstance(pre_net, NetworkFatal):
                     network_error_reason = pre_net.message
                     stop_reason = pre_net.message
                     break
-                if pre_net.status == "stopped" or runtime.stopped:
+                if isinstance(pre_net, NetworkStopped) or runtime.stopped:
                     stop_reason = "手动停止"
                     return False
-                if pre_net.recovered:
+                if isinstance(pre_net, NetworkRecovered):
                     if vision.tool_tab_ready:
                         if not ensure_fishing_rod_equipped(runtime, adapter, vision):
                             return False
@@ -681,15 +685,15 @@ class FishingAction(CustomAction):
                             require_visual_hint=True,
                             dismiss_overlay_fn=lambda img: bool(dismiss_fishing_blocking_popup(runtime, img)[0]),
                         )
-                        if bite_net.fatal:
+                        if isinstance(bite_net, NetworkFatal):
                             network_error_reason = bite_net.message
                             stop_reason = bite_net.message
                             bite_net_status = "failed"
                             break
-                        if bite_net.status == "stopped":
+                        if isinstance(bite_net, NetworkStopped):
                             bite_net_status = "stopped"
                             break
-                        if bite_net.recovered:
+                        if isinstance(bite_net, NetworkRecovered):
                             bite_net_status = "recovered"
                             break
 
@@ -739,15 +743,15 @@ class FishingAction(CustomAction):
                                     require_visual_hint=True,
                                     dismiss_overlay_fn=lambda img: bool(dismiss_fishing_blocking_popup(runtime, img)[0]),
                                 )
-                                if tab_net.fatal:
+                                if isinstance(tab_net, NetworkFatal):
                                     network_error_reason = tab_net.message
                                     stop_reason = tab_net.message
                                     bite_net_status = "failed"
                                     break
-                                if tab_net.status == "stopped":
+                                if isinstance(tab_net, NetworkStopped):
                                     bite_net_status = "stopped"
                                     break
-                                if tab_net.recovered:
+                                if isinstance(tab_net, NetworkRecovered):
                                     bite_net_status = "recovered"
                                     break
                                 if (
@@ -851,13 +855,13 @@ class FishingAction(CustomAction):
                             require_visual_hint=True,
                             dismiss_overlay_fn=lambda f: bool(dismiss_fishing_blocking_popup(runtime, f)[0]),
                         )
-                        if reel_net.fatal:
+                        if isinstance(reel_net, NetworkFatal):
                             network_error_reason = reel_net.message
                             stop_reason = reel_net.message
                             return "failed"
-                        if reel_net.recovered:
+                        if isinstance(reel_net, NetworkRecovered):
                             return "recovered"
-                        if reel_net.status == "stopped":
+                        if isinstance(reel_net, NetworkStopped):
                             return "stopped"
                         return None
 
@@ -932,8 +936,7 @@ class FishingAction(CustomAction):
                         catch_rarity=catch_rarity,
                         catch_badge_bgr=catch_badge_bgr,
                     )
-                    try_bind_tracker_account(
-                        stats_tracker,
+                    stats_tracker.try_detect_account(
                         runtime,
                         frame=toast_catch_frames[0] if toast_catch_frames else dialogue_catch_frame,
                     )
@@ -973,8 +976,7 @@ class FishingAction(CustomAction):
                     name_tag = f"（{caught_name}）" if caught_name else ""
                     radiant_tag = "【焕彩】" if caught_radiant else ""
                     runtime.log(f"第 {idx} 竿成功收竿{name_tag}{radiant_tag}（红线控线 {red_pauses} 次）。", detail=True)
-                    try_bind_tracker_account(
-                        stats_tracker,
+                    stats_tracker.try_detect_account(
                         runtime,
                         frame=toast_catch_frames[0] if toast_catch_frames else None,
                     )

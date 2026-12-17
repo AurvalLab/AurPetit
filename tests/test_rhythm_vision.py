@@ -1,5 +1,10 @@
 """Offline regression tests for rhythm challenge vision and beat-replay timing."""
 from __future__ import annotations
+from pathlib import Path
+import sys
+_AGENT_DIR = str(Path(__file__).resolve().parents[1] / "agent")
+if _AGENT_DIR not in sys.path:
+    sys.path.insert(0, _AGENT_DIR)
 
 import unittest
 from types import SimpleNamespace
@@ -7,11 +12,7 @@ from types import SimpleNamespace
 import cv2
 import numpy as np
 
-from _support import ensure_runtime_stubs
-
-ensure_runtime_stubs()
-
-import rhythm_vision as rv  # noqa: E402
+import rhythm_vision as rv
 from game_view import DisplayProfile, require_game_frame
 
 
@@ -69,7 +70,7 @@ class TestRhythmDisplayProfiles(unittest.TestCase):
                 for frame, scale in ((reference, 1.0), (viewport.normalize(native), viewport.vertical_scale)):
                     with self.subTest(pose=pose, dx=dx, dy=dy, scale=scale):
                         detector = rv.RhythmVision(vertical_scale_fn=lambda: scale)
-                        observed, confidence = detector.classify_host_crop(detector.extract_host_crop(frame))
+                        observed, confidence, _ = detector.classify_host_crop_detail(detector.extract_host_crop(frame))
                         self.assertEqual(observed, pose)
                         self.assertGreater(confidence, 0.90)
 

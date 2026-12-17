@@ -1,10 +1,10 @@
 """Tests for foreground cursor-bounds confinement in `relative_camera` and `mouse_down` (Issue #120)."""
 from __future__ import annotations
-import sys, pathlib as _pl
-_ROOT = _pl.Path(__file__).resolve().parent.parent
-for _p in (str(_ROOT), str(_ROOT / "agent"), str(_ROOT / "tests")):
-    if _p not in sys.path:
-        sys.path.insert(0, _p)
+from pathlib import Path
+import sys
+_AGENT_DIR = str(Path(__file__).resolve().parents[1] / "agent")
+if _AGENT_DIR not in sys.path:
+    sys.path.insert(0, _AGENT_DIR)
 
 import ctypes
 from ctypes import wintypes
@@ -13,7 +13,12 @@ import unittest
 from unittest import mock
 
 from navigation import controller as ctrl_mod
-from navigation.controller import ForegroundInput, relative_camera
+from navigation.controller import (
+    ForegroundInput,
+    LinuxForegroundInput,
+    Win32ForegroundInput,
+    relative_camera,
+)
 from navigation.models import NavigationError
 
 
@@ -197,8 +202,8 @@ class _FakeWin32User32:
         return 1
 
 
-def _make_win32_adapter(user32: _FakeWin32User32, *, controller=None) -> ForegroundInput:
-    adapter = object.__new__(ForegroundInput)
+def _make_win32_adapter(user32: _FakeWin32User32, *, controller=None) -> Win32ForegroundInput:
+    adapter = object.__new__(Win32ForegroundInput)
     adapter.controller = controller or SimpleNamespace()
     adapter.stopped = lambda: False
     adapter.ready = lambda: True
@@ -406,12 +411,10 @@ class TestForegroundCursorBounds(unittest.TestCase):
             self.assertFalse(adapter.buttons)
 
     def test_linux_platform_skips_win32_cursor_confinement_cleanly(self) -> None:
-        adapter = object.__new__(ForegroundInput)
+        adapter = object.__new__(LinuxForegroundInput)
         adapter.platform_mode = "linux"
         adapter.user32 = None
         adapter.hwnd = None
-        self.assertIsNone(adapter._safe_cursor_bounds())
-        self.assertTrue(adapter._ensure_cursor_in_bounds())
         with adapter._confined_cursor_to_game(dx=240, dy=240):
             pass
 
