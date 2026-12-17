@@ -20,8 +20,11 @@ if maafw_dir.is_dir():
 from maa.agent.agent_server import AgentServer
 from maa.tasker import Tasker
 
+import agent.action.auto_recovery
 import agent.action.bazaar_bridge_fishing
+import agent.action.cast_aim_mapping
 import agent.action.claim_tasks
+import agent.action.clear_cast_aim_cache
 import agent.action.close_game
 import agent.action.coastal_fishing
 import agent.action.cooking
@@ -30,7 +33,12 @@ import agent.action.daily_tasks
 import agent.action.exploration
 import agent.action.fishing
 import agent.action.game_key
+import agent.action.inland_lake_fishing
+import agent.action.npc_chat
+import agent.action.shop_bulk_buy
+import agent.action.star_visit
 import agent.action.start_game
+import agent.action.tree_chopping
 import agent.recognition.ui_template
 
 

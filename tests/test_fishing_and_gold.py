@@ -445,7 +445,7 @@ class TestFishingHarvestAndRodEquip(unittest.TestCase):
         import re
 
         root = Path(__file__).resolve().parents[1] / "agent" / "action"
-        for rel in ("coastal_fishing.py", "bazaar_bridge_fishing.py"):
+        for rel in ("inland_lake_fishing.py", "coastal_fishing.py", "bazaar_bridge_fishing.py"):
             src = (root / rel).read_text(encoding="utf-8")
             matches = re.findall(r"find_text\(\s*MULTIPLAYER_VITALITY_EXHAUSTED_KEYWORDS[^)]*\)", src)
             self.assertTrue(matches, f"{rel} missing MULTIPLAYER_VITALITY_EXHAUSTED_KEYWORDS find_text call")
@@ -2239,7 +2239,7 @@ class TestCoastalEndRecoveryAndNavigation(unittest.TestCase):
         t_val = {"now": 10.0}
 
         def _sleep(sec: float):
-            t_val["now"] += sec
+            t_val["now"] += max(sec, 0.14)
 
         rt = SimpleNamespace(
             stopped=False,

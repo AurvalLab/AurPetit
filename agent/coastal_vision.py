@@ -5169,7 +5169,13 @@ def _aim_and_cast_reticle_ocsort_pid(
                 if missing_ret_streak == 2:
                     if runtime.find_text(NO_STAMINA_KEYWORDS, roi=CENTER_TOAST_ROI, frame=frame, ignore_case=True) is not None:
                         return AimResult("stamina", frame, None)
-                max_missing = 6
+                max_missing = 7 if unhide_upward_on_miss else 6
+                if unhide_upward_on_miss and missing_ret_streak in (2, 3, 4):
+                    if missing_ret_streak == 2:
+                        runtime.log("未识别到抛竿落点，疑似被岸边草地遮挡，尝试上移落点显露。", detail=True)
+                    relative_camera(runtime.controller, 0, -240, humanize=False)
+                    runtime.sleep(0.09)
+                    continue
                 if missing_ret_streak >= max_missing:
                     cancel_reason = "no_reticle"
                     if strict:

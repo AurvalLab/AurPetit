@@ -3489,7 +3489,9 @@ class TestHudFootprintsScheduledClaim(unittest.TestCase):
             self.assertTrue(rt_bg.clicks)
 
     def test_scheduled_claim_options_schema_mcp_and_i18n_parity(self) -> None:
-        from maapetit import mcp as mcp_server
+        if str(ROOT) not in sys.path:
+            sys.path.insert(0, str(ROOT))
+        from ai import mcp_server
 
         cfg = json.loads((ROOT / "tasks" / "Fishing.json").read_text(encoding="utf-8"))
         zh = json.loads((ROOT / "resource" / "i18n" / "zh_cn.json").read_text(encoding="utf-8"))

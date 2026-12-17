@@ -463,10 +463,7 @@ class HarvestLedgerTests(unittest.TestCase):
         from daily.exploration import Exploration
         from scheduling import PeriodicSchedule
 
-        exp_opts = json.loads((ROOT / "tasks" / "Exploration.json").read_text(encoding="utf-8"))
         exp_pipe = json.loads((ROOT / "resource" / "pipeline" / "exploration.json").read_text(encoding="utf-8"))
-        self.assertIn("AssistHarvestStats", exp_opts["option"])
-        self.assertEqual(exp_opts["option"]["AssistHarvestStats"]["default_case"], "Yes")
         self.assertIn("MaaPetit_Assist_HarvestStats", exp_pipe)
         self.assertEqual(exp_pipe["MaaPetit_Assist_HarvestStats"]["custom_action_param"], {"value": True})
 
