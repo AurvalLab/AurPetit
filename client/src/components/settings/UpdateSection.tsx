@@ -125,7 +125,7 @@ export function UpdateSection() {
   const translations = interfaceTranslations[langKey];
 
   const projectName =
-    resolveI18nText(projectInterface?.label, translations) || projectInterface?.name || 'MXU';
+    resolveI18nText(projectInterface?.label, translations) || projectInterface?.name || 'AurPetit';
   const hasMirrorChyan = !!projectInterface?.mirrorchyan_rid;
   const isDesktop = isTauri();
   const cdkConfigured = credentialStatus?.cdkConfigured ?? mirrorChyanSettings.cdkConfigured ?? false;
@@ -273,10 +273,10 @@ export function UpdateSection() {
         resourceId: projectInterface!.mirrorchyan_rid!,
         currentVersion: projectInterface!.version || '',
         channel: mirrorChyanSettings.channel,
-        userAgent: 'MaaPetit',
+        userAgent: 'AurPetit',
         githubUrl: projectInterface!.github,
         proxyUrl: proxySettings?.url,
-        projectName: projectInterface!.name,
+        projectName,
       });
 
       if (result) {
@@ -454,10 +454,10 @@ export function UpdateSection() {
         resourceId: projectInterface.mirrorchyan_rid || '',
         currentVersion: projectInterface.version,
         channel: mirrorChyanSettings.channel,
-        userAgent: 'MaaPetit',
+        userAgent: 'AurPetit',
         githubUrl: projectInterface.github,
         proxyUrl: proxySettings?.url,
-        projectName: projectInterface.name,
+        projectName,
       });
 
       if (result) {
@@ -571,46 +571,46 @@ export function UpdateSection() {
         ) : (
           <>
             {/* 更新频道 */}
+            <div>
+              <div className="flex items-center gap-3 mb-3">
+                <Download className="w-5 h-5 text-accent" />
+                <span className="font-medium text-text-primary">{t('mirrorChyan.channel')}</span>
+              </div>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => setMirrorChyanChannel('stable')}
+                  className={clsx(
+                    'flex-1 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors',
+                    mirrorChyanSettings.channel === 'stable'
+                      ? 'bg-accent text-on-accent'
+                      : 'bg-bg-tertiary text-text-secondary hover:bg-bg-hover',
+                  )}
+                >
+                  {t('mirrorChyan.channelStable')}
+                </button>
+                <button
+                  onClick={() => setMirrorChyanChannel('beta')}
+                  className={clsx(
+                    'flex-1 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors',
+                    mirrorChyanSettings.channel === 'beta'
+                      ? 'bg-accent text-on-accent'
+                      : 'bg-bg-tertiary text-text-secondary hover:bg-bg-hover',
+                  )}
+                >
+                  {t('mirrorChyan.channelBeta')}
+                </button>
+              </div>
+            </div>
+
             {hasMirrorChyan && (
               <>
-                <div>
-                  <div className="flex items-center gap-3 mb-3">
-                    <Download className="w-5 h-5 text-accent" />
-                    <span className="font-medium text-text-primary">{t('mirrorChyan.channel')}</span>
-                  </div>
-                  <div className="flex gap-2">
-                    <button
-                      onClick={() => setMirrorChyanChannel('stable')}
-                      className={clsx(
-                        'flex-1 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors',
-                        mirrorChyanSettings.channel === 'stable'
-                          ? 'bg-accent text-on-accent'
-                          : 'bg-bg-tertiary text-text-secondary hover:bg-bg-hover',
-                      )}
-                    >
-                      {t('mirrorChyan.channelStable')}
-                    </button>
-                    <button
-                      onClick={() => setMirrorChyanChannel('beta')}
-                      className={clsx(
-                        'flex-1 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors',
-                        mirrorChyanSettings.channel === 'beta'
-                          ? 'bg-accent text-on-accent'
-                          : 'bg-bg-tertiary text-text-secondary hover:bg-bg-hover',
-                      )}
-                    >
-                      {t('mirrorChyan.channelBeta')}
-                    </button>
-                  </div>
-                </div>
-
                 {/* CDK 输入 */}
                 <div className="pt-4 border-t border-border">
                   <div className="flex items-center gap-3 mb-3">
                     <Key className="w-5 h-5 text-accent" />
                     <span className="font-medium text-text-primary">{t('mirrorChyan.cdk')}</span>
                     <button
-                      onClick={() => openMirrorChyanWebsite('maapetit_settings')}
+                      onClick={() => openMirrorChyanWebsite('aurpetit_settings')}
                       className="ml-auto text-xs text-accent hover:underline flex items-center gap-1"
                     >
                       {t('mirrorChyan.getCdk')}
@@ -675,7 +675,7 @@ export function UpdateSection() {
                   <div className="mt-3 text-xs text-text-muted leading-relaxed">
                     <p>
                       <button
-                        onClick={() => openMirrorChyanWebsite('maapetit_settings_hint')}
+                        onClick={() => openMirrorChyanWebsite('aurpetit_settings_hint')}
                         className="text-accent hover:underline"
                       >
                         {t('mirrorChyan.serviceName')}

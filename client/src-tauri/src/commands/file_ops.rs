@@ -864,7 +864,8 @@ fn has_incremental_patch_manifest(exe_dir: &Path) -> bool {
         return true;
     };
     value.is_object()
-        && (value.get("maapetit_patch").is_some()
+        && (value.get("aurpetit_patch").is_some()
+            || value.get("maapetit_patch").is_some()
             || value.get("from_version").is_some()
             || value.get("added").is_some()
             || value.get("modified").is_some())
@@ -1124,11 +1125,17 @@ pub struct ExportClientContext {
 #[tauri::command]
 pub async fn export_logs(
     project_name: Option<String>,
+    autostart_suffix: Option<String>,
     project_version: Option<String>,
     client_context: Option<ExportClientContext>,
 ) -> Result<String, String> {
     tokio::task::spawn_blocking(move || {
-        export_logs_blocking(project_name, project_version, client_context)
+        export_logs_blocking(
+            project_name,
+            autostart_suffix,
+            project_version,
+            client_context,
+        )
     })
     .await
     .map_err(|e| format!("导出任务执行失败: {}", e))?
@@ -1144,6 +1151,7 @@ fn is_maafw_log_path(path: &Path) -> bool {
 
 fn export_logs_blocking(
     project_name: Option<String>,
+    autostart_suffix: Option<String>,
     project_version: Option<String>,
     client_context: Option<ExportClientContext>,
 ) -> Result<String, String> {
@@ -1160,7 +1168,7 @@ fn export_logs_blocking(
     let now = chrono::Local::now();
     let date_str = now.format("%Y%m%d-%H%M%S");
     // 自启动计划任务按项目名后缀创建（MXU-<project>），导出环境需查询同一任务。
-    let autostart_suffix = project_name.clone();
+    let autostart_suffix = autostart_suffix.or_else(|| project_name.clone());
     let name = project_name.unwrap_or_else(|| "mxu".to_string());
     let version = project_version.unwrap_or_default();
     let dir_name = if version.is_empty() {

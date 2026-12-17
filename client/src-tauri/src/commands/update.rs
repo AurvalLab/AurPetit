@@ -398,7 +398,7 @@ pub(crate) fn sync_windows_uninstall_version(
             RegistryValue, HKEY,
         };
         let key = match HKEY::CURRENT_USER.RegOpenKeyEx(
-            Some(r"Software\Microsoft\Windows\CurrentVersion\Uninstall\MaaPetit"),
+            Some(r"Software\Microsoft\Windows\CurrentVersion\Uninstall\AurPetit"),
             REG_OPTION::NoValue,
             KEY::QUERY_VALUE | KEY::SET_VALUE | KEY::WOW64_64KEY,
         ) {
@@ -451,7 +451,7 @@ mod installer_version_tests {
         assert!(uninstall_location_matches(&base, &base.join(".")));
         assert!(!uninstall_location_matches(
             &base,
-            &base.join("no-such-maapetit-install")
+            &base.join("no-such-aurpetit-install")
         ));
         assert!(!uninstall_location_matches(
             &base,

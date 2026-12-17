@@ -9,11 +9,11 @@ AurPetit 客户端本体不内置任何大语言模型，不会在后台调用�
    - **保持关闭（默认只读）**：AI 只能读取任务列表、当前参数和用户手册，给你提供配置建议。
    - **开启（写入模式）**：生成的启动命令会自动附带 `--allow-write` 参数，允许 AI 在你确认后写入任务勾选、任务参数和游戏键位。
 3. 点击配置框右侧的「复制」，将生成的配置片段粘贴到你的 AI 客户端配置文件中（例如 Codex 的 `~/.codex/config.toml` 或 Claude Code 的 MCP 配置）。
-4. （推荐）按页面提示，将软件目录下的 `ai/skills/maapetit-setup/` 文件夹复制到 `~/.codex/skills` 或 `~/.claude/skills` 目录，让 AI 自动遵循标准的首次配置引导步骤。
+4. （推荐）按页面提示，将软件目录下的 `ai/skills/aurpetit-setup/` 文件夹复制到 `~/.codex/skills` 或 `~/.claude/skills` 目录，让 AI 自动遵循标准的首次配置引导步骤。
 5. 启动你的 AI 工具，直接用自然语言交代需求即可，例如：
 
 ```text
-请用 maapetit 帮我完成 AurPetit 的首次配置，我想每天跑完《星布谷地》日常并开启常驻自动对话。
+请用 aurpetit 帮我完成 AurPetit 的首次配置，我想每天跑完《星布谷地》日常并开启常驻自动对话。
 ```
 
 ## 权限边界与写入保护
@@ -27,7 +27,7 @@ AurPetit 客户端本体不内置任何大语言模型，不会在后台调用�
 
 在 `--allow-write` 写入模式下，每次修改还受三条硬性规则保护：
 
-- **客户端运行期间拒绝写入**：只要 `AurPetit.exe`（或 `MaaPetit.exe`）正在运行，MCP 服务就会拒绝一切写入请求并提示你先关闭软件，避免客户端退出保存内存状态时把 AI 刚写入的修改覆盖掉。
+- **客户端运行期间拒绝写入**：只要 `AurPetit.exe` 正在运行，MCP 服务就会拒绝一切写入请求并提示你先关闭软件，避免客户端退出保存内存状态时把 AI 刚写入的修改覆盖掉。
 - **参数先按 Schema 校验**：所有开关、下拉项与输入框内容都会先对照 `interface.json`、`tasks/*.json` 与 `options/*.json` 校验合法性（包括正则范围约束），不合法的值会直接返回中文错误原因，绝不带病写入磁盘。
 - **落盘前自动滚动备份**：每次写入前，服务都会先把当前的 `config/mxu-MaaPetit.json` 自动备份到 `config/ai-backups/` 目录下，最多保留最近 **20 份**历史快照。如果你想撤销 AI 的修改，先关闭 AurPetit，再把 `config/ai-backups/` 中对应时间的备份文件复制回 `config/mxu-MaaPetit.json` 即可。
 

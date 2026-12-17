@@ -207,7 +207,7 @@ pub fn run() {
             }
 
             // 显式创建主窗口并指定便携数据目录，避免 Tauri 在 Windows 下回退创建
-            // %LOCALAPPDATA%\org.maapetit.desktop 而受外部目录权限或系统隔离策略影响。
+            // %LOCALAPPDATA%\org.aurpetit.desktop 而受外部目录权限或系统隔离策略影响。
             if let Some(main_cfg) = app
                 .config()
                 .app

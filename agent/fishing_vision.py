@@ -3206,7 +3206,7 @@ def dismiss_fishing_blocking_popup(
 
 
 _OVERLAY_SKIP_BUTTONS = frozenset(("跳过", "skip"))
-_UNKNOWN_OVERLAY_BUTTONS = _OVERLAY_SKIP_BUTTONS | {"继续", "下一个", "下一步", "continue", "next"}
+_UNKNOWN_OVERLAY_BUTTONS = _OVERLAY_SKIP_BUTTONS | {"点击空白处关闭", "继续", "下一个", "下一步", "continue", "next"}
 _UNKNOWN_OVERLAY_FORBIDDEN = GUIDE_CONFIRM_FORBID_KEYWORDS + (
     "付款", "付费", "抽卡", "抽奖", "兑换", "使用道具", "丢弃", "出售", "注销", "登出",
 )

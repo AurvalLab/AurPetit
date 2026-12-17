@@ -516,7 +516,7 @@ describe('persistent installation recovery state', () => {
     };
     fixture.check.mockResolvedValue(result);
     fixture.state.mirrorChyanSettings = { autoUpdate: false, channel: 'stable' };
-    fixture.state.projectInterface.github = 'architect9331/MaaPetit';
+    fixture.state.projectInterface.github = 'AurvalLab/AurPetit';
     fixture.state.downloadStatus = 'idle';
 
     await checkForUpdateNow();

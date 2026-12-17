@@ -1660,7 +1660,7 @@ export default {
     codexTitle: 'Codex (~/.codex/config.toml)',
     skillTitle: 'Skill: ~/.claude/skills 또는 ~/.codex/skills에 복사',
     promptTitle: '다음과 같이 요청해 보세요',
-    promptSample: 'maapetit을 사용해 Petit Planet 일일 루틴과 상시 자동 대화를 켠 상태로 AurPetit 초기 설정을 도와줘.',
+    promptSample: 'aurpetit을 사용해 Petit Planet 일일 루틴과 상시 자동 대화를 켠 상태로 AurPetit 초기 설정을 도와줘.',
     copy: '복사',
     copied: '복사됨',
     copyAria: '{{title}} 복사',

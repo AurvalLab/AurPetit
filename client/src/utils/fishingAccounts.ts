@@ -60,7 +60,7 @@ export function buildFishingStatsExportFilename(
   const key = accountKey?.trim();
   if (key && key !== 'default') {
     const safe = key.replace(/[^A-Za-z0-9_-]/g, '-');
-    return `maapetit-fishing-stats-${safe}-${todayKey}.json`;
+    return `aurpetit-fishing-stats-${safe}-${todayKey}.json`;
   }
-  return `maapetit-fishing-stats-${todayKey}.json`;
+  return `aurpetit-fishing-stats-${todayKey}.json`;
 }

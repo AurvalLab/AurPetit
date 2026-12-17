@@ -5,6 +5,8 @@ import {
   collectRuntimeDiagnosticContext,
   toExportClientContext,
 } from '@/utils/diagnosticContext';
+import { getInterfaceLangKey } from '@/i18n';
+import { resolveI18nText } from '@/services/contentResolver';
 import { useAppStore } from '@/stores/appStore';
 
 export type ExportStatus = 'idle' | 'exporting' | 'success' | 'error';
@@ -18,6 +20,8 @@ export interface ExportLogsState {
 
 export function useExportLogs() {
   const projectInterface = useAppStore((state) => state.projectInterface);
+  const interfaceTranslations = useAppStore((state) => state.interfaceTranslations);
+  const language = useAppStore((state) => state.language);
   const [exportModal, setExportModal] = useState<ExportLogsState>({
     show: false,
     status: 'idle',
@@ -34,9 +38,13 @@ export function useExportLogs() {
       // 先刷盘，保证导出包包含本次会话最新的前端日志。
       await flushFileLogs(1500);
       const clientContext = toExportClientContext(await collectRuntimeDiagnosticContext());
+      const translations = interfaceTranslations[getInterfaceLangKey(language)];
+      const displayProjectName =
+        resolveI18nText(projectInterface?.label, translations) || projectInterface?.name;
       const { invoke } = await import('@tauri-apps/api/core');
       const zipPath = await invoke<string>('export_logs', {
-        projectName: projectInterface?.name,
+        projectName: displayProjectName,
+        autostartSuffix: projectInterface?.name,
         projectVersion: projectInterface?.version,
         clientContext,
       });
@@ -55,7 +63,7 @@ export function useExportLogs() {
         error: err instanceof Error ? err.message : String(err),
       });
     }
-  }, [projectInterface?.name, projectInterface?.version]);
+  }, [projectInterface?.label, projectInterface?.name, projectInterface?.version, interfaceTranslations, language]);
 
   const closeExportModal = useCallback(() => {
     setExportModal({ show: false, status: 'idle' });

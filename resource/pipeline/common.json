@@ -194,6 +194,24 @@
     },
     "timeout": 180000
   },
+  "MaaPetit_PondPatrol": {
+    "recognition": "DirectHit",
+    "action": "Custom",
+    "custom_action": "maapetit.coastal_fishing",
+    "custom_action_param": {
+      "patrol_mode": "patrol_walk"
+    },
+    "timeout": 1800000
+  },
+  "MaaPetit_PondRingFishing": {
+    "recognition": "DirectHit",
+    "action": "Custom",
+    "custom_action": "maapetit.fishing",
+    "custom_action_param": {
+      "pond_mode": "record"
+    },
+    "timeout": 1800000
+  },
   "MaaPetit_Fishing": {
     "recognition": "DirectHit",
     "action": "Custom",

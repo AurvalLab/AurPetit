@@ -1,4 +1,4 @@
-"""MaaPetit MCP server: lets a user's own AI tool help with first-time setup.
+"""AurPetit MCP server: lets a user's own AI tool help with first-time setup.
 
 Speaks MCP over stdio with the standard library only, so the bundled Python runs it.
 Reading is always available. Writing needs --allow-write and the app to be closed,
@@ -134,11 +134,11 @@ def running():
     if os.name != "nt":
         return True
     try:
-        output = subprocess.run(["tasklist", "/FI", "IMAGENAME eq MaaPetit.exe", "/NH"], capture_output=True,
+        output = subprocess.run(["tasklist", "/FI", "IMAGENAME eq AurPetit.exe", "/NH"], capture_output=True,
                                 text=True, timeout=10, creationflags=subprocess.CREATE_NO_WINDOW).stdout
     except (OSError, subprocess.SubprocessError):
         return True
-    return "maapetit.exe" in output.lower()
+    return "aurpetit.exe" in output.lower()
 
 
 def load_config():
@@ -149,7 +149,7 @@ def load_config():
 
 def page_of(config, page):
     if config is None:
-        raise ToolError("还没有配置文件。请先打开一次 MaaPetit，完成首次设置后关闭，再继续。")
+        raise ToolError("还没有配置文件。请先打开一次 AurPetit，完成首次设置后关闭，再继续。")
     instances = config.get("instances", [])
     matches = [item for item in instances if item.get("name") == page or item.get("id") == page]
     if len(matches) != 1:
@@ -232,7 +232,7 @@ def get_setup_status(_):
         "can_write": ALLOW_WRITE and not running() and config is not None, "write_enabled": ALLOW_WRITE,
         "first_run_notice_confirmed": False, "pages": [],
         "requirements": ["游戏画面为 16:9 窗口模式，推荐 1920×1080 或 1280×720",
-                         "若游戏以管理员权限运行，请同样以管理员权限启动 MaaPetit",
+                         "若游戏以管理员权限运行，请同样以管理员权限启动 AurPetit",
                          "核对「设置 → 任务设置 → 游戏键位与对话辅助」符合当前操作习惯",
                          "所选任务涉及的界面或地图功能（如星空街市、足迹手册）已在游戏内解锁"],
     }
@@ -470,10 +470,10 @@ def writable_config():
     if not ALLOW_WRITE:
         raise ToolError("当前是只读模式。请让用户在「设置 → AI 助手」开启写入，并用新命令重新添加 MCP。")
     if running():
-        raise ToolError("MaaPetit 正在运行，它保存时会覆盖修改。请让用户先关闭软件，然后重试。")
+        raise ToolError("AurPetit 正在运行，它保存时会覆盖修改。请让用户先关闭软件，然后重试。")
     config = load_config()
     if config is None:
-        raise ToolError("还没有配置文件。请先打开一次 MaaPetit，完成首次设置后关闭，再继续。")
+        raise ToolError("还没有配置文件。请先打开一次 AurPetit，完成首次设置后关闭，再继续。")
     return config
 
 
@@ -569,8 +569,8 @@ def handle(message):
     method, params = message.get("method"), message.get("params") or {}
     if method == "initialize":
         return {"protocolVersion": PROTOCOL_VERSION, "capabilities": {"tools": {}},
-                "serverInfo": {"name": "maapetit", "version": load_interface()["version"]},
-                "instructions": "帮助用户完成 MaaPetit 的首次配置。先调用 get_setup_status。修改配置前先说明要改什么并取得同意。这里不能启动任务或操作游戏。"}
+                "serverInfo": {"name": "aurpetit", "version": load_interface()["version"]},
+                "instructions": "帮助用户完成 AurPetit 的首次配置。先调用 get_setup_status。修改配置前先说明要改什么并取得同意。这里不能启动任务或操作游戏。"}
     if method == "ping":
         return {}
     if method == "tools/list":

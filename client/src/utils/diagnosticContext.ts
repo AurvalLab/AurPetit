@@ -360,9 +360,22 @@ export async function collectRuntimeDiagnosticContext(): Promise<ClientConfigDia
   // 尚未运行任务时 store 里的版本为空，回退查询已加载的框架版本。
   const maafwVersion = state?.maaVersion || (await safeInvoke<string>('maa_get_version'));
 
+  let displayProjectName = projectInterface?.name;
+  if (projectInterface?.label) {
+    try {
+      const { getInterfaceLangKey } = await import('@/i18n');
+      const { resolveI18nText } = await import('@/services/contentResolver');
+      const translations = state?.interfaceTranslations?.[getInterfaceLangKey(state.language)];
+      displayProjectName =
+        resolveI18nText(projectInterface.label, translations) || projectInterface.name;
+    } catch {
+      /* ignore */
+    }
+  }
+
   return buildClientConfigSnapshot({
     projectInterface,
-    projectName: projectInterface?.name,
+    projectName: displayProjectName,
     projectVersion: projectInterface?.version,
     clientVersion: typeof __MXU_VERSION__ === 'undefined' ? undefined : __MXU_VERSION__,
     mode: import.meta.env.DEV ? 'dev' : 'prod',

@@ -526,10 +526,7 @@ export function FishingReportPanel({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = buildFishingStatsExportFilename(data.selected_key, todayKey).replace(
-      /^maapetit-/,
-      'aurpetit-',
-    );
+    a.download = buildFishingStatsExportFilename(data.selected_key, todayKey);
     a.click();
     URL.revokeObjectURL(url);
   };

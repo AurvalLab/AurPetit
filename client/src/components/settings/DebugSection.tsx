@@ -16,6 +16,8 @@ import { toast } from 'sonner';
 
 import { useAppStore } from '@/stores/appStore';
 import { useShallow } from 'zustand/react/shallow';
+import { getInterfaceLangKey } from '@/i18n';
+import { resolveI18nText } from '@/services/contentResolver';
 import { maaService } from '@/services/maaService';
 import { getCurrentLogFileName, loggers } from '@/utils/logger';
 import {
@@ -37,6 +39,8 @@ export function DebugSection() {
   const { t } = useTranslation();
   const {
     projectInterface,
+    interfaceTranslations,
+    language,
     dataPath,
     devMode,
     setDevMode,
@@ -55,6 +59,8 @@ export function DebugSection() {
   } = useAppStore(
     useShallow((state) => ({
       projectInterface: state.projectInterface,
+      interfaceTranslations: state.interfaceTranslations,
+      language: state.language,
       dataPath: state.dataPath,
       devMode: state.devMode,
       setDevMode: state.setDevMode,
@@ -186,6 +192,10 @@ export function DebugSection() {
 
   const { exportModal, handleExportLogs, closeExportModal, openExportedFile } = useExportLogs();
 
+  const langKey = getInterfaceLangKey(language);
+  const translations = interfaceTranslations[langKey];
+  const projectName =
+    resolveI18nText(projectInterface?.label, translations) || projectInterface?.name || 'AurPetit';
   const version = projectInterface?.version || '0.1.0';
 
   // 版本信息（用于调试展示）
@@ -296,7 +306,7 @@ export function DebugSection() {
         <div className="text-sm text-text-secondary space-y-1">
           <p className="font-medium text-text-primary">{t('debug.versions')}</p>
           <p>
-            {t('debug.interfaceVersion', { name: projectInterface?.name || 'interface' })}:{' '}
+            {t('debug.interfaceVersion', { name: projectName })}:{' '}
             <span className="font-mono text-text-primary">{version || '-'}</span>
           </p>
           <p>

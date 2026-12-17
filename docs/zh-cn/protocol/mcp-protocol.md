@@ -1,6 +1,6 @@
 # MCP 工具协议
 
-`ai/mcp_server.py` 是 MaaPetit 随包附带的本地 Model Context Protocol（MCP）服务器，供用户使用自有 AI 客户端（如 Codex、Claude Code、Cursor 等）查询任务说明并辅助完成首次配置。
+`ai/mcp_server.py` 是 AurPetit 随包附带的本地 Model Context Protocol（MCP）服务器，供用户使用自有 AI 客户端（如 Codex、Claude Code、Cursor 等）查询任务说明并辅助完成首次配置。
 
 该服务仅依赖 Python 标准库，直接由运行包内置的 `./python/python.exe` 启动，不发起任何网络请求，不暴露 `resources/*`、`prompts/*` 或 `sampling/*` 接口，仅声明 `tools` 能力（共 8 个工具）。任何模式下均无法启动任务、操控游戏窗口或读取账号凭据。
 
@@ -16,7 +16,7 @@
 
 | JSON-RPC `method` | 行为与返回 `result` |
 | --- | --- |
-| `initialize` | 返回 `protocolVersion`（`"2025-06-18"`）、`capabilities: {"tools": {}}`、`serverInfo: {"name": "maapetit", "version": "<interface.json 版本>"}` 以及中文操作守则 `instructions` |
+| `initialize` | 返回 `protocolVersion`（`"2025-06-18"`）、`capabilities: {"tools": {}}`、`serverInfo: {"name": "aurpetit", "version": "<interface.json 版本>"}` 以及中文操作守则 `instructions` |
 | `ping` | 返回空对象 `{}` |
 | `tools/list` | 返回当前权限模式下可用的工具数组 `{"tools": [...]}`（只读模式 4 个，`--allow-write` 模式 8 个）；每个工具的 `inputSchema` 均带 `"additionalProperties": false` |
 | `tools/call` | 按 `params.name` 与 `params.arguments` 执行工具，返回 `{"content": [{"type": "text", "text": "..."}], "isError": false \| true}` |
@@ -34,7 +34,7 @@
     "content": [
       {
         "type": "text",
-        "text": "MaaPetit 正在运行，它保存时会覆盖修改。请让用户先关闭软件，然后重试。"
+        "text": "AurPetit 正在运行，它保存时会覆盖修改。请让用户先关闭软件，然后重试。"
       }
     ],
     "isError": true
@@ -56,8 +56,8 @@
 所有 4 个写入工具在落盘前都会依次执行 `writable_config()`、`checked_value()` 与 `save_config()` 三道保护：
 
 1. **写入开关检查**：未传入 `--allow-write` 时，写入工具不会在 `tools/list` 中注册；即使客户端强行通过 `tools/call` 调用，也会因找不到工具或 `ALLOW_WRITE == False` 被拦截。
-2. **主程序互斥检测（Fail-Closed）**：因为 MaaPetit 客户端在运行期将配置保留在内存中，退出或保存时会覆盖外部写入，服务器在 Windows 下会执行 `tasklist /FI "IMAGENAME eq MaaPetit.exe" /NH` 检查进程。若检测到 `MaaPetit.exe` 正在运行、在非 Windows 平台运行，或 `tasklist` 子进程超时/报错，一律按「正在运行」处理并拒绝写入。
-3. **已有配置文件检查**：`config/mxu-MaaPetit.json` 必须已存在。若用户尚未打开过客户端，工具会提示先启动一次 MaaPetit 完成首次初始化并关闭后再继续，避免生成残缺的顶层配置结构。
+2. **主程序互斥检测（Fail-Closed）**：因为 AurPetit 客户端在运行期将配置保留在内存中，退出或保存时会覆盖外部写入，服务器在 Windows 下会执行 `tasklist /FI "IMAGENAME eq AurPetit.exe" /NH` 检查进程。若检测到 `AurPetit.exe` 正在运行、在非 Windows 平台运行，或 `tasklist` 子进程超时/报错，一律按「正在运行」处理并拒绝写入。
+3. **已有配置文件检查**：`config/mxu-MaaPetit.json` 必须已存在。若用户尚未打开过客户端，工具会提示先启动一次 AurPetit 完成首次初始化并关闭后再继续，避免生成残缺的顶层配置结构。
 4. **选项定义严格校验**：对照 `interface.json` 及其 `import` 分片合并后的选项定义验证类型与取值：
    - `switch`：只接受布尔值 `true` / `false`，转换为 `{"type": "switch", "value": <bool>}`。
    - `select`：只接受 `cases` 中声明的 `name` 字符串，转换为 `{"type": "select", "caseName": "<name>"}`。
@@ -74,7 +74,7 @@
 - **请求参数**：`{}`（无参数）
 - **返回字段**：
   - `version`（`string`）：`interface.json` 中的项目版本号。
-  - `app_running`（`bool`）：`MaaPetit.exe` 是否正在运行。
+  - `app_running`（`bool`）：`AurPetit.exe` 是否正在运行。
   - `config_exists`（`bool`）：`config/mxu-MaaPetit.json` 是否已生成。
   - `write_enabled`（`bool`）：本次 MCP 进程是否带 `--allow-write` 启动。
   - `can_write`（`bool`）：当且仅当 `write_enabled && !app_running && config_exists` 时为 `true`。

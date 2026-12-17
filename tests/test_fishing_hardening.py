@@ -1233,14 +1233,9 @@ class TestManualStopSummary(unittest.TestCase):
         self.assertLessEqual(dismiss_calls, 2)
         self.assertEqual(self.summaries, ["海岸巡逻自动钓鱼已停止：共抛竿 2 次，完成收竿 2 次；渔获统计：沙丁鱼 ×2。"])
 
-    def test_pivot_sign_flip_counter_and_pre_aim_anchor_prevent_false_escape(self) -> None:
-        # 1. Rapid alternating pivot flips within 4s window trigger V-cove escape count >= 3.
-        hist = [(10.0, 1), (10.5, -1), (11.0, 1), (11.4, -1)]
-        self.assertEqual(cf_mod._count_pivot_sign_flips(hist, 12.0, window_s=4.0), 3)
-        self.assertEqual(cf_mod._count_pivot_sign_flips(hist, 16.5, window_s=4.0), 0)
-
-        # 2. During wait-for-bite, fish remaining near standing-frame `pre_aim_xy` (180, 350) while
-        #    panned `drop_xy` is (428, 348) must NOT trigger false early `escaped` retraction!
+    def test_pre_aim_anchor_prevents_false_escape(self) -> None:
+        # During wait-for-bite, fish remaining near standing-frame `pre_aim_xy` (180, 350) while
+        # panned `drop_xy` is (428, 348) must NOT trigger false early `escaped` retraction!
         t_val = {"now": 0.0}
         standing_fish = FishShadow(195.0, 345.0, 3200, 78.0, (150, 315, 90, 60), 450.0, False, "ai_fish")
         action = cf_mod.CoastalFishingAction()

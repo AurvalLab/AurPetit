@@ -1686,7 +1686,7 @@ export default {
     skillTitle: 'Skill: Copy to ~/.claude/skills or ~/.codex/skills',
     promptTitle: 'Then try asking',
     promptSample:
-      'Use maapetit to help me set up AurPetit for Petit Planet dailies and enable Resident Auto-Dialogue.',
+      'Use aurpetit to help me set up AurPetit for Petit Planet dailies and enable Resident Auto-Dialogue.',
     copy: 'Copy',
     copied: 'Copied',
     copyAria: 'Copy {{title}}',

@@ -1,5 +1,72 @@
 {
   "option": {
+    "PondPatrol_Mode": {
+      "type": "select",
+      "label": "$option.PondPatrol_Mode.label",
+      "description": "$option.PondPatrol_Mode.description",
+      "default_case": "patrol_walk",
+      "cases": [
+        {
+          "name": "patrol_walk",
+          "label": "$option.PondPatrol_Mode.case.walk",
+          "pipeline_override": {
+            "MaaPetit_PondPatrol": {
+              "custom_action_param": { "patrol_mode": "patrol_walk" }
+            }
+          }
+        },
+        {
+          "name": "patrol_fish",
+          "label": "$option.PondPatrol_Mode.case.fish",
+          "pipeline_override": {
+            "MaaPetit_PondPatrol": {
+              "custom_action_param": { "patrol_mode": "patrol_fish" }
+            }
+          }
+        }
+      ]
+    },
+    "PondRing_Mode": {
+      "type": "select",
+      "label": "$option.PondRing_Mode.label",
+      "description": "$option.PondRing_Mode.description",
+      "default_case": "record",
+      "cases": [
+        {
+          "name": "record",
+          "label": "$option.PondRing_Mode.case.record",
+          "pipeline_override": {
+            "MaaPetit_PondRingFishing": {
+              "custom_action_param": {
+                "pond_mode": "record"
+              }
+            }
+          }
+        },
+        {
+          "name": "walk",
+          "label": "$option.PondRing_Mode.case.walk",
+          "pipeline_override": {
+            "MaaPetit_PondRingFishing": {
+              "custom_action_param": {
+                "pond_mode": "walk"
+              }
+            }
+          }
+        },
+        {
+          "name": "fish",
+          "label": "$option.PondRing_Mode.case.fish",
+          "pipeline_override": {
+            "MaaPetit_PondRingFishing": {
+              "custom_action_param": {
+                "pond_mode": "fish"
+              }
+            }
+          }
+        }
+      ]
+    },
     "Fishing_MaxCasts": {
       "type": "select",
       "label": "$option.Fishing_MaxCasts.label",
@@ -434,6 +501,36 @@
           }
         }
       }
+    },
+    "CoastalFishing_ShoreApproach": {
+      "type": "switch",
+      "label": "$option.CoastalFishing_ShoreApproach.label",
+      "description": "$option.CoastalFishing_ShoreApproach.description",
+      "default_case": "No",
+      "cases": [
+        {
+          "name": "Yes",
+          "label": "$option.common.on",
+          "pipeline_override": {
+            "MaaPetit_CoastalFishing": {
+              "custom_action_param": {
+                "shore_approach": true
+              }
+            }
+          }
+        },
+        {
+          "name": "No",
+          "label": "$option.common.off",
+          "pipeline_override": {
+            "MaaPetit_CoastalFishing": {
+              "custom_action_param": {
+                "shore_approach": false
+              }
+            }
+          }
+        }
+      ]
     },
     "CoastalFishing_AutoEat": {
       "type": "switch",
@@ -887,6 +984,32 @@
   },
   "task": [
     {
+      "name": "fishing_pond_patrol",
+      "label": "$task.fishing_pond_patrol.label",
+      "description": "$task.fishing_pond_patrol.description",
+      "group": ["periodic"],
+      "default_check": false,
+      "entry": "MaaPetit_PondPatrol",
+      "controller": ["petit_windows"],
+      "option": ["PondPatrol_Mode"]
+    },
+    {
+      "name": "fishing_pond_ring",
+      "label": "$task.fishing_pond_ring.label",
+      "description": "$task.fishing_pond_ring.description",
+      "group": [
+        "periodic"
+      ],
+      "default_check": false,
+      "entry": "MaaPetit_PondRingFishing",
+      "controller": [
+        "petit_windows"
+      ],
+      "option": [
+        "PondRing_Mode"
+      ]
+    },
+    {
       "name": "fishing_spot",
       "label": "$task.fishing_spot.label",
       "description": "$task.fishing_spot.description",
@@ -925,6 +1048,7 @@
         "CoastalFishing_MaxCatches",
         "CoastalFishing_CustomStop",
         "CoastalFishing_TargetQuality",
+        "CoastalFishing_ShoreApproach",
         "CoastalFishing_AutoEat",
         "CoastalFishing_RecordHarvest",
         "CoastalFishing_AutoClaimFootprints"

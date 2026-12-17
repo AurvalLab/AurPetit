@@ -16,9 +16,9 @@ afterEach(() => vi.unstubAllGlobals());
 describe('runtime package selection', () => {
   it.each([0, 100])('prefers the runtime archive even when setup comes first and size=%s', async size => {
     const asset = (name: string, bytes = size) => ({ name, size: bytes, browser_download_url: 'https://example.invalid/' + name });
-    const assets = [asset('MaaPetit-v0.2.2-win-x86_64-setup.exe', size * 2), asset('MaaPetit-v0.2.2-source.zip'),
-      asset('MaaPetit-v0.2.2-from-v0.2.1.patch.zip'), asset('MaaPetit-v0.2.2-win-x86_64.zip')];
-    expect((await matchGitHubAsset(assets))?.name).toBe('MaaPetit-v0.2.2-win-x86_64.zip');
+    const assets = [asset('AurPetit-v0.2.2-win-x86_64-setup.exe', size * 2), asset('AurPetit-v0.2.2-source.zip'),
+      asset('AurPetit-v0.2.2-from-v0.2.1.patch.zip'), asset('AurPetit-v0.2.2-win-x86_64.zip')];
+    expect((await matchGitHubAsset(assets))?.name).toBe('AurPetit-v0.2.2-win-x86_64.zip');
     expect((await matchGitHubAsset([assets[0]]))?.name).toContain('-setup.exe');
   });
 });

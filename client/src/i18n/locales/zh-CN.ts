@@ -1644,7 +1644,7 @@ export default {
     skillTitle: 'Skill：复制到 ~/.claude/skills 或 ~/.codex/skills',
     promptTitle: '然后可以这样说',
     promptSample:
-      '请用 maapetit 帮我完成 AurPetit 的首次配置，我想每天跑完《星布谷地》日常并开启常驻自动对话。',
+      '请用 aurpetit 帮我完成 AurPetit 的首次配置，我想每天跑完《星布谷地》日常并开启常驻自动对话。',
     copy: '复制',
     copied: '已复制',
     copyAria: '复制{{title}}',

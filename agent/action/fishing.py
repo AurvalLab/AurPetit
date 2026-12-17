@@ -194,6 +194,25 @@ class FishingAction(CustomAction):
         adapter = runtime._foreground_input()
 
         params = parse_custom_param(argv.custom_action_param)
+        ring = None
+        node_name = getattr(argv, "node_name", "")
+        if node_name == "MaaPetit_PondRingFishing" or "pond_mode" in params:
+            from pond_ring import PondRing
+            mode = params.get("pond_mode")
+            try:
+                adapter.check()
+                ring = PondRing(runtime, adapter, vision)
+                if mode != "fish":
+                    return ring.begin(mode)
+                if not coastal_vision.reticle_ready or not vision.bite_ready:
+                    runtime.log("环池缺少瞄准或咬钩识别资源，停止。")
+                    return False
+                ring.begin(mode)
+            finally:
+                adapter.release()
+            # One tracker for the entire taught circuit, including the last walk home.
+            params = {**params, "max_casts": len(ring.marks)+1, "auto_aim": True,
+                      "custom_stop": False, "auto_claim_footprints": False}
         stop_policy = parse_fishing_stop_policy(params, mode="spot")
         if stop_policy.is_invalid_custom:
             runtime.log("已启用自定义停止条件，但未设置有效的钓获条数或最长执行时长，定点自动钓鱼安全停止。")
@@ -228,9 +247,12 @@ class FishingAction(CustomAction):
             if (auto_claim_footprints and footprints_vision is not None and footprints_vision.ready)
             else ""
         )
-        runtime.log(
-            f"开始定点自动钓鱼（{stop_policy.startup_target_note()}，抛竿蓄力 {cast_hold:.2f}s{aim_note}，咬钩图标 + 红线防断线{eat_note}{fp_note}）……"
-        )
+        if ring:
+            runtime.log("开始环池走钓一圈，每站最多一竿，无目标跳过。")
+        else:
+            runtime.log(
+                f"开始定点自动钓鱼（{stop_policy.startup_target_note()}，抛竿蓄力 {cast_hold:.2f}s{aim_note}，咬钩图标 + 红线防断线{eat_note}{fp_note}）……"
+            )
         casts = 0
         catches = 0
         gold_catches = 0
@@ -267,7 +289,7 @@ class FishingAction(CustomAction):
             harvest_summary = format_harvest_summary(harvest_counts, catches, fish_rarity=stats_tracker.fish_rarity)
             harvest_note = f"；渔获统计：{harvest_summary}" if harvest_summary else ""
             return (
-                f"定点自动钓鱼{ending}{reason_tag}：共抛竿 {casts} 次，完成收竿 {catches} 次"
+                f"{'环池走钓' if ring else '定点自动钓鱼'}{ending}{reason_tag}：共抛竿 {casts} 次，完成收竿 {catches} 次"
                 f"{eat_note_end}{fp_note_end}{harvest_note}。"
             )
 
@@ -386,6 +408,10 @@ class FishingAction(CustomAction):
                                 runtime.log("连续 2 次按 Z 后饥饿值仍为 0（可能餐食已耗尽或处于冷却），自动钓鱼安全停止。")
                                 break
 
+                if ring:
+                    pre_frame = ring.next_station()
+                    if pre_frame is None:
+                        break
                 if not startup_sampled:
                     startup_sampled = True
                     sampler.submit(
@@ -472,6 +498,9 @@ class FishingAction(CustomAction):
 
                         def _detect_stationary_fish(frame):
                             nonlocal used_coastal_detector, used_bazaar_detector
+                            if ring:
+                                used_coastal_detector = True
+                                return ring.detect(frame, detect_fish_shadows, adaptive_tracker)
                             bazaar_water = segment_bazaar_canal(frame)
                             if is_bazaar_canal_water(frame, water_mask=bazaar_water):
                                 used_bazaar_detector = True
@@ -479,12 +508,20 @@ class FishingAction(CustomAction):
                             used_coastal_detector = True
                             return detect_fish_shadows(frame, tracker=adaptive_tracker)
 
+                        aim_options = {}
+                        if ring:
+                            target = ring.find_target(pre_frame, _detect_stationary_fish)
+                            if target is None:
+                                runtime.log(f"环池钓点 {ring.station} 未见稳定鱼影，跳过。")
+                                continue
+                            aim_options["initial_target"] = target
                         aim_res = aim_and_cast_reticle(
                             runtime,
                             adapter,
                             coastal_vision,
                             vision,
-                            mode="stationary",
+                            mode="strict" if ring else "stationary",
+                            **aim_options,
                             fallback_hold_s=cast_hold,
                             target_quality=target_quality,
                             fish_detector=_detect_stationary_fish,
@@ -497,6 +534,9 @@ class FishingAction(CustomAction):
                             stop_reason = stop_ctrl.duration_reason_label()
                             runtime.log(f"已满足自定义停止条件（{stop_reason}），已取消本次抛竿并安全收尾。")
                             break
+                        if ring and aim_res.status == "cancelled":
+                            runtime.log(f"环池钓点 {ring.station} 未锁定，取消本竿。")
+                            continue
                         if used_coastal_detector and aim_res.status != "stamina":
                             adapt_note = adaptive_tracker.record_aim_outcome(
                                 aim_res,
@@ -986,7 +1026,7 @@ class FishingAction(CustomAction):
                 status=(
                     "stopped"
                     if (runtime.stopped or stop_reason == "手动停止")
-                    else ("interrupted" if network_error_reason else "completed")
+                    else ("interrupted" if network_error_reason or (ring and not ring.finished) else "completed")
                 ),
                 stop_reason=network_error_reason or stop_reason or ("手动停止" if runtime.stopped else ""),
                 casts=casts,
@@ -1022,7 +1062,7 @@ class FishingAction(CustomAction):
             if runtime.stopped and casts > 0:
                 runtime.log(_summary("已停止"), after_stop=True)
 
-        if network_error_reason:
+        if network_error_reason or (ring and not ring.finished):
             return False
 
         runtime.log(_summary("结束"))

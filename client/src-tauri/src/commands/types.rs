@@ -436,6 +436,8 @@ pub struct VersionCheckResult {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ChangesJson {
     #[serde(default)]
+    pub aurpetit_patch: Option<u32>,
+    #[serde(default)]
     pub maapetit_patch: Option<u32>,
     #[serde(default)]
     pub added: Vec<String>,

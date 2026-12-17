@@ -1637,7 +1637,7 @@ export default {
     codexTitle: 'Codex（~/.codex/config.toml）',
     skillTitle: 'Skill：複製到 ~/.claude/skills 或 ~/.codex/skills',
     promptTitle: '然後可以這樣說',
-    promptSample: '請用 maapetit 幫我完成 AurPetit 的首次設定，我想每天跑完《星布谷地》日常並開啟常駐自動對話。',
+    promptSample: '請用 aurpetit 幫我完成 AurPetit 的首次設定，我想每天跑完《星布谷地》日常並開啟常駐自動對話。',
     copy: '複製',
     copied: '已複製',
     copyAria: '複製{{title}}',

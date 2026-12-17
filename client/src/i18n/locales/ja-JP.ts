@@ -1674,7 +1674,7 @@ export default {
     codexTitle: 'Codex（~/.codex/config.toml）',
     skillTitle: 'Skill：~/.claude/skills または ~/.codex/skills にコピー',
     promptTitle: '設定時のプロンプト例',
-    promptSample: 'maapetit を使って AurPetit の初期設定をお願い。プチプラネットの日課を毎日回して、常駐の自動会話も有効にしたい。',
+    promptSample: 'aurpetit を使って AurPetit の初期設定をお願い。プチプラネットの日課を毎日回して、常駐の自動会話も有効にしたい。',
     copy: 'コピー',
     copied: 'コピー済み',
     copyAria: '{{title}} をコピー',

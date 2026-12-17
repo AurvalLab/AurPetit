@@ -126,10 +126,10 @@ export async function checkForSilentUpdate(force = false): Promise<void> {
       resourceId: project.mirrorchyan_rid || '',
       currentVersion: project.version,
       channel: state.mirrorChyanSettings.channel,
-      userAgent: 'MaaPetit',
+      userAgent: 'AurPetit',
       githubUrl: project.github,
       proxyUrl: state.proxySettings?.url,
-      projectName: project.name,
+      projectName: project.label || project.name,
     });
     const current = useAppStore.getState();
     if (

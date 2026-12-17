@@ -28,9 +28,7 @@ Go to [Releases](https://github.com/AurvalLab/AurPetit/releases) and download th
 
 > **Note:** Do **not** extract an incremental `.patch.zip` archive as a fresh install; always download the full package for first-time setup. AurPetit is 100% free and open-source (`AGPL-3.0-only`) and is never sold via marketplaces or paid activation keys. To switch the desktop UI to English, open **Settings (top-right gear icon) -> Appearance -> Language -> English** (recognition templates currently target the Simplified Chinese in-game UI).
 
-[Already have a MirrorChyan CDK? Fast download via MirrorChyan ->](https://mirrorchyan.com/zh/projects?rid=MaaPetit&source=maapetit_readme)
-
-See [Quick Start & Install](docs/en-us/manual/quick-start.md) and [Connection, Display & HDR](docs/en-us/manual/connection.md) to pick your display profile (`16:9 Windowed` or `16:10 Fullscreen`), configure Windows HDR capture compatibility, and verify keybinds. Incremental updates are supported via MirrorChyan and GitHub (including custom mirrors).
+See [Quick Start & Install](docs/en-us/manual/quick-start.md) and [Connection, Display & HDR](docs/en-us/manual/connection.md) to pick your display profile (`16:9 Windowed` or `16:10 Fullscreen`), configure Windows HDR capture compatibility, and verify keybinds. Incremental updates are supported via GitHub (including custom mirrors).
 
 ## Features at a Glance
 
@@ -113,7 +111,6 @@ If AurPetit saves you time, please consider giving it a [⭐ Star](https://githu
 - [MaaPetit](https://github.com/architect9331/MaaPetit): Upstream project (`AGPL-3.0-only`).
 - [MaaFramework](https://github.com/MaaXYZ/MaaFramework): Automation framework.
 - [MXU](https://github.com/MistEO/MXU): Desktop client foundation.
-- [MirrorChyan](https://mirrorchyan.com/zh/projects?rid=MaaPetit&source=maapetit_readme): High-speed download and update distribution.
 - [XXB](https://github.com/mywen35-beep/XXB): Reference inspiration for fishing bite-icon and red-line tension detection.
 - [MaaCommonAssets](https://github.com/MaaXYZ/MaaCommonAssets) / [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR): OCR models.
 

@@ -1585,13 +1585,6 @@ def plan_coastal_contour_2d(
 
     def _extract_shore_chains(d_thr: float) -> list[tuple[np.ndarray, bool]]:
         safe = (dist >= d_thr).astype(np.uint8) * 255
-        # 形态学开运算平滑狭窄小 V 型凹岸尖刺，避免等高线钻入无法通行的尖角死胡同。
-        if int(np.count_nonzero(safe)) >= 400:
-            opened = cv2.morphologyEx(
-                safe, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7))
-            )
-            if int(np.count_nonzero(opened)) >= 200:
-                safe = opened
         cnts, _ = cv2.findContours(safe, cv2.RETR_LIST, cv2.CHAIN_APPROX_NONE)
         chains: list[tuple[np.ndarray, bool]] = []
         margin = 3
@@ -1703,30 +1696,6 @@ def plan_coastal_contour_2d(
         return end_x / scale, end_y / scale, acc / scale
 
     tx_full, ty_full, arc_ahead_px = _march_arc(eff_look_px)
-    # Nav2 Regulated Pure Pursuit 弦安全检查：若角色到前瞻点的直线弦穿过小 V 型凹岸海面，
-    # 逐级缩短前瞻弧长，避免“直切水湾”造成顶水/反复左右抽搐。
-    def _chord_min_dist_s(x1_full: float, y1_full: float) -> float:
-        x1_s = x1_full * scale
-        y1_s = y1_full * scale
-        min_v = float(dist[p_iy, p_ix])
-        for k in range(1, 9):
-            t = k / 8.0
-            cx_i = int(np.clip(round(px_s + (x1_s - px_s) * t), 0, sw - 1))
-            cy_i = int(np.clip(round(py_s + (y1_s - py_s) * t), 0, sh - 1))
-            dv = float(dist[cy_i, cx_i])
-            if dv < min_v:
-                min_v = dv
-        return min_v
-
-    chord_floor_s = max(3.5, min(float(dist[p_iy, p_ix]) * 0.80, d_target * 0.62))
-    if _chord_min_dist_s(tx_full, ty_full) < chord_floor_s:
-        for frac in (0.70, 0.48, 0.30):
-            cand_look = max(45.0, eff_look_px * frac)
-            cx_f, cy_f, c_arc = _march_arc(cand_look)
-            tx_full, ty_full, arc_ahead_px = cx_f, cy_f, c_arc
-            if _chord_min_dist_s(tx_full, ty_full) >= chord_floor_s:
-                break
-
     px_far, py_far, _ = _march_arc(max(eff_look_px, float(preview_px)))
     nx_full = float(pts[i0, 0]) / scale
     ny_full = float(pts[i0, 1]) / scale

@@ -14,19 +14,19 @@ AurPetit does not bundle an LLM, call external AI APIs, or upload your local con
 Read-only mode:
 
 ```powershell
-claude mcp add maapetit -- "D:\Apps\AurPetit\python\python.exe" "D:\Apps\AurPetit\ai\mcp_server.py"
+claude mcp add aurpetit -- "D:\Apps\AurPetit\python\python.exe" "D:\Apps\AurPetit\ai\mcp_server.py"
 ```
 
 Write-enabled mode:
 
 ```powershell
-claude mcp add maapetit -- "D:\Apps\AurPetit\python\python.exe" "D:\Apps\AurPetit\ai\mcp_server.py" "--allow-write"
+claude mcp add aurpetit -- "D:\Apps\AurPetit\python\python.exe" "D:\Apps\AurPetit\ai\mcp_server.py" "--allow-write"
 ```
 
 ### Codex (`~/.codex/config.toml`)
 
 ```toml
-[mcp_servers.maapetit]
+[mcp_servers.aurpetit]
 command = "D:\\Apps\\AurPetit\\python\\python.exe"
 args = ["D:\\Apps\\AurPetit\\ai\\mcp_server.py", "--allow-write"]
 ```
@@ -35,10 +35,10 @@ Remove `"--allow-write"` from `args` if you want read-only access.
 
 ### Optional Setup Skill
 
-If your extracted package includes `ai\skills\maapetit-setup`, copy that folder into `~/.claude/skills` or `~/.codex/skills` to give your agent a step-by-step first-time setup checklist, then prompt:
+If your extracted package includes `ai\skills\aurpetit-setup`, copy that folder into `~/.claude/skills` or `~/.codex/skills` to give your agent a step-by-step first-time setup checklist, then prompt:
 
 ```text
-Use maapetit to help me set up AurPetit for Petit Planet dailies and enable Resident Auto-Dialogue.
+Use aurpetit to help me set up AurPetit for Petit Planet dailies and enable Resident Auto-Dialogue.
 ```
 
 ## Permission Modes & Safety Guards
@@ -54,7 +54,7 @@ Neither mode can start or stop tasks, send mouse/keyboard input to *Petit Planet
 
 When `--allow-write` is enabled, three local safeguards protect `config/mxu-MaaPetit.json`:
 
-- **Closed-App Requirement**: Writes are rejected whenever `AurPetit.exe` (or `MaaPetit.exe`) is running, because the desktop client holds configuration state in memory and would overwrite external edits on save. Close AurPetit before asking your AI tool to apply changes.
+- **Closed-App Requirement**: Writes are rejected whenever `AurPetit.exe` is running, because the desktop client holds configuration state in memory and would overwrite external edits on save. Close AurPetit before asking your AI tool to apply changes.
 - **Automatic Rolling Backups**: Every write copies the existing config to `config/ai-backups/mxu-MaaPetit-YYYYMMDD-HHMMSS-*.json` (retaining the latest **20** backups) and replaces `config/mxu-MaaPetit.json` atomically. To roll back, close AurPetit and copy a backup file back over `config/mxu-MaaPetit.json`.
 - **Schema Validation**: Every task name, option key, case identifier, and input pattern is validated against `interface.json` before touching disk.
 
@@ -62,7 +62,7 @@ When `--allow-write` is enabled, three local safeguards protect `config/mxu-MaaP
 
 | Tool | Mode | Purpose |
 | --- | --- | --- |
-| `get_setup_status` | Read-only | Call first; returns app version, whether `MaaPetit.exe` is running, write availability, existing tabs/tasks, and pre-flight user checks |
+| `get_setup_status` | Read-only | Call first; returns app version, whether `AurPetit.exe` is running, write availability, existing tabs/tasks, and pre-flight user checks |
 | `list_tasks` | Read-only | Lists all user-facing tasks (excluding hidden developer tasks) with descriptions, groups, default states, and option keys |
 | `get_task_options` | Read-only | Returns option types, allowed cases, and defaults for a task, plus current saved values when `page` is supplied |
 | `read_manual` | Read-only | Lists manual pages and headings when called without `section`, or returns a specific manual page or H2 section by slug or heading prefix |

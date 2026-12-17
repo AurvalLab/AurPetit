@@ -37,6 +37,30 @@ class _FakeNet:
 
 
 class TestCoastalAIHelpers(unittest.TestCase):
+    def test_shore_approach_geometry(self):
+        ocean = np.zeros((720, 1280), np.uint8)
+        ocean[:, :600] = 255
+        fish = SimpleNamespace(cx=300, cy=300)
+        self.assertEqual(cf_mod._fish_shore_target(ocean, fish), (300, 618, 300))
+        pier = np.zeros_like(ocean)
+        pier[:, 590:640] = 255
+        self.assertEqual(cf_mod._fish_shore_target(ocean, fish, pier_mask=pier), (340, 658, 300))
+        self.assertIsNone(cf_mod._fish_shore_target(np.ones_like(ocean), fish))
+        self.assertIsNone(cf_mod._fish_shore_target(np.zeros_like(ocean), fish))
+        self.assertIsNone(cf_mod._fish_shore_target(ocean, fish, pier_mask=np.ones_like(ocean)))
+
+    def test_shore_approach_preserves_legacy_and_bend_limits(self):
+        fish = SimpleNamespace(dist_to_player=450, cy=250)
+        self.assertTrue(cf_mod._fish_in_reach(fish, False))
+        self.assertFalse(cf_mod._fish_in_reach(fish, True))
+        fish.cy = 500
+        self.assertTrue(cf_mod._fish_in_reach(fish, True))
+        fish.cy, fish.dist_to_player = 150, 400
+        self.assertTrue(cf_mod._fish_in_reach(fish, True))
+        self.assertEqual(cf_mod._shore_bearing(60, 200), 60)
+        self.assertEqual(cf_mod._shore_bearing(0, 1000), 10)
+        self.assertEqual(cf_mod._shore_bearing(0, 200), -10)
+
     def test_fish_detection_keeps_water_between_actual_quest_glyphs(self) -> None:
         if not hasattr(cv_mod.cv2, "rectangle"):
             self.skipTest("requires real OpenCV runtime")
@@ -2976,34 +3000,6 @@ class TestCoastalAIHelpers(unittest.TestCase):
             "left", pp.PierPose(x=40.0, y=-145.0, yaw_deg=-175.0, inliers=24, keyframe="p2_l08")
         )
         self.assertEqual(wps_past_l, [(210.0, -280.0)])
-
-    def test_plan_coastal_contour_2d_avoids_chord_cutting_across_v_cove(self) -> None:
-        """Small V-shaped ocean cove protruding inland must shorten lookahead instead of cutting across water."""
-        h, w = 720, 1280
-        ocean = np.zeros((h, w), dtype=np.uint8)
-        # Ocean on left side (x < 520), plus a sharp V-shaped water cove cutting inland right in front
-        # of the player at (640, 420) between y=210..390, reaching x=730 at y=300.
-        ocean[:, :520] = 255
-        poly = np.array([[515, 200], [740, 300], [515, 400]], dtype=np.int32)
-        cv_mod.cv2.fillPoly(ocean, [poly], 255)
-
-        plan = cv_mod.plan_coastal_contour_2d(
-            ocean,
-            "left",
-            desired_offset_px=55.0,
-            lookahead_px=190.0,
-            player_xy=(640.0, 420.0),
-        )
-        self.assertIsNotNone(plan)
-        assert plan is not None
-        # Target must steer inland (right of player, positive bearing) around the V-cove tip rather
-        # than cutting straight across the cove water toward the upper shore.
-        tx, ty = plan.target_xy
-        self.assertGreater(plan.bearing_deg, 10.0)
-        # Check the midpoint of player->target chord stays on dry land (not in ocean).
-        mx = int(round((640.0 + tx) * 0.5))
-        my = int(round((420.0 + ty) * 0.5))
-        self.assertEqual(int(ocean[my, mx]), 0)
 
 
 if __name__ == "__main__":

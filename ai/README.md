@@ -2,10 +2,10 @@
 
 完整配置指南见[AI 助手与 MCP 接入](../docs/zh-cn/manual/ai-assistant.md)，JSON-RPC 2.0 报文与字段定义见[MCP 工具协议](../docs/zh-cn/protocol/mcp-protocol.md)。
 
-MaaPetit 不内置模型。使用 Codex、Claude Code 等工具的用户，可以用自己的 AI 帮忙完成配置。接入命令在软件的「设置 → AI 助手」里，已经填好本机路径。
+AurPetit 不内置模型。使用 Codex、Claude Code 等工具的用户，可以用自己的 AI 帮忙完成配置。接入命令在软件的「设置 → AI 助手」里，已经填好本机路径。
 
 - `mcp_server.py`：MCP 服务器，通过 stdio 通信，用运行包自带的 Python 启动，不需要联网。
-- `skills/maapetit-setup/`：首次配置的流程说明，复制到 AI 工具的 skills 目录即可使用。
+- `skills/aurpetit-setup/`：首次配置的流程说明，复制到 AI 工具的 skills 目录即可使用。
 
 ## 权限
 
@@ -18,7 +18,7 @@ MaaPetit 不内置模型。使用 Codex、Claude Code 等工具的用户，可�
 
 写入时：
 
-- MaaPetit 运行时会拒绝写入，因为软件保存时会覆盖修改。
+- AurPetit 运行时会拒绝写入，因为软件保存时会覆盖修改。
 - 每次写入前都备份到 `config/ai-backups/`，保留最近 20 份。要恢复时，关闭软件后把备份复制回 `config/mxu-MaaPetit.json`。
 - 选项值会先按任务定义校验，不合法时返回原因，不会写入。
 

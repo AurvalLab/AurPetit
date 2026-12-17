@@ -1,4 +1,4 @@
-//! Verified file-level MaaPetit patches with mirrored backups and rollback.
+//! Verified file-level AurPetit patches with mirrored backups and rollback.
 
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
@@ -8,7 +8,8 @@ use std::path::{Path, PathBuf};
 
 #[derive(Deserialize)]
 struct Patch {
-    maapetit_patch: u32,
+    #[serde(alias = "maapetit_patch")]
+    aurpetit_patch: u32,
     from_version: String,
     to_version: String,
     added: Vec<String>,
@@ -86,7 +87,9 @@ fn verify_snapshot(files: &BTreeMap<String, String>) -> Result<(), String> {
             return Err(format!("更新包文件清单无效：{name}"));
         }
     }
-    if !files.contains_key("interface.json") || !files.contains_key("MaaPetit.exe") {
+    if !files.contains_key("interface.json")
+        || (!files.contains_key("AurPetit.exe") && !files.contains_key("MaaPetit.exe"))
+    {
         return Err("更新包缺少程序文件清单".into());
     }
     Ok(())
@@ -143,7 +146,7 @@ fn remove_empty_tree(path: &Path) -> Result<(), String> {
 fn apply(extract: &Path, target: &Path, new_version: &str) -> Result<(), String> {
     let text = std::fs::read_to_string(extract.join("changes.json")).map_err(|e| e.to_string())?;
     let patch: Patch = serde_json::from_str(&text).map_err(|e| e.to_string())?;
-    if patch.maapetit_patch != 1 || patch.to_version != new_version.trim_start_matches('v') {
+    if patch.aurpetit_patch != 1 || patch.to_version != new_version.trim_start_matches('v') {
         return Err("增量包格式或目标版本不匹配".into());
     }
     verify_snapshot(&patch.base_files)?;

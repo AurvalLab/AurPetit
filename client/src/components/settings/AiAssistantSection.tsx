@@ -37,7 +37,7 @@ export function AiAssistantSection() {
   const server = `${root}\\ai\\mcp_server.py`;
   const flag = allowWrite ? ' --allow-write' : '';
   const toml = (value: string) => value.replace(/\\/g, '\\\\');
-  const codex = [`[mcp_servers.maapetit]`, `command = "${toml(python)}"`,
+  const codex = [`[mcp_servers.aurpetit]`, `command = "${toml(python)}"`,
     `args = ["${toml(server)}"${allowWrite ? ', "--allow-write"' : ''}]`].join('\n');
 
   return <section id="section-ai-assistant" className="space-y-4 scroll-mt-4">
@@ -55,9 +55,9 @@ export function AiAssistantSection() {
         </div>
         <SwitchButton value={allowWrite} onChange={setAllowWrite} />
       </div>
-      <CopyBlock title="Claude Code" text={`claude mcp add maapetit -- "${python}" "${server}"${flag}`} />
+      <CopyBlock title="Claude Code" text={`claude mcp add aurpetit -- "${python}" "${server}"${flag}`} />
       <CopyBlock title={t('aiAssistantSection.codexTitle')} text={codex} />
-      <CopyBlock title={t('aiAssistantSection.skillTitle')} text={`${root}\\ai\\skills\\maapetit-setup`} />
+      <CopyBlock title={t('aiAssistantSection.skillTitle')} text={`${root}\\ai\\skills\\aurpetit-setup`} />
       <CopyBlock title={t('aiAssistantSection.promptTitle')} text={t('aiAssistantSection.promptSample')} />
     </div>
   </section>;

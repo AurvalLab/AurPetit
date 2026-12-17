@@ -533,7 +533,7 @@ const QQ_API_BASE_URL: &str = "https://api.sgroup.qq.com";
 const QQ_TOKEN_URL: &str = "https://bots.qq.com/app/getAppAccessToken";
 const QQ_BIND_TTL: Duration = Duration::from_secs(5 * 60);
 const QQ_TEXT_CHUNK_LIMIT: usize = 3800;
-const QQ_USER_AGENT: &str = "MaaPetit QQ Official Bot";
+const QQ_USER_AGENT: &str = "AurPetit QQ Official Bot";
 
 struct QqBindSession {
     task_id: String,
