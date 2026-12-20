@@ -20,9 +20,9 @@ An automation & offline planning companion for *Petit Planet* (《星布谷地�
 <br/>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/aurpetit/assets/m5/home-dark.png" />
-  <source media="(prefers-color-scheme: light)" srcset="docs/aurpetit/assets/m2/home-light.png" />
-  <img src="docs/aurpetit/assets/m2/home-light.png" alt="AurPetit 2:1 Isometric Main Interface" width="960" />
+  <source media="(prefers-color-scheme: dark)" srcset="docs/aurpetit/assets/v030/home-dark.png" />
+  <source media="(prefers-color-scheme: light)" srcset="docs/aurpetit/assets/v030/home-light.png" />
+  <img src="docs/aurpetit/assets/v030/home-light.png" alt="AurPetit 2:1 Isometric Main Interface" width="960" />
 </picture>
 
 </div>
@@ -76,9 +76,9 @@ An automation & offline planning companion for *Petit Planet* (《星布谷地�
 
 | Light Theme | Dark Theme |
 | :---: | :---: |
-| <img src="docs/aurpetit/assets/m2/home-light.png" alt="Light main interface" width="440" /> | <img src="docs/aurpetit/assets/m5/home-dark.png" alt="Dark main interface" width="440" /> |
+| <img src="docs/aurpetit/assets/v030/home-light.png" alt="Light main interface" width="440" /> | <img src="docs/aurpetit/assets/v030/home-dark.png" alt="Dark main interface" width="440" /> |
 | **Custom Wallpaper Denoising** | **Starlight Accent** |
-| <img src="docs/aurpetit/assets/m5/home-wallpaper.png" alt="Custom wallpaper" width="440" /> | <img src="docs/aurpetit/assets/m5/home-accent-starlight.png" alt="Starlight accent" width="440" /> |
+| <img src="docs/aurpetit/assets/v030/home-wallpaper.png" alt="Custom wallpaper" width="440" /> | <img src="docs/aurpetit/assets/v030/home-accent-starlight.png" alt="Starlight accent" width="440" /> |
 
 </details>
 
@@ -87,9 +87,9 @@ An automation & offline planning companion for *Petit Planet* (《星布谷地�
 
 | Daily Fishing Report | Statistics Overview |
 | :---: | :---: |
-| <img src="docs/aurpetit/assets/m3/stats-daily-light.png" alt="Daily fishing report" width="440" /> | <img src="docs/aurpetit/assets/m3/stats-overview-light.png" alt="Statistics overview" width="440" /> |
+| <img src="docs/aurpetit/assets/v030/stats-daily-light.png" alt="Daily fishing report" width="440" /> | <img src="docs/aurpetit/assets/v030/stats-overview-light.png" alt="Statistics overview" width="440" /> |
 | **Aggregator Market Stalls (Light)** | **Aggregator Market Stalls (Dark)** |
-| <img src="docs/aurpetit/assets/m3/aggregator-light.png" alt="Aggregator light" width="440" /> | <img src="docs/aurpetit/assets/m3/aggregator-dark.png" alt="Aggregator dark" width="440" /> |
+| <img src="docs/aurpetit/assets/v030/aggregator-light.png" alt="Aggregator light" width="440" /> | <img src="docs/aurpetit/assets/v030/aggregator-dark.png" alt="Aggregator dark" width="440" /> |
 
 </details>
 
@@ -98,11 +98,11 @@ An automation & offline planning companion for *Petit Planet* (《星布谷地�
 
 | Crop & Compost Workbench | Flower Hybrid Workbench |
 | :---: | :---: |
-| <img src="docs/aurpetit/assets/m4/workbench-crop-light.png" alt="Crop workbench" width="440" /> | <img src="docs/aurpetit/assets/m4/workbench-flower-light.png" alt="Flower workbench" width="440" /> |
+| <img src="docs/aurpetit/assets/v030/workbench-crop-light.png" alt="Crop workbench" width="440" /> | <img src="docs/aurpetit/assets/v030/workbench-flower-light.png" alt="Flower workbench" width="440" /> |
 | **Cooking Recipe Workbench** | **Creature Handbook** |
-| <img src="docs/aurpetit/assets/m4/workbench-cooking-light.png" alt="Cooking workbench" width="440" /> | <img src="docs/aurpetit/assets/m4/workbench-creature-light.png" alt="Creature handbook" width="440" /> |
+| <img src="docs/aurpetit/assets/v030/workbench-cooking-light.png" alt="Cooking workbench" width="440" /> | <img src="docs/aurpetit/assets/v030/workbench-creature-light.png" alt="Creature handbook" width="440" /> |
 | **Neighbor Handbook Detail** | **Starsea Exploration** |
-| <img src="docs/aurpetit/assets/m4/workbench-neighbor-detail-light.png" alt="Neighbor handbook detail" width="440" /> | <img src="docs/aurpetit/assets/m4/workbench-starsea-light.png" alt="Starsea exploration" width="440" /> |
+| <img src="docs/aurpetit/assets/v030/workbench-neighbor-detail-light.png" alt="Neighbor handbook detail" width="440" /> | <img src="docs/aurpetit/assets/v030/workbench-starsea-light.png" alt="Starsea exploration" width="440" /> |
 
 </details>
 
@@ -111,9 +111,9 @@ An automation & offline planning companion for *Petit Planet* (《星布谷地�
 
 | Settings (Light) | Settings (Dark) |
 | :---: | :---: |
-| <img src="docs/aurpetit/assets/m3/settings-light.png" alt="Settings light" width="440" /> | <img src="docs/aurpetit/assets/m3/settings-dark.png" alt="Settings dark" width="440" /> |
+| <img src="docs/aurpetit/assets/v030/settings-light.png" alt="Settings light" width="440" /> | <img src="docs/aurpetit/assets/v030/settings-dark.png" alt="Settings dark" width="440" /> |
 | **Compact Window (850×525)** | **Sakura Accent** |
-| <img src="docs/aurpetit/assets/m2/home-compact-850x525.png" alt="Compact window" width="440" /> | <img src="docs/aurpetit/assets/m5/home-accent-sakura.png" alt="Sakura accent" width="440" /> |
+| <img src="docs/aurpetit/assets/v030/home-compact.png" alt="Compact window" width="440" /> | <img src="docs/aurpetit/assets/v030/home-accent-sakura.png" alt="Sakura accent" width="440" /> |
 
 </details>
 

@@ -20,9 +20,9 @@
 <br/>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/aurpetit/assets/m5/home-dark.png" />
-  <source media="(prefers-color-scheme: light)" srcset="docs/aurpetit/assets/m2/home-light.png" />
-  <img src="docs/aurpetit/assets/m2/home-light.png" alt="AurPetit 2:1 等距视觉主界面" width="960" />
+  <source media="(prefers-color-scheme: dark)" srcset="docs/aurpetit/assets/v030/home-dark.png" />
+  <source media="(prefers-color-scheme: light)" srcset="docs/aurpetit/assets/v030/home-light.png" />
+  <img src="docs/aurpetit/assets/v030/home-light.png" alt="AurPetit 2:1 等距视觉主界面" width="960" />
 </picture>
 
 </div>
@@ -76,9 +76,9 @@
 
 | 浅色主界面 | 深色主界面 |
 | :---: | :---: |
-| <img src="docs/aurpetit/assets/m2/home-light.png" alt="浅色主界面" width="440" /> | <img src="docs/aurpetit/assets/m5/home-dark.png" alt="深色主界面" width="440" /> |
+| <img src="docs/aurpetit/assets/v030/home-light.png" alt="浅色主界面" width="440" /> | <img src="docs/aurpetit/assets/v030/home-dark.png" alt="深色主界面" width="440" /> |
 | **自定义壁纸透明降噪** | **星光强调色主题** |
-| <img src="docs/aurpetit/assets/m5/home-wallpaper.png" alt="自定义壁纸" width="440" /> | <img src="docs/aurpetit/assets/m5/home-accent-starlight.png" alt="星光强调色" width="440" /> |
+| <img src="docs/aurpetit/assets/v030/home-wallpaper.png" alt="自定义壁纸" width="440" /> | <img src="docs/aurpetit/assets/v030/home-accent-starlight.png" alt="星光强调色" width="440" /> |
 
 </details>
 
@@ -87,9 +87,9 @@
 
 | 渔获日报（浅色） | 统计总览（浅色） |
 | :---: | :---: |
-| <img src="docs/aurpetit/assets/m3/stats-daily-light.png" alt="渔获日报" width="440" /> | <img src="docs/aurpetit/assets/m3/stats-overview-light.png" alt="统计总览" width="440" /> |
+| <img src="docs/aurpetit/assets/v030/stats-daily-light.png" alt="渔获日报" width="440" /> | <img src="docs/aurpetit/assets/v030/stats-overview-light.png" alt="统计总览" width="440" /> |
 | **社区聚合站摊位（浅色）** | **社区聚合站摊位（深色）** |
-| <img src="docs/aurpetit/assets/m3/aggregator-light.png" alt="社区聚合站浅色" width="440" /> | <img src="docs/aurpetit/assets/m3/aggregator-dark.png" alt="社区聚合站深色" width="440" /> |
+| <img src="docs/aurpetit/assets/v030/aggregator-light.png" alt="社区聚合站浅色" width="440" /> | <img src="docs/aurpetit/assets/v030/aggregator-dark.png" alt="社区聚合站深色" width="440" /> |
 
 </details>
 
@@ -98,11 +98,11 @@
 
 | 农作物与堆肥工作台 | 花朵杂交工作台 |
 | :---: | :---: |
-| <img src="docs/aurpetit/assets/m4/workbench-crop-light.png" alt="农作物工作台" width="440" /> | <img src="docs/aurpetit/assets/m4/workbench-flower-light.png" alt="花朵杂交工作台" width="440" /> |
+| <img src="docs/aurpetit/assets/v030/workbench-crop-light.png" alt="农作物工作台" width="440" /> | <img src="docs/aurpetit/assets/v030/workbench-flower-light.png" alt="花朵杂交工作台" width="440" /> |
 | **料理食谱工作台** | **生物手册** |
-| <img src="docs/aurpetit/assets/m4/workbench-cooking-light.png" alt="料理食谱工作台" width="440" /> | <img src="docs/aurpetit/assets/m4/workbench-creature-light.png" alt="生物手册" width="440" /> |
+| <img src="docs/aurpetit/assets/v030/workbench-cooking-light.png" alt="料理食谱工作台" width="440" /> | <img src="docs/aurpetit/assets/v030/workbench-creature-light.png" alt="生物手册" width="440" /> |
 | **友邻手册详情** | **星海探索** |
-| <img src="docs/aurpetit/assets/m4/workbench-neighbor-detail-light.png" alt="友邻手册详情" width="440" /> | <img src="docs/aurpetit/assets/m4/workbench-starsea-light.png" alt="星海探索" width="440" /> |
+| <img src="docs/aurpetit/assets/v030/workbench-neighbor-detail-light.png" alt="友邻手册详情" width="440" /> | <img src="docs/aurpetit/assets/v030/workbench-starsea-light.png" alt="星海探索" width="440" /> |
 
 </details>
 
@@ -111,9 +111,9 @@
 
 | 设置页（浅色） | 设置页（深色） |
 | :---: | :---: |
-| <img src="docs/aurpetit/assets/m3/settings-light.png" alt="设置浅色" width="440" /> | <img src="docs/aurpetit/assets/m3/settings-dark.png" alt="设置深色" width="440" /> |
+| <img src="docs/aurpetit/assets/v030/settings-light.png" alt="设置浅色" width="440" /> | <img src="docs/aurpetit/assets/v030/settings-dark.png" alt="设置深色" width="440" /> |
 | **紧凑窗口（850×525）** | **樱粉强调色** |
-| <img src="docs/aurpetit/assets/m2/home-compact-850x525.png" alt="紧凑窗口" width="440" /> | <img src="docs/aurpetit/assets/m5/home-accent-sakura.png" alt="樱粉强调色" width="440" /> |
+| <img src="docs/aurpetit/assets/v030/home-compact.png" alt="紧凑窗口" width="440" /> | <img src="docs/aurpetit/assets/v030/home-accent-sakura.png" alt="樱粉强调色" width="440" /> |
 
 </details>
 
