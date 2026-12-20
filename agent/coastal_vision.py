@@ -2226,6 +2226,70 @@ def _has_nearby_bullseye_beacon(
     return False
 
 
+def _is_likely_water_reflection_ai(
+    v_channel: np.ndarray,
+    ocean_gate: np.ndarray,
+    dist_from_shore: np.ndarray,
+    d: object,
+    *,
+    h: int,
+    w: int,
+) -> bool:
+    """Reject low/mid-confidence non-gold AI hits that behave like shoreline shadow or surface glint."""
+    is_gold = bool(getattr(d, "is_gold", False))
+    conf = float(getattr(d, "confidence", 1.0))
+    if is_gold or conf >= 0.45:
+        return False
+    bx, by, bw, bh = getattr(d, "box")
+    cx = float(getattr(d, "cx"))
+    cy = float(getattr(d, "cy"))
+    ix = min(w - 1, max(0, int(round(cx))))
+    iy = min(h - 1, max(0, int(round(cy))))
+    shore_d = float(dist_from_shore[iy, ix])
+    if shore_d < 16.0 and conf < 0.38:
+        return True
+
+    # Surrounding 16-point ocean ring baseline.
+    pad_r = max(24, int(max(bw, bh) * 0.55) + 10)
+    thetas = np.linspace(0.0, 2.0 * np.pi, 16, endpoint=False, dtype=np.float32)
+    rxs = np.clip(np.round(cx + pad_r * np.cos(thetas)).astype(int), 0, w - 1)
+    rys = np.clip(np.round(cy + pad_r * np.sin(thetas)).astype(int), 0, h - 1)
+    oc_ring = ocean_gate[rys, rxs] > 0
+    if int(np.count_nonzero(oc_ring)) >= 6:
+        ring_v_med = float(np.median(v_channel[rys[oc_ring], rxs[oc_ring]]))
+        x0 = max(0, int(bx))
+        y0 = max(0, int(by))
+        x1 = min(w, int(bx + max(1, bw)))
+        y1 = min(h, int(by + max(1, bh)))
+        core_v = v_channel[y0:y1, x0:x1]
+        if core_v.size > 0 and conf < 0.42:
+            if float(np.median(core_v)) >= ring_v_med + 18.0:
+                return True
+        if shore_d < 36.0 and conf < 0.40:
+            rx0 = max(0, x0 - 48)
+            ry0 = max(0, y0 - 48)
+            rx1 = min(w, x1 + 48)
+            ry1 = min(h, y1 + 48)
+            roi_oc = ocean_gate[ry0:ry1, rx0:rx1] > 0
+            roi_v = v_channel[ry0:ry1, rx0:rx1]
+            dark = (roi_oc & (roi_v <= ring_v_med - 14.0)).astype(np.uint8)
+            if int(np.count_nonzero(dark)) >= 12:
+                _, labels, _, _ = cv2.connectedComponentsWithStats(dark)
+                lx0 = max(0, x0 - rx0)
+                ly0 = max(0, y0 - ry0)
+                lx1 = min(dark.shape[1], x1 - rx0)
+                ly1 = min(dark.shape[0], y1 - ry0)
+                patch = labels[ly0:ly1, lx0:lx1]
+                nz = patch[patch > 0]
+                if nz.size > 0:
+                    u_lbls, counts = np.unique(nz, return_counts=True)
+                    dom = int(u_lbls[int(np.argmax(counts))])
+                    roi_shore = dist_from_shore[ry0:ry1, rx0:rx1] <= 3.0
+                    if int(np.count_nonzero((labels == dom) & roi_shore)) >= 12:
+                        return True
+    return False
+
+
 @timed_fn("recognition")
 def detect_fish_shadows(
     bgr: Frame,
@@ -2262,8 +2326,8 @@ def detect_fish_shadows(
             ocean_gate = ocean if int(np.count_nonzero(ocean)) >= 8000 else np.zeros((h, w), dtype=np.uint8)
             s_fish = tracker.branch_scale("ai_fish")
             s_gold = tracker.branch_scale("ai_gold")
-            conf_fish = max(0.16, min(0.45, 0.20 * s_fish))
-            conf_gold = max(0.20, min(0.55, 0.26 * s_gold))
+            conf_fish = max(0.24, min(0.48, 0.27 * s_fish))
+            conf_gold = max(0.28, min(0.58, 0.32 * s_gold))
             ai_hits = fish_ai.detect(
                 bgr,
                 conf_fish=conf_fish,
@@ -2273,18 +2337,27 @@ def detect_fish_shadows(
                 hud_mask=hud,
                 exclude_xy=exclude_xy,
                 water_mask=ocean_gate,
-                max_water_dist_px=22.0,
+                max_water_dist_px=14.0,
                 pier_mask=pier_mask,
                 player_xy=player_xy,
             )
-            # Lazily convert HSV only when compact AI gold candidates exist, filtering out the
-            # yellow off-screen arrow `▸` attached to a floating 「寻找友邻」 cyan bullseye beacon (`◎`)
-            # without suppressing larger real gold fish swimming nearby.
-            hsv_ai = (
-                cv2.cvtColor(bgr, cv2.COLOR_BGR2HSV)
-                if any(d.is_gold and max(d.box[2], d.box[3]) <= 45 for d in ai_hits)
-                else None
+            # Lazily compute HSV / distance field only when needed (keeps fast paths light
+            # and avoids filtering synthetic blank/solid-color test frames).
+            need_hsv = any(
+                (d.is_gold and max(d.box[2], d.box[3]) <= 45)
+                or ((not d.is_gold) and d.confidence < 0.45)
+                for d in ai_hits
             )
+            hsv_ai = cv2.cvtColor(bgr, cv2.COLOR_BGR2HSV) if need_hsv else None
+            dist_from_shore_ai: np.ndarray | None = None
+            apply_reflection_filter = False
+            if hsv_ai is not None and any((not d.is_gold) and d.confidence < 0.45 for d in ai_hits):
+                oc_s = ocean_gate[::4, ::4] > 0
+                if int(np.count_nonzero(oc_s)) >= 500:
+                    ov = hsv_ai[::4, ::4, 2][oc_s].astype(np.float32)
+                    if float(np.median(ov)) >= 15.0 and float(np.std(ov)) >= 3.0:
+                        apply_reflection_filter = True
+                        dist_from_shore_ai = cv2.distanceTransform(ocean_gate, cv2.DIST_L2, 5)
             filtered_ai: list[FishShadow] = []
             for d in ai_hits:
                 if (
@@ -2293,6 +2366,15 @@ def detect_fish_shadows(
                     and max(d.box[2], d.box[3]) <= 45
                     and _has_nearby_bullseye_beacon(
                         hsv_ai[:, :, 0], hsv_ai[:, :, 1], hsv_ai[:, :, 2], d.cx, d.cy
+                    )
+                ):
+                    continue
+                if (
+                    apply_reflection_filter
+                    and hsv_ai is not None
+                    and dist_from_shore_ai is not None
+                    and _is_likely_water_reflection_ai(
+                        hsv_ai[:, :, 2], ocean_gate, dist_from_shore_ai, d, h=h, w=w
                     )
                 ):
                     continue

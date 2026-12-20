@@ -1,126 +1,175 @@
 <div align="center">
 
-<img src="resource/icon.png" alt="AurPetit" width="220" height="220" />
+<img src="resource/icon.png" alt="AurPetit" width="160" height="160" />
 
 # AurPetit
 
 [简体中文](README.md) · **English**
 
-✨ An automation & companion assistant for *Petit Planet* (《星布谷地》) ✨
+An automation & offline planning companion for *Petit Planet* (《星布谷地》)<br/>
+**An `AGPL-3.0-only` derivative of [MaaPetit](https://github.com/architect9331/MaaPetit) · Original 2:1 Isometric Visual System & Closed-Loop Coastal Fishing Engine**
 
 [![Release](https://img.shields.io/github/v/release/AurvalLab/AurPetit?include_prereleases&label=release&color=2f7d57)](https://github.com/AurvalLab/AurPetit/releases)
-[![Stars](https://img.shields.io/github/stars/AurvalLab/AurPetit?color=d6a24a)](https://github.com/AurvalLab/AurPetit/stargazers)
-[![Downloads](https://img.shields.io/github/downloads/AurvalLab/AurPetit/total?color=4a9f76)](https://github.com/AurvalLab/AurPetit/releases)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-237483)](https://github.com/AurvalLab/AurPetit/releases)
 [![License](https://img.shields.io/badge/license-AGPL--3.0--only-54665e)](LICENSE)
+[![Stars](https://img.shields.io/github/stars/AurvalLab/AurPetit?color=d6a24a)](https://github.com/AurvalLab/AurPetit/stargazers)
+[![Downloads](https://img.shields.io/github/downloads/AurvalLab/AurPetit/total?color=4a9f76)](https://github.com/AurvalLab/AurPetit/releases)
 
-Built on MaaFramework and local vision models for *Petit Planet* on Windows: daily reward claims, 3D beacon navigation, multi-scenario auto-fishing, safe auto-cooking, 11 resident exploration helpers, Windows HDR tone-mapped capture, and three offline planning workbenches for crops & compost, flower hybridizing, and cooking recipes.
+[Original Enhancements](#-derivative-positioning--aurpetit-original-work) · [Screenshots](#️-screenshots-aurpetit-21-isometric-ui) · [Feature Matrix](#-feature-matrix) · [Install & Auto-Update](#-download-install--one-click-update) · [Documentation](#-documentation) · [Acknowledgements](#-acknowledgements)
 
-Powered by [MaaFramework](https://github.com/MaaXYZ/MaaFramework) & [MXU](https://github.com/MistEO/MXU) & [MaaPetit](https://github.com/architect9331/MaaPetit)
+<br/>
 
-[Download Latest](https://github.com/AurvalLab/AurPetit/releases) · [Documentation](docs/en-us/README.md) · [User Manual](docs/en-us/manual/README.md) · [Changelog](CHANGELOG.md) · [Build Guide](docs/en-us/develop/build.md)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/aurpetit/assets/m5/home-dark.png" />
+  <source media="(prefers-color-scheme: light)" srcset="docs/aurpetit/assets/m2/home-light.png" />
+  <img src="docs/aurpetit/assets/m2/home-light.png" alt="AurPetit 2:1 Isometric Main Interface" width="960" />
+</picture>
 
 </div>
 
-## Download & Installation
+---
 
-Go to [Releases](https://github.com/AurvalLab/AurPetit/releases) and download the **Windows x64 full package**. Extract the entire archive into a dedicated folder with normal user permissions, then run `AurPetit.exe`.
+## ✨ Derivative Positioning & AurPetit Original Work
 
-> **Note:** Do **not** extract an incremental `.patch.zip` archive as a fresh install; always download the full package for first-time setup. AurPetit is 100% free and open-source (`AGPL-3.0-only`) and is never sold via marketplaces or paid activation keys. To switch the desktop UI to English, open **Settings (top-right gear icon) -> Appearance -> Language -> English** (recognition templates currently target the Simplified Chinese in-game UI).
+> [!NOTE]
+> **AurPetit is a derivative project of [MaaPetit](https://github.com/architect9331/MaaPetit) (`AGPL-3.0-only`).**  
+> Building on upstream MaaFramework automation foundations, AurPetit re-engineers the **desktop visual language**, **closed-loop coastal fishing control**, **anti-false-positive vision filtering**, and **clean incremental release tooling**.
 
-See [Quick Start & Install](docs/en-us/manual/quick-start.md) and [Connection, Display & HDR](docs/en-us/manual/connection.md) to pick your display profile (`16:9 Windowed` or `16:10 Fullscreen`), configure Windows HDR capture compatibility, and verify keybinds. Incremental updates are supported via GitHub (including custom mirrors).
+### Original Work vs. Upstream Foundation
 
-## Features at a Glance
+| Area | AurPetit Original Enhancements | Upstream Foundation |
+| :--- | :--- | :--- |
+| **Desktop UI System** | Original **2:1 isometric visual layer (M1–M5)**, island scene, semantic status badges, raster icon suite, wallpaper transparency denoising & hidden-tab animation pause | Tauri + React + Rust desktop shell & localization base |
+| **Coastal Aim Engine** | Zero-dependency vendored **`OC-SORT` + critically-damped `simple-pid`** closed-loop reticle servo, first-frame camera-lock re-anchoring, near-zone micro-gliding & dual-rate YOLO scheduling | Offline ONNX models (`fish_det`, `coastal_seg`, `reticle_cls`) |
+| **Anti-Miss & Reflection Filter** | Calibrated **`0.27 / 0.32`** detection thresholds, **`14px`** shore margin, bright-glint & shore-shadow rejection, dark-pill precheck + `30s` OCR fallback, high-conf yaw bypass & dual-anchor escape check | Coastal patrol, pond, bazaar bridge & spot fishing flows |
+| **Anti-Snap & Pier Bypass** | **`2`-frame red-line entry debounce**, HDR/dusk ACES red purification, `16:10` short-line duty cycle, popup cooldown guard, **default `3-DOF` pier bypass** + hardened `2D Contour Hug` fallback | Bite detection, rod wheel switching & `3-DOF` pier pose base |
+| **Distribution & Updates** | Clean promo-free branding, unified **`AurPetit`** package naming, local one-click release packager & legacy-wrapper-stripping `.patch.zip` delta generator | GitHub Releases full/delta auto-updater client |
 
-- 📅 **Daily Claims & Rewards**: One-click claiming for Mailbox, Event Center check-ins & rewards, Loomi Footprints, Encyclopedia, Galactic Bazaar daily social rewards, and gift codes. Supports automatic game launch/close and background execution for UI-only claim tasks.
-- 🗺️ **3D Auto-Navigation**: Tracks map beacons to steer, sprint, vault over low obstacles, and climb pier stairs automatically, travelling to Elsasani for the Galactic Bazaar or running straight to any specified Neighbor.
-- 🎣 **Multi-Scenario Auto-Fishing & Radiant Report**:
-  - **Coastal Patrol Fishing**: Built-in offline ONNX vision detects ocean water, wooden piers, and ordinary/golden-rim fish across day, dusk, night, and Windows HDR; sprints along open shoreline, glides around piers, filters by *All / Golden-Rim Priority / Golden-Rim Only*, executes smooth 180-degree turns at dead ends, and uses `M`-map localization to return to the sea if pushed inland.
-  - **Bazaar Bridge Fishing**: Patrols all four corners of the Galactic Bazaar arch bridge in an H-shaped route with canal-tuned fish detection, **Avoid Stealing Fish** (yields occupied corners immediately), and real-time bobber-drift retraction.
-  - **Spot Auto-Fishing**: Locks the landing reticle onto fish shadows in rivers, ponds, or pools, reels with red-line anti-snap protection, runs a safe `Z` pre-check before eating at `0` stamina, and tracks purple, gold, golden-rim, and **Radiant** catches in the **Statistics & Fishing Report**.
-- 🍲 **Safe Auto-Cooking**: Batch-cooks selected recipes at a stove without touching the quantity slider, backed by two-frame ingredient slot rarity verification and instant cancellation if a high-quality purple/gold confirmation prompt appears.
-- 🧭 **Resident Assist (11 Items)**: Toggle anytime with a global hotkey (default `F9` or mouse side buttons). Includes 11 independent helpers: Auto-Dialogue (with Neighbor/function menu protection & custom blacklists), Auto-Pickup (3 exact sub-toggles for standard pickup, mature crops, and snowballs + allow/block lists), Auto-Reel Fishing, Auto-Eat Food, Auto-Jump, Auto-Clamming, Auto-Bug Catching, Alai Stage Auto-Rhythm Challenge, Cooking Assist, Footprints Auto-Claim, and Encyclopedia Auto-Claim.
-- 🌱 **Crop & Compost Workbench**: Covers all 17 crops and 68 Radiant King mutations (including 17 rare materials) with `3x3` color-tag layouts & 5-step pity tracker, a hidden N-P-K compost tier and overflow calculator across Planting Lv. 1-12, Glenn's Market `12:00` / `20:00` profit & visit-split planner, and a 153-fruit collection tracker.
-- 🌸 **Flower Hybrid Workbench**: Covers all 13 flower families (6 standard, 6 Starsea, and 1 seasonal) with multi-generation breeding trees, a dual-constraint layout solver (`4` to `300` plants, paintable terrain obstacles, strict anti-cross-contamination, and next-day bud distribution estimates), and local collection tracking.
-- 🍳 **Cooking Recipe Workbench**: Indexes all 165 dishes (44 Simple, 43 Signature, 32 Banquet, 9 Free Cook, 25 Secret, 8 Miracle Feast, and 4 Mystery) with buff trigger rates, base Dough prices, a wide two-column Pantry Matcher with automatic parent-category inference, and local collection tracking.
-- 🖥️ **HDR Capture, Themes & Local MCP**: Windows WGC FP16 + GPU tone-mapped HDR compatibility (`50%` to `150%` live brightness compensation), Light/Dark themes with 8 built-in accent presets, server-timezone `06:00` reset and market timers, local Web UI (`12701`), scheduled runs, webhooks, and a zero-cloud local stdio MCP server (`ai/mcp_server.py`) for Claude Code and Codex.
+### Four Pillars of Original Work
 
-![AurPetit main interface: daily tasks, quick workbenches, resident assist, and live logs](docs/images/overview-light.png)
+#### 1. 🎨 Original 2:1 Isometric Illustration Layer (M1–M5)
+- Unified **2:1 isometric design system** with *Petit Planet* raster icons across the main dashboard, live settings preview, fishing reports, community aggregator stalls, all six offline workbenches, and global dialogs.
+- Full support for **Light/Dark themes**, **8 built-in + custom accent colors**, **wallpaper transparency denoising**, `prefers-reduced-motion`, automatic pause on `document.hidden`, and `forced-colors` mode.
 
-<details>
-<summary>🎣 Preview Auto-Fishing & Resident Assist</summary>
+#### 2. 🎯 `OC-SORT + PID` Closed-Loop Coastal Aiming Engine
+- Modules: [`agent/ocsort_tracker.py`](agent/ocsort_tracker.py) · [`agent/simple_pid.py`](agent/simple_pid.py) · [`agent/coastal_vision.py`](agent/coastal_vision.py)
+- **OC-SORT Tracking**: 7-state Kalman filter with ORU occlusion freeze/unfreeze and `Δt=3` velocity estimation for smooth tracking through bobber occlusion and moving fish.
+- **Critically-Damped PID Servo**: `Ki=0` anti-windup and `differential_on_measurement=True` to eliminate derivative kick on target re-anchor.
+- **Camera-Lock Re-Anchoring & Dual-Rate Scheduling**: Survives 3D pan/zoom shifts (`225–415px`) on LMB hold and propagates OC-SORT poses between YOLO frames in the near zone.
 
-![Coastal Patrol Auto-Fishing: fish shadow strategy, auto-eat, and haul statistics](docs/images/fishing-coastal.png)
+#### 3. 🌊 Water-Reflection Filtering, High-FPS Patrol, Anti-Snap & Pier Reliability
+- **Reflection & Glint Rejection**: Raises coastal `fish_det` thresholds to `0.27 / 0.32`, tightens shore margin to `14px`, and filters low/mid-confidence non-gold hits that behave like bright surface glare or shore-attached shadows.
+- **High-FPS Patrol**: Replaces unconditional every-3s vitality OCR with a **dark-capsule visual precheck + `30s` fallback**; tightens cast confirmation polling to `0.05s` and skips redundant OCR when stamina is full.
+- **Fewer Rejected Fish & False Escapes**: Skips disruptive `±65°` camera yaw for high-confidence open-ocean AI fish (`conf >= 0.48`), widens match radius to `175px` for lower-confidence rechecks, and restores **`pre_aim_xy + drop_xy` dual-anchor** escape checks (`10.5s` grace).
+- **Anti-Snap & Harbor Bypass**: Adds `2`-frame red-line debouncing with HDR/ACES purification; defaults pier bypass to reliable **`3-DOF` inland detouring** while hardening optional **`2D Contour Hug`** (`76px` pad, `5`-frame flicker hold, sharp-turn guard & automatic `3-DOF` fallback).
 
-![Resident Assist: 11 exploration and life-sim assist switches with global hotkey toggle](docs/images/resident-assist.png)
+#### 4. 📦 Clean Packaging & One-Click Incremental Updates
+- Scripts: [`scripts/package_local_release.py`](scripts/package_local_release.py) · [`scripts/incremental.py`](scripts/incremental.py) · [`scripts/publish_release.py`](scripts/publish_release.py)
+- Generates `AurPetit-vX.Y.Z-win-x86_64.zip`, `.patch.zip` delta updates (stripping legacy wrapped baseline folders automatically), rolling `update.json` manifests, and `SHA256SUMS.txt` so users can upgrade in one click while keeping `config/`, `logs/`, and `debug/`.
 
-</details>
+---
 
-<details>
-<summary>🌱 Preview Crop & Compost Workbench</summary>
+## 🖼️ Screenshots (AurPetit 2:1 Isometric UI)
 
-![Crop Workbench: 17 crops and 68 Radiant King 3x3 mutation lookup and pity counter](docs/images/crop-workbench.png)
+<details open>
+<summary><strong>🏠 Main Interface, Dark Theme, Wallpaper & Accents</strong></summary>
 
-![Compost N-P-K Calculator: hidden ratios and one-click recommended recipes](docs/images/crop-fertilizer.png)
-
-</details>
-
-<details>
-<summary>🌸 Preview Flower Hybrid Workbench</summary>
-
-![Flower Hybrid Workbench: dual-constraint space and count layout solver](docs/images/flower-workbench.png)
-
-</details>
-
-<details>
-<summary>🍳 Preview Cooking Recipe Workbench (All 165 Dishes)</summary>
-
-![Cooking Recipe Workbench: all 165 dishes with category counts, buff chance, and base Dough prices](docs/images/cooking-workbench.png)
-
-![Pantry Matcher: wide two-column ingredient picker showing cookable and 1-short dishes live](docs/images/cooking-pantry.png)
+| Light Theme | Dark Theme |
+| :---: | :---: |
+| <img src="docs/aurpetit/assets/m2/home-light.png" alt="Light main interface" width="440" /> | <img src="docs/aurpetit/assets/m5/home-dark.png" alt="Dark main interface" width="440" /> |
+| **Custom Wallpaper Denoising** | **Starlight Accent** |
+| <img src="docs/aurpetit/assets/m5/home-wallpaper.png" alt="Custom wallpaper" width="440" /> | <img src="docs/aurpetit/assets/m5/home-accent-starlight.png" alt="Starlight accent" width="440" /> |
 
 </details>
 
 <details>
-<summary>🌙 Preview Dark Theme & Accent Palettes</summary>
+<summary><strong>📊 Fishing Reports & Community Aggregator</strong></summary>
 
-![Dark theme main interface](docs/images/overview-dark.png)
-
-![Appearance settings: languages, light/dark modes, and 8 built-in accent colors](docs/images/settings-appearance.png)
+| Daily Fishing Report | Statistics Overview |
+| :---: | :---: |
+| <img src="docs/aurpetit/assets/m3/stats-daily-light.png" alt="Daily fishing report" width="440" /> | <img src="docs/aurpetit/assets/m3/stats-overview-light.png" alt="Statistics overview" width="440" /> |
+| **Aggregator Market Stalls (Light)** | **Aggregator Market Stalls (Dark)** |
+| <img src="docs/aurpetit/assets/m3/aggregator-light.png" alt="Aggregator light" width="440" /> | <img src="docs/aurpetit/assets/m3/aggregator-dark.png" alt="Aggregator dark" width="440" /> |
 
 </details>
 
-## Documentation
+<details>
+<summary><strong>📚 Six-in-One Offline Handbooks & Planning Workbenches</strong></summary>
 
-Browse the Markdown guides in [`docs/en-us/`](docs/en-us/README.md):
+| Crop & Compost Workbench | Flower Hybrid Workbench |
+| :---: | :---: |
+| <img src="docs/aurpetit/assets/m4/workbench-crop-light.png" alt="Crop workbench" width="440" /> | <img src="docs/aurpetit/assets/m4/workbench-flower-light.png" alt="Flower workbench" width="440" /> |
+| **Cooking Recipe Workbench** | **Creature Handbook** |
+| <img src="docs/aurpetit/assets/m4/workbench-cooking-light.png" alt="Cooking workbench" width="440" /> | <img src="docs/aurpetit/assets/m4/workbench-creature-light.png" alt="Creature handbook" width="440" /> |
+| **Neighbor Handbook Detail** | **Starsea Exploration** |
+| <img src="docs/aurpetit/assets/m4/workbench-neighbor-detail-light.png" alt="Neighbor handbook detail" width="440" /> | <img src="docs/aurpetit/assets/m4/workbench-starsea-light.png" alt="Starsea exploration" width="440" /> |
 
-[Quick Start](docs/en-us/manual/quick-start.md) · [Connection & HDR](docs/en-us/manual/connection.md) · [Task Queue](docs/en-us/manual/features/README.md) · [Daily Claims & Navigation](docs/en-us/manual/features/daily.md) · [Auto-Fishing](docs/en-us/manual/features/fishing.md) · [Safe Auto-Cooking](docs/en-us/manual/features/cooking.md) · [Resident Assist](docs/en-us/manual/features/resident-assist.md) · [Planning Workbenches](docs/en-us/manual/features/workbenches.md) · [Settings & Updates](docs/en-us/manual/settings.md) · [AI Assistant & MCP](docs/en-us/manual/ai-assistant.md) · [FAQ](docs/en-us/manual/faq.md)
+</details>
 
-## Contributing
+<details>
+<summary><strong>⚙️ Appearance Settings & Compact Layout</strong></summary>
 
-Pull requests, calibrated in-game samples, and bug reports are welcome. See [Build & Packaging](docs/en-us/develop/build.md) for Windows build setup, [Architecture](docs/en-us/develop/architecture.md) for client/agent internals, [Protocol Overview](docs/en-us/protocol/README.md) for `interface.json` and MCP schemas, and [Contributing & PR Guide](docs/en-us/develop/contributing.md) for workflow guidelines.
+| Settings (Light) | Settings (Dark) |
+| :---: | :---: |
+| <img src="docs/aurpetit/assets/m3/settings-light.png" alt="Settings light" width="440" /> | <img src="docs/aurpetit/assets/m3/settings-dark.png" alt="Settings dark" width="440" /> |
+| **Compact Window (850×525)** | **Sakura Accent** |
+| <img src="docs/aurpetit/assets/m2/home-compact-850x525.png" alt="Compact window" width="440" /> | <img src="docs/aurpetit/assets/m5/home-accent-sakura.png" alt="Sakura accent" width="440" /> |
 
-## Community & Feedback
+</details>
 
-Please open a [GitHub Issue](https://github.com/AurvalLab/AurPetit/issues) for bug reports or suggestions.
+---
 
-If AurPetit saves you time, please consider giving it a [⭐ Star](https://github.com/AurvalLab/AurPetit)!
+## 🧭 Feature Matrix
 
-## Acknowledgements
+| Category | Capabilities |
+| :--- | :--- |
+| **🎣 Auto-Fishing** | **Coastal Patrol** (original OC-SORT+PID closed-loop aim, water-reflection filter, default `3-DOF` pier bypass, *All / Golden-Rim Priority / Golden-Rim Only*), **Pond Auto-Fishing**, **Bazaar Bridge Fishing**, and **Spot Fishing**, paired with a liquid-glass overlay, debug HUD, and Radiant catch reports. |
+| **📅 Daily & 3D Navigation** | Mailbox, Event Center check-ins, Loomi Footprints, Encyclopedia, Bazaar social claims & gift codes; 3D beacon auto-running with obstacle vaulting and optional auto game launch/close. |
+| **🧭 Resident Assist & Cooking** | Global hotkey (`F9` or mouse side buttons) for 11 independent helpers (dialogue, pickup, auto-reel, auto-eat, auto-jump, clamming, bug catching, rhythm challenge, cooking assist, footprints & encyclopedia claims); standalone Safe Auto-Cooking with rarity caps. |
+| **📚 Six Offline Workbenches** | **Neighbors** (10), **Creatures** (317), **Starsea** (45 islands), **Crops & Compost** (17 crops / 68 kings / N-P-K solver), **Flowers** (multi-family breeding trees & dual-constraint layout solver), and **Cooking** (165 dishes, buff rates & Pantry Matcher). |
+| **🖥️ System & Tooling** | Windows WGC FP16 + GPU tone-mapped HDR capture, optional **DirectML** GPU acceleration, multi-core CPU thread cap for `reticle_cls`, window pin, keep-awake, scheduled runs, LAN Web UI, webhooks & local stdio MCP (`ai/mcp_server.py`). |
 
-- [MaaPetit](https://github.com/architect9331/MaaPetit): Upstream project (`AGPL-3.0-only`).
-- [MaaFramework](https://github.com/MaaXYZ/MaaFramework): Automation framework.
-- [MXU](https://github.com/MistEO/MXU): Desktop client foundation.
-- [XXB](https://github.com/mywen35-beep/XXB): Reference inspiration for fishing bite-icon and red-line tension detection.
-- [MaaCommonAssets](https://github.com/MaaXYZ/MaaCommonAssets) / [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR): OCR models.
+---
 
-Thanks to everyone who contributed code, reported issues, and shared in-game samples!
+## 🚀 Download, Install & One-Click Update
+
+### Fresh Install
+1. Download **`AurPetit-vX.Y.Z-win-x86_64.zip`** from [Releases](https://github.com/AurvalLab/AurPetit/releases).
+2. Extract the full archive into a dedicated user-writable folder (e.g. `D:\AurPetit-App`) and launch `AurPetit.exe`.
+3. Follow [Quick Start](docs/en-us/manual/quick-start.md) and [Connection & HDR](docs/en-us/manual/connection.md) to select `16:9 Windowed` or `16:10 Fullscreen`.
+
+### One-Click Upgrade
+- Open **Settings → Updates → Check for Updates → Update Now** inside AurPetit.
+- The updater automatically fetches the small **`AurPetit-vNEW-from-vOLD.patch.zip`** delta package from GitHub Releases when available (falling back to the full archive otherwise) while preserving `config/`, `logs/`, and `debug/`.
+
+> [!WARNING]
+> Do **not** extract `.patch.zip` or `*-update.json` files as a standalone install; they are strictly for the built-in one-click updater.
+
+---
+
+## 📚 Documentation
+
+- **User Guides**: [Manual Index](docs/en-us/manual/README.md) · [Quick Start](docs/en-us/manual/quick-start.md) · [Connection & HDR](docs/en-us/manual/connection.md) · [Daily & Navigation](docs/en-us/manual/features/daily.md) · [Auto-Fishing](docs/en-us/manual/features/fishing.md) · [Safe Auto-Cooking](docs/en-us/manual/features/cooking.md) · [Resident Assist](docs/en-us/manual/features/resident-assist.md) · [Workbenches](docs/en-us/manual/features/workbenches.md) · [Settings & Updates](docs/en-us/manual/settings.md) · [AI Assistant & MCP](docs/en-us/manual/ai-assistant.md) · [FAQ](docs/en-us/manual/faq.md)
+- **Specs & Dev**: [Protocol Overview](docs/en-us/protocol/README.md) · [Developer Guide](docs/en-us/develop/README.md) · [Architecture](docs/en-us/develop/architecture.md) · [Build & Packaging](docs/en-us/develop/build.md) · [Changelog](CHANGELOG.md)
+
+## 🤝 Contributing & Feedback
+
+Open a [GitHub Issue](https://github.com/AurvalLab/AurPetit/issues) to share logs, calibrated screenshots, or suggestions. If AurPetit saves you time, consider giving it a [⭐ Star](https://github.com/AurvalLab/AurPetit).
+
+## 🙏 Acknowledgements
+
+- **[MaaPetit](https://github.com/architect9331/MaaPetit)**: Upstream project (`AGPL-3.0-only`); AurPetit is a derivative work.
+- **[MaaFramework](https://github.com/MaaXYZ/MaaFramework)**: Core automation engine.
+- **[MXU](https://github.com/MistEO/MXU)**: Desktop client foundation.
+- **[OC-SORT](https://github.com/noahcao/OC_SORT)** & **[simple-pid](https://github.com/m-lundberg/simple-pid)** (MIT): Closed-loop coastal target tracking and PID control.
+- **[XXB](https://github.com/mywen35-beep/XXB)**: Reference inspiration for bite-icon and red-line tension detection.
+- **[MaaCommonAssets](https://github.com/MaaXYZ/MaaCommonAssets)** / **[PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR)**: OCR models.
 
 <a href="https://github.com/AurvalLab/AurPetit/graphs/contributors">
   <img src="https://contrib.rocks/image?repo=AurvalLab/AurPetit" alt="Contributors" />
 </a>
 
-## Star History
+## ⭐ Star History
 
 <a href="https://www.star-history.com/#AurvalLab/AurPetit&Date">
  <picture>
@@ -130,6 +179,6 @@ Thanks to everyone who contributed code, reported issues, and shared in-game sam
  </picture>
 </a>
 
-## License
+## 📄 License
 
-This project's source code is licensed under **[AGPL-3.0-only](LICENSE)**. Third-party component licenses and attributions are documented in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and [licenses/](licenses/).
+Licensed under **[AGPL-3.0-only](LICENSE)**. Third-party notices and licenses are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and [licenses/](licenses/).

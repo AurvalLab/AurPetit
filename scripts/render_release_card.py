@@ -126,7 +126,7 @@ def parse_changelog_section(
     changelog_text: str,
     version: str | None = None,
     *,
-    app_name: str = "MaaPetit",
+    app_name: str = "AurPetit",
     subtitle: str = "星布谷地自动化助手 · 更新公告",
     site_url: str = "maapetit.com",
     max_items: int = 14,
@@ -613,7 +613,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--version", default="", help="Target version in CHANGELOG.md (default: interface.json version)")
     parser.add_argument("--output", type=Path, required=True, help="Output PNG path")
     parser.add_argument("--icon", type=Path, default=DEFAULT_ICON)
-    parser.add_argument("--app-name", default="MaaPetit")
+    parser.add_argument("--app-name", default="AurPetit")
     parser.add_argument("--subtitle", default="星布谷地自动化助手 · 更新公告")
     parser.add_argument("--site-url", default="maapetit.com")
     parser.add_argument("--max-items", type=int, default=14)

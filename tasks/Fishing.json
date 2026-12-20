@@ -528,19 +528,8 @@
       "type": "select",
       "label": "$option.CoastalFishing_PierBypassMode.label",
       "description": "$option.CoastalFishing_PierBypassMode.description",
-      "default_case": "contour_2d",
+      "default_case": "3dof",
       "cases": [
-        {
-          "name": "contour_2d",
-          "label": "$option.CoastalFishing_PierBypassMode.case.contour_2d",
-          "pipeline_override": {
-            "MaaPetit_CoastalFishing": {
-              "custom_action_param": {
-                "pier_bypass_mode": "contour_2d"
-              }
-            }
-          }
-        },
         {
           "name": "3dof",
           "label": "$option.CoastalFishing_PierBypassMode.case.3dof",
@@ -548,6 +537,17 @@
             "MaaPetit_CoastalFishing": {
               "custom_action_param": {
                 "pier_bypass_mode": "3dof"
+              }
+            }
+          }
+        },
+        {
+          "name": "contour_2d",
+          "label": "$option.CoastalFishing_PierBypassMode.case.contour_2d",
+          "pipeline_override": {
+            "MaaPetit_CoastalFishing": {
+              "custom_action_param": {
+                "pier_bypass_mode": "contour_2d"
               }
             }
           }
@@ -1454,19 +1454,8 @@
       "type": "select",
       "label": "$option.CoastalFishing_PierBypassMode.label",
       "description": "$option.CoastalFishing_PierBypassMode.description",
-      "default_case": "contour_2d",
+      "default_case": "3dof",
       "cases": [
-        {
-          "name": "contour_2d",
-          "label": "$option.CoastalFishing_PierBypassMode.case.contour_2d",
-          "pipeline_override": {
-            "MaaPetit_PierBypassTest": {
-              "custom_action_param": {
-                "pier_bypass_mode": "contour_2d"
-              }
-            }
-          }
-        },
         {
           "name": "3dof",
           "label": "$option.CoastalFishing_PierBypassMode.case.3dof",
@@ -1474,6 +1463,17 @@
             "MaaPetit_PierBypassTest": {
               "custom_action_param": {
                 "pier_bypass_mode": "3dof"
+              }
+            }
+          }
+        },
+        {
+          "name": "contour_2d",
+          "label": "$option.CoastalFishing_PierBypassMode.case.contour_2d",
+          "pipeline_override": {
+            "MaaPetit_PierBypassTest": {
+              "custom_action_param": {
+                "pier_bypass_mode": "contour_2d"
               }
             }
           }

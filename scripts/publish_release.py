@@ -89,7 +89,7 @@ def previous_baselines(version: str) -> list[dict]:
         return []
     previous = max(versions, key=lambda item: item[0])[1]
     tag = previous["tag_name"]
-    prefix = f"MaaPetit-{tag}"
+    prefix = f"AurPetit-{tag}"
     assets = {asset["name"]: asset for asset in previous["assets"]}
     manifest_name = f"{prefix}-update.json"
     name = manifest_name if manifest_name in assets else f"{prefix}-win-x86_64.zip"
@@ -123,9 +123,9 @@ def previous_baselines(version: str) -> list[dict]:
 
 
 def add_incremental_packages(version: str, packages: dict[str, str]):
-    runtime = ROOT / "artifacts" / f"MaaPetit-v{version}-win-x86_64.zip"
+    runtime = ROOT / "artifacts" / f"AurPetit-v{version}-win-x86_64.zip"
     extra = build_updates(runtime, version, previous_baselines(version), ROOT / "artifacts")
-    sums = ROOT / "artifacts" / f"MaaPetit-v{version}-SHA256SUMS.txt"
+    sums = ROOT / "artifacts" / f"AurPetit-v{version}-SHA256SUMS.txt"
     for path in extra:
         packages[path.name] = digest(path)
     sums.write_text("".join(f"{checksum}  {name}\n" for name, checksum in sorted(packages.items())
@@ -134,7 +134,7 @@ def add_incremental_packages(version: str, packages: dict[str, str]):
 
 
 def verify_packages(version: str) -> dict[str, str]:
-    prefix = f"MaaPetit-v{version}"
+    prefix = f"AurPetit-v{version}"
     names = [f"{prefix}-win-x86_64.zip", f"{prefix}-source.zip"]
     sums = ROOT / "artifacts" / f"{prefix}-SHA256SUMS.txt"
     entries = {}
@@ -191,7 +191,7 @@ def release_notes(version: str, tag: str, sha: str) -> str:
     body = re.sub(r"(\]\()(docs/[^)]+)(\))", lambda m: m[1] + base + m[2] + m[3], body)
     download_notice = (
         "> [!IMPORTANT]\n"
-        f"> **下载指引**：推荐传统安装包 **`MaaPetit-v{version}-win-x86_64-setup.exe`**（向导安装，默认支持后台静默下载更新）；也可下载绿色便携包 **`MaaPetit-v{version}-win-x86_64.zip`**，完整解压到独立文件夹运行。\n"
+        f"> **下载指引**：推荐传统安装包 **`AurPetit-v{version}-win-x86_64-setup.exe`**（向导安装，默认支持后台静默下载更新）；也可下载绿色便携包 **`AurPetit-v{version}-win-x86_64.zip`**，完整解压到独立文件夹运行。\n"
         "> 带 `*.patch.zip`、`*-update.json` 后缀的文件仅供软件内自动更新使用，**请勿手动下载直接解压**。\n\n"
     )
     return download_notice + body
@@ -494,19 +494,20 @@ def publish_release():
     packages = verify_packages(version)
     add_incremental_packages(version, packages)
     upload_assets = dict(packages)
-    card_path = ROOT / "artifacts" / f"MaaPetit-v{version}-release-card.png"
+    card_path = ROOT / "artifacts" / f"AurPetit-v{version}-release-card.png"
     if card_path.is_file():
         upload_assets[card_path.name] = digest(card_path)
     body = release_notes(version, tag, sha)
     ensure_tag(tag, sha)
+    is_prerelease = "-" in version
     if release is None:
         release = api("releases", "POST", {
             "tag_name": tag,
             "target_commitish": sha,
-            "name": f"MaaPetit {tag}",
+            "name": f"AurPetit {tag}",
             "body": body,
             "draft": True,
-            "prerelease": True,
+            "prerelease": is_prerelease,
         })
 
     # Retry uploads only while this version remains a draft. Published assets are immutable.
@@ -523,10 +524,11 @@ def publish_release():
         if asset["state"] != "uploaded" or asset.get("digest") != f"sha256:{checksum}":
             raise ValueError(f"Uploaded asset checksum mismatch: {name}")
     published = api(f"releases/{release['id']}", "PATCH", {
-        "draft": False, "prerelease": True, "make_latest": "false", "body": body,
+        "draft": False, "prerelease": is_prerelease, "make_latest": "false" if is_prerelease else "true", "body": body,
     })
     write_outputs(published="true")
-    report(f"Published prerelease [{tag}]({published['html_url']}) with verified attachments.")
+    label = "prerelease" if is_prerelease else "release"
+    report(f"Published {label} [{tag}]({published['html_url']}) with verified attachments.")
 
 
 def main():

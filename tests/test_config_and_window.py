@@ -168,16 +168,17 @@ class TestConfigAndWindowConsistency(unittest.TestCase):
         import os
 
         prev_repo = os.environ.get("GITHUB_REPOSITORY")
-        os.environ["GITHUB_REPOSITORY"] = "architect9331/MaaPetit"
+        os.environ["GITHUB_REPOSITORY"] = "AurvalLab/AurPetit"
         try:
-            notes = publish_release.release_notes("0.1.11", "v0.1.11", "deadbeef")
+            notes = publish_release.release_notes("0.3.0", "v0.3.0", "deadbeef")
         finally:
             if prev_repo is None:
                 os.environ.pop("GITHUB_REPOSITORY", None)
             else:
                 os.environ["GITHUB_REPOSITORY"] = prev_repo
-        self.assertIn("MaaPetit-v0.1.11-win-x86_64.zip", notes)
+        self.assertIn("AurPetit-v0.3.0-win-x86_64.zip", notes)
         self.assertIn(".patch.zip", notes)
+        self.assertNotIn("maapetit", notes.lower())
 
     def test_tauri_startup_avoids_local_appdata_dependencies(self) -> None:
         import tomllib
@@ -211,9 +212,47 @@ class TestConfigAndWindowConsistency(unittest.TestCase):
         h_a = "a" * 64
         h_b = "b" * 64
         snap = incremental.validate_snapshot(
-            {"version": "0.1.17-beta.1", "files": {"interface.json": h_a, "MaaPetit.exe": h_b}}
+            {"version": "0.1.17-beta.1", "files": {"interface.json": h_a, "AurPetit.exe": h_b}}
         )
         self.assertEqual(snap["version"], "0.1.17-beta.1")
+
+    def test_incremental_strips_wrapped_baseline_and_emits_aurpetit_patch(self) -> None:
+        import json
+        from pathlib import Path
+        import tempfile
+        import zipfile
+        import incremental
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            old_zip = root / "AurPetit-v0.2.4-win-x64.zip"
+            with zipfile.ZipFile(old_zip, "w") as zf:
+                zf.writestr("AurPetit/AurPetit.exe", b"exe-v1")
+                zf.writestr("AurPetit/interface.json", '{"version":"0.2.4"}')
+                zf.writestr("AurPetit/agent/foo.py", b"old-code")
+                zf.writestr("AurPetit/debug/ignored.log", b"noise")
+
+            new_zip = root / "AurPetit-v0.3.0-win-x86_64.zip"
+            with zipfile.ZipFile(new_zip, "w") as zf:
+                zf.writestr("AurPetit.exe", b"exe-v1")
+                zf.writestr("interface.json", '{"version":"0.3.0"}')
+                zf.writestr("agent/foo.py", b"new-code")
+
+            old_files = incremental.archive_files(old_zip)
+            self.assertIn("AurPetit.exe", old_files)
+            self.assertNotIn("debug/ignored.log", old_files)
+            extras = incremental.build_updates(
+                new_zip, "0.3.0", [{"version": "0.2.4", "files": old_files}], root
+            )
+            names = [p.name for p in extras]
+            self.assertIn("AurPetit-v0.3.0-update.json", names)
+            patch_path = root / "AurPetit-v0.3.0-from-v0.2.4.patch.zip"
+            if patch_path.exists():
+                with zipfile.ZipFile(patch_path) as zf:
+                    changes = json.loads(zf.read("changes.json").decode("utf-8"))
+                self.assertEqual(changes["maapetit_patch"], 1)
+                self.assertEqual(changes["from_version"], "0.2.4")
+                self.assertEqual(changes["to_version"], "0.3.0")
 
 
 if __name__ == "__main__":

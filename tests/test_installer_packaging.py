@@ -129,7 +129,7 @@ class InstallerPackagingTests(unittest.TestCase):
                         mock.patch.object(release, "verify_source", return_value=[source]), mock.patch.object(release, "prepare", return_value=stage), \
                         mock.patch.object(release, "collect_dependency_licenses"), mock.patch.object(release, "build_installer", side_effect=installer) as build:
                     release.package(executable, installer_mode=mode)
-                    sums = (root / "artifacts/MaaPetit-v0.2.2-SHA256SUMS.txt").read_text()
+                    sums = (root / "artifacts/AurPetit-v0.2.2-SHA256SUMS.txt").read_text()
                     self.assertEqual('-setup.exe' in sums, compiler is not None)
                     self.assertEqual(build.call_count, int(compiler is not None))
         with mock.patch.object(release, "find_makensis", return_value=None):
@@ -475,10 +475,10 @@ class InstallerPackagingTests(unittest.TestCase):
             root = Path(temp)
             out = root / 'artifacts'
             out.mkdir()
-            names = ['MaaPetit-v0.2.2-win-x86_64.zip', 'MaaPetit-v0.2.2-source.zip', 'MaaPetit-v0.2.2-win-x86_64-setup.exe']
+            names = ['AurPetit-v0.2.2-win-x86_64.zip', 'AurPetit-v0.2.2-source.zip', 'AurPetit-v0.2.2-win-x86_64-setup.exe']
             for name in names:
                 (out / name).write_bytes(name.encode())
-            sums = out / 'MaaPetit-v0.2.2-SHA256SUMS.txt'
+            sums = out / 'AurPetit-v0.2.2-SHA256SUMS.txt'
             def write_sums(files):
                 sums.write_text(''.join(f'{hashlib.sha256((out / name).read_bytes()).hexdigest()}  {name}\n' for name in files))
             with mock.patch.object(publish_release, 'ROOT', root):
@@ -498,10 +498,11 @@ class InstallerPackagingTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             (root / 'CHANGELOG.md').write_text('## [0.2.2]\n- updates\n')
-            with mock.patch.object(publish_release, 'ROOT', root), mock.patch.dict(os.environ, {'GITHUB_REPOSITORY': 'example/MaaPetit'}):
+            with mock.patch.object(publish_release, 'ROOT', root), mock.patch.dict(os.environ, {'GITHUB_REPOSITORY': 'AurvalLab/AurPetit'}):
                 notes = publish_release.release_notes('0.2.2', 'v0.2.2', 'fixture')
             for suffix in ('-setup.exe', '-win-x86_64.zip', '.patch.zip'):
                 self.assertIn(suffix, notes)
+            self.assertNotIn('maapetit', notes.lower())
         workflow = (ROOT / '.github/workflows/build-windows.yml').read_text()
         self.assertIn('-InstallerMode Auto', workflow)
         self.assertNotIn('-InstallerMode Required', workflow)

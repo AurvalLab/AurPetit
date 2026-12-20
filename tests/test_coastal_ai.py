@@ -2337,7 +2337,7 @@ class TestCoastalAIHelpers(unittest.TestCase):
 
         fake_argv = SimpleNamespace(
             node_name="MaaPetit_PierBypassTest",
-            custom_action_param='{"patrol_only": true, "pier_shuttle_test": true, "shuttle_post_pass_s": 1.8}',
+            custom_action_param='{"patrol_only": true, "pier_shuttle_test": true, "shuttle_post_pass_s": 1.8, "pier_bypass_mode": "contour_2d"}',
         )
         with (
             patch.object(cf_mod, "Runtime", return_value=rt),
@@ -2371,7 +2371,7 @@ class TestCoastalAIHelpers(unittest.TestCase):
 
         self.assertTrue(ok)
         self.assertEqual(turn_calls, ["right"])
-        self.assertTrue(any(kw.get("pier_extra_pad_px") == 52.0 and kw.get("allow_pier_only") is True for kw in plan_kwargs))
+        self.assertTrue(any(kw.get("pier_extra_pad_px") == 76.0 and kw.get("allow_pier_only") is True for kw in plan_kwargs))
         held_pier_calls = [kw for kw in plan_kwargs if kw.get("pier_mask") is not None]
         self.assertGreaterEqual(len(held_pier_calls), 5)
         self.assertTrue(any("贴边绿线转视角" in m for m in logs))
@@ -2437,8 +2437,14 @@ class TestCoastalAIHelpers(unittest.TestCase):
 
         fake_argv = SimpleNamespace(
             node_name="MaaPetit_PierBypassTest",
-            custom_action_param='{"patrol_only": true, "pier_shuttle_test": true}',
+            custom_action_param='{"patrol_only": true, "pier_shuttle_test": true, "pier_bypass_mode": "contour_2d"}',
         )
+        bypass_calls = [0]
+
+        def _fake_bypass(*_a, **_kw):
+            bypass_calls[0] += 1
+            return False
+
         with (
             patch.object(cf_mod, "Runtime", return_value=rt),
             patch.object(cf_mod, "FishingVision", return_value=SimpleNamespace(bite_ready=False, tool_tab_ready=False, rod_action_ready=False)),
@@ -2454,12 +2460,14 @@ class TestCoastalAIHelpers(unittest.TestCase):
             patch.object(nav_ctrl, "relative_camera"),
             patch.object(cf_mod.task_time, "monotonic", side_effect=_fake_mono),
             patch.object(cf_mod, "pitch_to_top_down"),
+            patch.object(action, "_bypass_pier_obstacle", side_effect=_fake_bypass),
             patch.object(action, "_try_smooth_turn_with_streak", side_effect=_fake_smooth),
         ):
             action.run(object(), fake_argv)
 
-        # Two bounded straight backoffs, then the 3rd trigger hands off to turnaround instead of looping S forever.
-        self.assertEqual(back_downs[0], 2)
+        # One bounded straight backoff, then the 2nd trigger falls back to 3-DOF before turnaround.
+        self.assertEqual(back_downs[0], 1)
+        self.assertEqual(bypass_calls[0], 1)
         self.assertEqual(turn_calls, ["码头桥面脱困"])
 
     def test_coastal_fishing_always_sprint_keeps_shift_on_during_curves_and_brakes_on_fish(self) -> None:
@@ -3349,6 +3357,149 @@ class TestCoastalAIHelpers(unittest.TestCase):
         assert pose is not None
         self.assertEqual(pose.keyframe, "live_vo")
         self.assertAlmostEqual(pose.y, -460.0)
+
+    def test_v030_has_center_toast_pill_and_cast_confirm_fast_path(self) -> None:
+        import cv2
+        import fishing_shared as fs
+        from food_vision import FoodVision
+
+        fv_real = FoodVision()
+        bright_frame = np.full((720, 1280, 3), 210, dtype=np.uint8)
+        black_frame = np.zeros((720, 1280, 3), dtype=np.uint8)
+        toast_frame = np.full((720, 1280, 3), 180, dtype=np.uint8)
+        toast_frame[162:208, 410:872] = (55, 55, 58)
+        cv2.putText(
+            toast_frame,
+            "You can't use tools when you're out of Strength.",
+            (422, 192),
+            cv2.FONT_HERSHEY_SIMPLEX,
+            0.55,
+            (235, 235, 235),
+            1,
+            cv2.LINE_AA,
+        )
+        self.assertFalse(fv_real.has_center_toast_pill(bright_frame))
+        self.assertFalse(fv_real.has_center_toast_pill(black_frame))
+        self.assertTrue(fv_real.has_center_toast_pill(toast_frame))
+
+        ocr_calls = [0]
+
+        def _find_text(kws, **_kw):
+            ocr_calls[0] += 1
+            return object() if any("out of strength" in k.lower() for k in kws) else None
+
+        rt_clean = SimpleNamespace(stopped=False, sleep=lambda _s: None, capture=lambda: bright_frame, find_text=_find_text)
+        vision_cast = SimpleNamespace(
+            tool_tab_ready=True,
+            rod_action_ready=True,
+            is_tool_visible=lambda _f: False,
+            is_fishing_rod_active=lambda _f: True,
+        )
+        fv_ok = SimpleNamespace(
+            ready=True,
+            toast_ready=True,
+            inspect=lambda _f: SimpleNamespace(hud_visible=True, hunger_zero=False, low_stamina_toast=False),
+            has_center_toast_pill=fv_real.has_center_toast_pill,
+        )
+        t_val = [0.0]
+
+        def _mono():
+            t_val[0] += 0.1
+            return t_val[0]
+
+        with patch.object(fs.task_time, "monotonic", side_effect=_mono):
+            res_ok = fs.confirm_cast_entered(rt_clean, vision_cast, food_vision=fv_ok)
+            self.assertIsInstance(res_ok, fs.CastConfirmed)
+            self.assertEqual(ocr_calls[0], 0)
+
+            rt_toast = SimpleNamespace(stopped=False, sleep=lambda _s: None, capture=lambda: toast_frame, find_text=_find_text)
+            res_stamina = fs.confirm_cast_entered(rt_toast, vision_cast, food_vision=fv_ok)
+            self.assertIsInstance(res_stamina, fs.CastConfirmStamina)
+            self.assertEqual(ocr_calls[0], 1)
+
+    def test_v030_ai_reflection_filter_rejects_glint_and_keeps_dark_or_gold_fish(self) -> None:
+        import coastal_ai as ca
+
+        h, w = 720, 1280
+        rng = np.random.default_rng(7)
+        bgr = np.zeros((h, w, 3), dtype=np.uint8)
+        # Textured mid-brightness ocean on the right side (passes ocean_v_med >= 15 and std >= 3).
+        bgr[:, 600:, :] = np.clip(
+            120 + rng.integers(-8, 9, size=(h, w - 600, 3), dtype=np.int16), 0, 255
+        ).astype(np.uint8)
+        ocean = np.zeros((h, w), dtype=np.uint8)
+        ocean[:, 600:] = 255
+        pier = np.zeros((h, w), dtype=np.uint8)
+
+        # Bright specular glint box (high V vs ring).
+        bgr[260:300, 820:870, :] = 195
+        # Genuine dark submerged fish shadow (low V vs ring).
+        bgr[340:380, 820:870, :] = 55
+
+        glint = ca.FishDetection(cx=845.0, cy=280.0, box=(820, 260, 50, 40), area_px=1100, confidence=0.35, is_gold=False, dist_to_player=250.0)
+        real_dark = ca.FishDetection(cx=845.0, cy=360.0, box=(820, 340, 50, 40), area_px=1100, confidence=0.35, is_gold=False, dist_to_player=210.0)
+        near_shore = ca.FishDetection(cx=608.0, cy=360.0, box=(595, 345, 26, 30), area_px=430, confidence=0.32, is_gold=False, dist_to_player=70.0)
+        gold_fish = ca.FishDetection(cx=845.0, cy=280.0, box=(820, 260, 50, 40), area_px=1100, confidence=0.36, is_gold=True, dist_to_player=250.0)
+
+        fake_det = SimpleNamespace(detect=lambda *_a, **_kw: [glint, real_dark, near_shore, gold_fish])
+        with patch.object(cv_mod, "get_fish_detector", return_value=fake_det):
+            found = cv_mod.detect_fish_shadows(bgr, ocean_mask=ocean, pier_mask=pier, tracker=cv_mod.CoastalAdaptiveTracker())
+        self.assertEqual(len(found), 2)
+        self.assertTrue(any((not f.is_gold) and abs(f.cy - 360.0) < 1.0 for f in found))
+        self.assertTrue(any(f.is_gold and abs(f.cy - 280.0) < 1.0 for f in found))
+
+    def test_v030_verify_fish_skips_yaw_for_high_conf_open_ocean_ai(self) -> None:
+        action = cf_mod.CoastalFishingAction()
+        frame = np.zeros((720, 1280, 3), dtype=np.uint8)
+        ocean = np.zeros((720, 1280), dtype=np.uint8)
+        ocean[:, 700:] = 255
+        empty = np.zeros((720, 1280), dtype=np.uint8)
+
+        high_ai = cv_mod.FishShadow(
+            cx=900.0, cy=300.0, area_px=2400, peak_contrast=62.0,
+            box=(870, 280, 60, 40), dist_to_player=280.0, is_gold=False, source="ai_fish",
+        )
+        low_ai = cv_mod.FishShadow(
+            cx=900.0, cy=300.0, area_px=2400, peak_contrast=35.0,
+            box=(870, 280, 60, 40), dist_to_player=280.0, is_gold=False, source="ai_fish",
+        )
+        rt = SimpleNamespace(stopped=False, controller=object(), sleep=lambda _s: None, capture=lambda: frame)
+        adapter = SimpleNamespace(check=lambda: None)
+        moves: list[tuple[int, int]] = []
+        with (
+            patch.object(nav_ctrl, "relative_camera", side_effect=lambda _c, dx, dy, **_kw: (moves.append((dx, dy)), True)[1]),
+            patch.object(cf_mod, "segment_coastal_scene", return_value=(ocean, empty)),
+        ):
+            with patch.object(cf_mod, "detect_fish_shadows", side_effect=[[high_ai]]):
+                f_hi, yaw_hi = action._verify_fish_multi_angle(rt, adapter, "right", high_ai, tracker=cf_mod.CoastalAdaptiveTracker())
+            self.assertIsNotNone(f_hi)
+            self.assertEqual(yaw_hi, 0)
+            self.assertEqual(moves, [])
+
+            with patch.object(cf_mod, "detect_fish_shadows", side_effect=[[low_ai], [low_ai]]):
+                f_lo, yaw_lo = action._verify_fish_multi_angle(rt, adapter, "right", low_ai, tracker=cf_mod.CoastalAdaptiveTracker())
+            self.assertIsNotNone(f_lo)
+            self.assertEqual(yaw_lo, 65)
+            self.assertEqual(moves, [(65, 0)])
+
+    def test_v030_pier_bypass_default_is_3dof_and_reticle_cpu_threads_cap(self) -> None:
+        import json
+        import coastal_ai as ca
+
+        with open("tasks/Fishing.json", "r", encoding="utf-8") as fh:
+            tasks_cfg = json.load(fh)
+        self.assertEqual(tasks_cfg["option"]["CoastalFishing_PierBypassMode"]["default_case"], "3dof")
+        self.assertEqual(tasks_cfg["option"]["PierBypassTest_Mode"]["default_case"], "3dof")
+        with open("interface.json", "r", encoding="utf-8") as fh:
+            iface_cfg = json.load(fh)
+        self.assertEqual(iface_cfg["version"], "0.3.0")
+
+        with patch.object(ca, "_dml_enabled", return_value=False), patch.object(ca.sys, "platform", "win32"):
+            with patch.object(ca.os, "cpu_count", return_value=16):
+                self.assertEqual(ca._cpu_threads_for_model("coastal/reticle_cls"), 4)
+                self.assertEqual(ca._cpu_threads_for_model("fish/fish_det"), 0)
+            with patch.object(ca.os, "cpu_count", return_value=4):
+                self.assertEqual(ca._cpu_threads_for_model("coastal/reticle_cls"), 0)
 
 
 if __name__ == "__main__":

@@ -35,21 +35,52 @@ def checked_path(name: str) -> str:
     return name
 
 
+EXE_NAMES = ("AurPetit.exe", "MaaPetit.exe")
+
+
+def _strip_single_wrapper(members: list[zipfile.ZipInfo]) -> str:
+    """Return a single top-level wrapper folder prefix (e.g. 'AurPetit/') if present."""
+    file_entries = [m for m in members if not m.is_dir()]
+    if not file_entries:
+        return ""
+    roots = {m.filename.split("/", 1)[0] for m in file_entries if "/" in m.filename}
+    has_root_file = any("/" not in m.filename for m in file_entries)
+    if has_root_file or len(roots) != 1:
+        return ""
+    prefix = next(iter(roots)) + "/"
+    names = {m.filename[len(prefix):] for m in file_entries}
+    if "interface.json" in names and any(exe in names for exe in EXE_NAMES):
+        return prefix
+    return ""
+
+
 def archive_files(path: Path) -> dict[str, str]:
     files = {}
     seen = set()
     with zipfile.ZipFile(path) as archive:
-        for member in archive.infolist():
+        members = archive.infolist()
+        strip_prefix = _strip_single_wrapper(members)
+        for member in members:
             if member.is_dir():
                 continue
-            name = checked_path(member.filename)
+            raw_name = member.filename[len(strip_prefix):] if strip_prefix else member.filename
+            if not raw_name:
+                continue
+            parts = PurePosixPath(raw_name).parts
+            if strip_prefix and (
+                parts[0].lower() in PROTECTED
+                or "__pycache__" in parts
+                or raw_name.endswith((".pyc", ".pyo"))
+            ):
+                continue
+            name = checked_path(raw_name)
             if name.lower() in seen or name == "changes.json":
                 raise ValueError(f"Duplicate or reserved runtime file: {name}")
             seen.add(name.lower())
             with archive.open(member) as stream:
                 files[name] = hashlib.file_digest(stream, "sha256").hexdigest()
-    if "interface.json" not in files or "MaaPetit.exe" not in files:
-        raise ValueError("Archive is not a MaaPetit Windows runtime")
+    if "interface.json" not in files or not any(exe in files for exe in EXE_NAMES):
+        raise ValueError("Archive is not an AurPetit Windows runtime")
     return dict(sorted(files.items()))
 
 
@@ -57,7 +88,7 @@ def validate_snapshot(snapshot):
     if not isinstance(snapshot, dict) or parse_semver_key(snapshot.get("version", "")) is None:
         raise ValueError("Invalid baseline version")
     files = snapshot.get("files")
-    if not isinstance(files, dict) or not {"interface.json", "MaaPetit.exe"} <= files.keys():
+    if not isinstance(files, dict) or "interface.json" not in files or not any(exe in files for exe in EXE_NAMES):
         raise ValueError("Invalid baseline files")
     seen = set()
     for name, checksum in files.items():
@@ -83,7 +114,7 @@ def build_updates(runtime: Path, version: str, baselines: list[dict], output: Pa
                 "added": added, "modified": modified, "deleted": deleted,
                 "base_files": before, "target_files": after,
             }
-            path = output / f"MaaPetit-v{version}-from-v{baseline['version']}.patch.zip"
+            path = output / f"AurPetit-v{version}-from-v{baseline['version']}.patch.zip"
             with zipfile.ZipFile(path, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as patch:
                 patch.writestr("changes.json", json.dumps(changes, ensure_ascii=False, separators=(",", ":")))
                 for name in sorted(added + modified):
@@ -96,7 +127,7 @@ def build_updates(runtime: Path, version: str, baselines: list[dict], output: Pa
             print(f"Incremental {baseline['version']} -> {version}: {path.stat().st_size / 1024**2:.2f} MiB "
                   f"({len(added)} added, {len(modified)} modified, {len(deleted)} deleted)", flush=True)
             patches.append(path)
-    manifest = output / f"MaaPetit-v{version}-update.json"
+    manifest = output / f"AurPetit-v{version}-update.json"
     manifest.write_text(json.dumps({"schema_version": 1, **current, "baselines": baselines},
                                    ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
     return [manifest, *patches]
